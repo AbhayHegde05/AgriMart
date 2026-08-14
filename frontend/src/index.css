@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-emerald-900/10 shadow-glass rounded-2xl transition-all duration-300;
+  }
+  
+  .glass-card-hover {
+    @apply hover:shadow-glass-hover hover:-translate-y-1 hover:border-emerald-500/30 transition-all duration-300;
+  }
+
+  .glass-nav {
+    @apply bg-white/85 backdrop-blur-md border-b border-emerald-900/10 shadow-sm sticky top-0 z-40;
+  }
+
+  .glass-input {
+    @apply bg-white/90 border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-xl outline-none transition-all duration-200;
+  }
+
+  .badge-emerald {
+    @apply bg-emerald-100 text-emerald-800 text-xs font-semibold px-2.5 py-1 rounded-full border border-emerald-200/60 inline-flex items-center gap-1;
+  }
+
+  .badge-mint {
+    @apply bg-teal-50 text-teal-700 text-xs font-semibold px-2.5 py-1 rounded-full border border-teal-200/60 inline-flex items-center gap-1;
+  }
+
+  .badge-amber {
+    @apply bg-amber-50 text-amber-800 text-xs font-semibold px-2.5 py-1 rounded-full border border-amber-200/60 inline-flex items-center gap-1;
+  }
+
+  .badge-blue {
+    @apply bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full border border-blue-200/60 inline-flex items-center gap-1;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 bg-clip-text text-transparent;
+  }
+
+  .gradient-btn {
+    @apply bg-gradient-to-r from-[#0F5132] to-emerald-600 hover:from-emerald-900 hover:to-emerald-700 text-white font-medium shadow-md hover:shadow-emerald-900/20 transition-all duration-200 active:scale-95;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0F5132;
+}
