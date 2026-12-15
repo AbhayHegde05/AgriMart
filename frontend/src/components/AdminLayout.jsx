@@ -27,7 +27,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-admin-bg">
+    <div className="min-h-screen bg-gray-900">
       <button
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-gray-800 rounded-lg shadow-md text-white"
@@ -44,7 +44,7 @@ export default function AdminLayout() {
         <div className="flex flex-col h-full">
           <div className="p-6 border-b border-gray-700">
             <Link to="/admin/metrics" className="flex items-center space-x-2">
-              <div className="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-purple-600 rounded-xl flex items-center justify-center">
                 <span className="text-white font-bold text-xl">A</span>
               </div>
               <span className="text-xl font-bold text-white">AgriMart Admin</span>
@@ -61,7 +61,7 @@ export default function AdminLayout() {
                   to={item.href}
                   className={`flex items-center space-x-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-primary-600/20 text-primary-400 border-l-4 border-primary-500 pl-3'
+                      ? 'bg-purple-600/20 text-purple-400 border-l-4 border-purple-500 pl-3'
                       : 'text-gray-400 hover:bg-gray-800 hover:text-white'
                   }`}
                 >
@@ -74,7 +74,7 @@ export default function AdminLayout() {
 
           <div className="p-4 border-t border-gray-700">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center">
+              <div className="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center">
                 <User className="w-5 h-5 text-white" />
               </div>
               <div className="flex-1 min-w-0">
@@ -99,7 +99,7 @@ export default function AdminLayout() {
             <div className="flex items-center space-x-4">
               <div className="relative">
                 <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-800">
-                  <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 bg-purple-600 rounded-full flex items-center justify-center">
                     <User className="w-4 h-4 text-white" />
                   </div>
                 </button>

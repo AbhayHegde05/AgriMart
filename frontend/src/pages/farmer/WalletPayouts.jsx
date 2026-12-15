@@ -290,7 +290,9 @@ export default function WalletPayouts() {
                   type="text"
                   value={bankDetails.account_holder}
                   onChange={(e) => setBankDetails({ ...bankDetails, account_holder: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                  className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                  placeholder="Enter account holder name"
+                  autoComplete="name"
                 />
               </div>
 
@@ -300,7 +302,9 @@ export default function WalletPayouts() {
                   type="text"
                   value={bankDetails.account_number}
                   onChange={(e) => setBankDetails({ ...bankDetails, account_number: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                  className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                  placeholder="Enter account number"
+                  maxLength={20}
                 />
               </div>
 
@@ -310,8 +314,10 @@ export default function WalletPayouts() {
                   <input
                     type="text"
                     value={bankDetails.ifsc}
-                    onChange={(e) => setBankDetails({ ...bankDetails, ifsc: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold"
+                    onChange={(e) => setBankDetails({ ...bankDetails, ifsc: e.target.value.toUpperCase() })}
+                    className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-mono font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    placeholder="SBIN0001234"
+                    maxLength={11}
                   />
                 </div>
                 <div>
@@ -320,7 +326,8 @@ export default function WalletPayouts() {
                     type="text"
                     value={bankDetails.bank_name}
                     onChange={(e) => setBankDetails({ ...bankDetails, bank_name: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
+                    className="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                    placeholder="State Bank of India"
                   />
                 </div>
               </div>

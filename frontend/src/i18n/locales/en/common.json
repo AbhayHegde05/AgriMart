@@ -73,5 +73,25 @@
     "farmer": "Farmer",
     "buyer": "Buyer",
     "admin": "Admin"
+  },
+  "cart": {
+    "title": "Checkout Cart",
+    "itemsReady": "items ready for Escrow checkout",
+    "emptyCart": "Your cart is currently empty",
+    "emptyCartDesc": "Explore APMC benchmarked produce from verified farmers.",
+    "browseCatalog": "Browse Produce Catalog",
+    "escrowSummary": "Escrow Order Summary",
+    "subtotal": "Subtotal",
+    "items": "items",
+    "platformFee": "Platform & Escrow Fee (1.5%)",
+    "totalAmount": "Total Amount",
+    "lockEscrow": "Lock Escrow & Place Order",
+    "escrowLocked": "Escrow Payment Locked!",
+    "escrowLockedDesc": "Your order has been transmitted to the farmer. Redirecting to active orders...",
+    "cartEmpty": "Your cart is empty",
+    "orderFailed": "Failed to place order. Please try again.",
+    "orderSuccess": "Order placed & Escrow payment locked successfully!",
+    "kg": "kg",
+    "total": "Total"
   }
 }

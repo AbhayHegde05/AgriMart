@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Menu, X, LogOut, User, Home, Mic, Package, Truck, CreditCard, Settings, Bell, HelpCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import Notifications from './ui/Notifications'
 
 const navigation = [
   { name: 'dashboard', href: '/farmer/dashboard', icon: Home, label: 'Dashboard' },
@@ -126,10 +127,7 @@ export default function FarmerLayout() {
               {navigation.find(n => location.pathname === n.href || location.pathname.startsWith(n.href + '/'))?.label || 'AgriMart'}
             </h1>
             <div className="flex items-center space-x-3">
-              <button className="relative p-2 text-farmer-text hover:bg-farmer-accent/10 rounded-xl">
-                <Bell className="w-6 h-6" />
-                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full" />
-              </button>
+              <Notifications />
               <div className="relative">
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}

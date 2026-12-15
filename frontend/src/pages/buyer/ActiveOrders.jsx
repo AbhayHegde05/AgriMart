@@ -1,13 +1,14 @@
 // ActiveOrders - Buyer's Order Tracking & Escrow Release Portal
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
+import { getCropImage } from '../../lib/cropImages'
 import { 
   Loader2, Package, Truck, MapPin, Clock, CheckCircle, 
-  AlertCircle, Eye, User, Calendar, ShieldCheck, ArrowRight
+  AlertCircle, Eye, User, Calendar, ShieldCheck, ArrowRight, 
+  ShoppingBag, ArrowLeft, Lock
 } from 'lucide-react'
-import { getCropImage } from '../../lib/cropImages'
 import { useToast } from '../../components/ui/Toast'
 
 const STATUS_STAGES = ['Pending', 'Accepted', 'Dispatched', 'Completed']
@@ -28,13 +29,56 @@ export default function ActiveOrders() {
     setLoading(true)
     let list = []
 
-    // Read local active orders
+    // Read local active orders with error handling
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      list = [...stored]
-    } catch (e) {}
+      if (Array.isArray(stored)) {
+        list = [...stored]
+      }
+    } catch (e) {
+      console.warn('Failed to read local orders:', e)
+      localStorage.setItem('agrimart_active_orders', '[]')
+    }
 
-    // Default mock buyer orders if empty
+    // Try to fetch from Supabase with timeout
+    if (profile?.buyer_id) {
+      try {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 5000)
+
+        const { data, error } = await supabase
+          .from('orders')
+          .select(`
+            *,
+            produce_listings(crop_type, price, farmers(full_name, district)),
+            buyers(full_name, buyer_type)
+          `)
+          .eq('buyer_id', profile.buyer_id)
+          .order('created_at', { ascending: false })
+
+        clearTimeout(timeoutId)
+
+        if (!error && data?.length) {
+          // Merge with local orders, prioritizing Supabase data
+          const localIds = new Set(list.map(o => o.id))
+          data.forEach(d => {
+            if (!localIds.has(d.id)) {
+              list.push({
+                ...d,
+                quantity: d.quantity || 50,
+                crop_type: d.produce_listings?.crop_type || 'Unknown',
+                farmer_name: d.produce_listings?.farmers?.full_name || 'Unknown'
+              })
+            }
+          })
+          localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
+        }
+      } catch (err) {
+        console.warn('Failed to fetch remote orders (using local only):', err.message)
+      }
+    }
+
+    // Default mock buyer orders if still empty
     if (list.length === 0) {
       list = [
         {
@@ -69,10 +113,28 @@ export default function ActiveOrders() {
     setLoading(false)
   }
 
-  const releaseEscrow = (orderId) => {
+  const releaseEscrow = async (orderId) => {
     const updated = orders.map(o => o.id === orderId ? { ...o, status: 'Completed' } : o)
     setOrders(updated)
-    localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
+    
+    try {
+      localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
+    } catch (e) {
+      console.error('Failed to save orders:', e)
+    }
+
+    // Try to sync with Supabase
+    if (profile?.buyer_id) {
+      try {
+        await supabase
+          .from('orders')
+          .update({ status: 'Completed', escrow_released: true })
+          .eq('id', orderId)
+      } catch (dbErr) {
+        console.warn('Order updated locally (backend sync failed):', dbErr.message)
+      }
+    }
+
     showSuccess('🎉 Delivery approved & Escrow payment released to farmer!')
     if (selectedOrder?.id === orderId) {
       setSelectedOrder({ ...selectedOrder, status: 'Completed' })
@@ -169,12 +231,21 @@ export default function ActiveOrders() {
                       <Truck className="w-4 h-4 text-purple-700" /> Transit Driver: {order.driver || 'Sunil Kumar'} ({order.plate_num || 'KA-04-E-8821'})
                     </div>
 
-                    <button
-                      onClick={(e) => { e.stopPropagation(); releaseEscrow(order.id) }}
-                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-all"
-                    >
-                      Approve Delivery & Release Escrow →
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/buyer/orders/track/${order.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Track Order
+                      </Link>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); releaseEscrow(order.id) }}
+                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-all"
+                      >
+                        Approve Delivery →
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>

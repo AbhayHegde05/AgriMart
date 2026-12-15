@@ -31,6 +31,7 @@ import MarketCatalog from './pages/buyer/MarketCatalog'
 import ListingDetail from './pages/buyer/ListingDetail'
 import NegotiationCart from './pages/buyer/NegotiationCart'
 import ActiveOrders from './pages/buyer/ActiveOrders'
+import OrderTracking from './pages/buyer/OrderTracking'
 import BusinessProfile from './pages/buyer/BusinessProfile'
 import DemandChatbot from './pages/buyer/DemandChatbot'
 
@@ -124,6 +125,7 @@ function App() {
         <Route path="/buyer/listing/:id" element={<ListingDetail />} />
         <Route path="/buyer/cart" element={<NegotiationCart />} />
         <Route path="/buyer/orders" element={<ActiveOrders />} />
+        <Route path="/buyer/orders/track/:orderId" element={<OrderTracking />} />
         <Route path="/buyer/profile" element={<BusinessProfile />} />
         <Route path="/buyer/chatbot" element={<DemandChatbot />} />
       </Route>

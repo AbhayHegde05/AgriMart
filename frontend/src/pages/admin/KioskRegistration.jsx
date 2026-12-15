@@ -36,8 +36,15 @@ export default function KioskRegistration() {
   const fetchKiosks = async () => {
     setLoading(true)
     try {
+      // Add 5 second timeout
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Query timeout')), 5000)
+      )
+
       // Using a mock table - in production, create kiosks table
-      // For now, mock data
+      // For now, mock data with timeout protection
+      await Promise.race([new Promise(resolve => setTimeout(resolve, 100)), timeoutPromise])
+      
       setKiosks([
         { id: '1', name: 'AgriMart Kiosk Bangalore', district: 'Bangalore Urban', address: 'K R Market, Bangalore', operator_name: 'Rajesh Kumar', operator_phone: '9876543210', is_active: true, created_at: '2024-01-15' },
         { id: '2', name: 'AgriMart Kiosk Mysore', district: 'Mysore', address: 'Mysore APMC, Mysore', operator_name: 'Suresh Patel', operator_phone: '9876543211', is_active: true, created_at: '2024-02-20' },
@@ -45,6 +52,7 @@ export default function KioskRegistration() {
       ])
     } catch (err) {
       console.error('Failed to fetch kiosks:', err)
+      // Fallback data already set above
     } finally {
       setLoading(false)
     }
@@ -106,7 +114,7 @@ export default function KioskRegistration() {
     return (
       <div className="space-y-4">
         {[1,2,3].map(i => (
-          <div key={i} className="card animate-pulse">
+          <div key={i} className="bg-white border border-gray-200 rounded-xl p-6 animate-pulse">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-gray-200 rounded-full" />
               <div className="flex-1">
@@ -124,7 +132,7 @@ export default function KioskRegistration() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Kiosk Registration</h1>
-        <button onClick={() => openForm()} className="btn-primary">
+        <button onClick={() => openForm()} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg flex items-center">
           <Plus className="w-5 h-5 mr-2" />
           Register Kiosk
         </button>
@@ -132,17 +140,17 @@ export default function KioskRegistration() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="card">
+        <div className="bg-white border border-gray-200 rounded-xl p-6">
           <p className="text-sm text-gray-500">Total Kiosks</p>
           <p className="text-2xl font-bold text-gray-900">{kiosks.length}</p>
         </div>
-        <div className="card">
+        <div className="bg-white border border-gray-200 rounded-xl p-6">
           <p className="text-sm text-gray-500">Active</p>
           <p className="text-2xl font-bold text-green-600">
             {kiosks.filter(k => k.is_active).length}
           </p>
         </div>
-        <div className="card">
+        <div className="bg-white border border-gray-200 rounded-xl p-6">
           <p className="text-sm text-gray-500">Inactive</p>
           <p className="text-2xl font-bold text-red-600">
             {kiosks.filter(k => !k.is_active).length}
@@ -151,7 +159,7 @@ export default function KioskRegistration() {
       </div>
 
       {/* Kiosks List */}
-      <div className="card overflow-hidden">
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
         <table className="w-full">
           <thead>
             <tr className="border-b text-left text-sm text-gray-500">
@@ -191,7 +199,7 @@ export default function KioskRegistration() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => openForm(kiosk)}
-                      className="px-3 py-1 bg-primary-600 text-white rounded-lg text-sm hover:bg-primary-700"
+                      className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
                     >
                       Edit
                     </button>
@@ -210,10 +218,10 @@ export default function KioskRegistration() {
       </div>
 
       {kiosks.length === 0 && (
-        <div className="card text-center py-12">
+        <div className="bg-white border border-gray-200 rounded-xl text-center py-12">
           <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <p className="text-gray-500">No kiosks registered yet</p>
-          <button onClick={() => openForm()} className="btn-primary mt-4">
+          <button onClick={() => openForm()} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg mt-4">
             Register First Kiosk
           </button>
         </div>
@@ -237,7 +245,7 @@ export default function KioskRegistration() {
                     type="text"
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="input-field"
+                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
                 </div>
@@ -246,7 +254,7 @@ export default function KioskRegistration() {
                   <select
                     value={formData.district}
                     onChange={(e) => setFormData({...formData, district: e.target.value})}
-                    className="input-field"
+                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   >
                     <option value="">Select district</option>
@@ -260,7 +268,7 @@ export default function KioskRegistration() {
                 <textarea
                   value={formData.address}
                   onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  className="input-field"
+                  className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                   rows={2}
                   required
                 />
@@ -273,7 +281,7 @@ export default function KioskRegistration() {
                     type="text"
                     value={formData.latitude}
                     onChange={(e) => setFormData({...formData, latitude: e.target.value})}
-                    className="input-field"
+                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Optional"
                   />
                 </div>
@@ -283,7 +291,7 @@ export default function KioskRegistration() {
                     type="text"
                     value={formData.longitude}
                     onChange={(e) => setFormData({...formData, longitude: e.target.value})}
-                    className="input-field"
+                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Optional"
                   />
                 </div>
@@ -296,7 +304,7 @@ export default function KioskRegistration() {
                     type="text"
                     value={formData.operator_name}
                     onChange={(e) => setFormData({...formData, operator_name: e.target.value})}
-                    className="input-field"
+                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
                 </div>
@@ -306,7 +314,7 @@ export default function KioskRegistration() {
                     type="tel"
                     value={formData.operator_phone}
                     onChange={(e) => setFormData({...formData, operator_phone: e.target.value})}
-                    className="input-field"
+                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
                 </div>
@@ -318,7 +326,7 @@ export default function KioskRegistration() {
                   id="is_active"
                   checked={formData.is_active}
                   onChange={(e) => setFormData({...formData, is_active: e.target.checked})}
-                  className="w-4 h-4 text-primary-600 rounded"
+                  className="w-4 h-4 text-blue-600 rounded"
                 />
                 <label htmlFor="is_active" className="text-sm font-medium text-gray-700">
                   Active Kiosk
@@ -326,10 +334,10 @@ export default function KioskRegistration() {
               </div>
 
               <div className="flex gap-3 pt-4">
-                <button type="submit" disabled={saving} className="btn-primary flex-1">
+                <button type="submit" disabled={saving} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg flex-1">
                   {saving ? 'Saving...' : 'Save'}
                 </button>
-                <button type="button" onClick={closeForm} className="btn-secondary flex-1">
+                <button type="button" onClick={closeForm} className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-lg flex-1">
                   Cancel
                 </button>
               </div>

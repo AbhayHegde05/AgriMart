@@ -63,43 +63,73 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       recognition.continuous = false
       recognition.interimResults = true
       recognition.lang = 'en-IN'
+      recognition.maxAlternatives = 3
 
       recognition.onresult = (event) => {
         const text = event.results[0][0].transcript
+        const confidence = event.results[0][0].confidence
         setTranscript(text)
         setInputQuery(text)
         latestSpokenRef.current = text
+        console.log('Voice recognized:', text, 'Confidence:', confidence)
       }
 
       recognition.onend = () => {
         setIsListening(false)
         const spokenText = latestSpokenRef.current
-        if (spokenText && spokenText.trim()) {
+        if (spokenText && spokenText.trim().length > 2) {
           handleSendQuery(spokenText)
           latestSpokenRef.current = ''
         }
       }
 
-      recognition.onerror = () => setIsListening(false)
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error)
+        setIsListening(false)
+        if (event.error === 'not-allowed') {
+          alert('Microphone permission denied. Please allow microphone access in your browser settings.')
+        } else if (event.error === 'no-speech') {
+          // No speech detected, just reset
+          setTranscript('')
+        }
+      }
+
+      recognition.onstart = () => {
+        setIsListening(true)
+        setTranscript('')
+      }
+
       recognitionRef.current = recognition
+    } else {
+      console.warn('Speech recognition not supported in this browser')
     }
   }, [])
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
-      alert('Speech recognition is supported in Google Chrome & Microsoft Edge.')
+      alert('Voice search requires Google Chrome or Microsoft Edge browser. Please use one of these browsers for voice features.')
       return
     }
 
     if (isListening) {
-      recognitionRef.current.stop()
-      setIsListening(false)
+      try {
+        recognitionRef.current.stop()
+        setIsListening(false)
+      } catch (e) {
+        console.warn('Error stopping recognition:', e)
+        setIsListening(false)
+      }
     } else {
       setTranscript('')
       setInputQuery('')
       latestSpokenRef.current = ''
-      recognitionRef.current.start()
-      setIsListening(true)
+      try {
+        recognitionRef.current.start()
+        setIsListening(true)
+      } catch (e) {
+        console.error('Error starting recognition:', e)
+        alert('Could not start microphone. Please check permissions.')
+      }
     }
   }
 
@@ -159,8 +189,11 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       return
     }
 
-    // Call Google Gemini REST API with complete context
+    // Call Google Gemini REST API with complete context and timeout
     try {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 8000)
+
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
       
       const requestBody = {
@@ -177,15 +210,18 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody)
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
       })
+
+      clearTimeout(timeoutId)
 
       if (response.ok) {
         const data = await response.json()
         aiResponseText = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
       }
 
-      if (!aiResponseText) {
+      if (!aiResponseText || aiResponseText.length < 10) {
         aiResponseText = `Regarding "${query}", you can view live APMC mandi benchmarks and connect directly with verified farmers like Ramesh Gowda on the AgriMart Catalog.`
       }
 
@@ -193,6 +229,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       setMessages(prev => [...prev, modelMsg])
       speakText(aiResponseText)
     } catch (err) {
+      console.warn('Gemini API error, using fallback:', err.message)
       const fallbackText = `For "${query}", please check the AgriMart produce catalog where farmer Ramesh Gowda offers tomatoes at ₹28/kg and Suresh Patil offers onions at ₹32/kg.`
       setMessages(prev => [...prev, { role: 'model', text: fallbackText }])
       speakText(fallbackText)
@@ -202,18 +239,30 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
   }
 
   const speakText = (text) => {
-    if (!window.speechSynthesis) return
-    window.speechSynthesis.cancel()
+    if (!window.speechSynthesis) {
+      console.warn('Speech synthesis not supported')
+      return
+    }
+    try {
+      window.speechSynthesis.cancel()
 
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 1.0
-    utterance.pitch = 1.0
-    
-    utterance.onstart = () => setIsSpeaking(true)
-    utterance.onend = () => setIsSpeaking(false)
-    utterance.onerror = () => setIsSpeaking(false)
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.rate = 1.0
+      utterance.pitch = 1.0
+      utterance.volume = 1.0
+      
+      utterance.onstart = () => setIsSpeaking(true)
+      utterance.onend = () => setIsSpeaking(false)
+      utterance.onerror = (e) => {
+        console.warn('Speech synthesis error:', e)
+        setIsSpeaking(false)
+      }
 
-    window.speechSynthesis.speak(utterance)
+      window.speechSynthesis.speak(utterance)
+    } catch (e) {
+      console.error('Speech synthesis failed:', e)
+      setIsSpeaking(false)
+    }
   }
 
   const stopSpeaking = () => {

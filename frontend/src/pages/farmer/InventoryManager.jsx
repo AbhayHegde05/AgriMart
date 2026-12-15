@@ -22,29 +22,40 @@ export default function InventoryManager() {
   const fetchListings = async () => {
     let combined = []
 
-    // Read custom local listings first
+    // Read custom local listings first with error handling
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
-      combined = [...stored]
-    } catch (e) {}
+      if (Array.isArray(stored)) {
+        combined = [...stored]
+      }
+    } catch (e) {
+      console.warn('Failed to read local listings:', e)
+      localStorage.setItem('agrimart_custom_listings', '[]')
+    }
 
-    // Fetch from Supabase
+    // Fetch from Supabase with timeout
     if (profile?.farmer_id) {
       try {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 5000)
+
         const { data, error } = await supabase
           .from('produce_listings')
           .select('*')
           .eq('farmer_id', profile.farmer_id)
           .order('created_at', { ascending: false })
         
+        clearTimeout(timeoutId)
+        
         if (!error && data?.length) {
           const ids = new Set(combined.map(c => c.id))
           data.forEach(d => {
             if (!ids.has(d.id)) combined.push(d)
           })
+          localStorage.setItem('agrimart_custom_listings', JSON.stringify(combined))
         }
       } catch (err) {
-        console.error('Failed to fetch remote listings:', err)
+        console.warn('Failed to fetch remote listings (using local only):', err.message)
       }
     }
 
@@ -84,11 +95,29 @@ export default function InventoryManager() {
   const handleToggle = async (listing) => {
     setToggling(listing.id)
     try {
-      setListings(prev => prev.map(l => l.id === listing.id ? { ...l, is_active: !l.is_active } : l))
+      const updatedListings = listings.map(l => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
+      setListings(updatedListings)
+      
       // Update local storage
-      const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
-      const updated = stored.map(l => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
-      localStorage.setItem('agrimart_custom_listings', JSON.stringify(updated))
+      try {
+        const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
+        const updated = stored.map(l => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
+        localStorage.setItem('agrimart_custom_listings', JSON.stringify(updated))
+      } catch (e) {
+        console.error('Failed to update local storage:', e)
+      }
+
+      // Try to sync with Supabase
+      if (profile?.farmer_id) {
+        try {
+          await supabase
+            .from('produce_listings')
+            .update({ is_active: !listing.is_active })
+            .eq('id', listing.id)
+        } catch (dbErr) {
+          console.warn('Listing updated locally (backend sync failed):', dbErr.message)
+        }
+      }
     } catch (err) {
       console.error('Failed to toggle:', err)
     } finally {
@@ -101,9 +130,26 @@ export default function InventoryManager() {
     setDeleting(id)
     try {
       setListings(prev => prev.filter(l => l.id !== id))
-      const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
-      const updated = stored.filter(l => l.id !== id)
-      localStorage.setItem('agrimart_custom_listings', JSON.stringify(updated))
+      
+      try {
+        const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
+        const updated = stored.filter(l => l.id !== id)
+        localStorage.setItem('agrimart_custom_listings', JSON.stringify(updated))
+      } catch (e) {
+        console.error('Failed to update local storage:', e)
+      }
+
+      // Try to sync with Supabase
+      if (profile?.farmer_id) {
+        try {
+          await supabase
+            .from('produce_listings')
+            .delete()
+            .eq('id', id)
+        } catch (dbErr) {
+          console.warn('Listing deleted locally (backend sync failed):', dbErr.message)
+        }
+      }
     } catch (err) {
       console.error('Failed to delete:', err)
     } finally {

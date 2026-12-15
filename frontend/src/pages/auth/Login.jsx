@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-import { Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, Loader2, AlertCircle, Tractor, Building2 } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, Loader2, AlertCircle, Tractor, Building2, Shield } from 'lucide-react'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -84,7 +84,7 @@ export default function Login() {
           {/* Quick Demo Login 1-Click */}
           <div className="mb-6 p-4 bg-slate-950/80 rounded-2xl border border-slate-800 space-y-2">
             <p className="text-emerald-400 text-xs font-black uppercase tracking-wider">Instant 1-Click Demo Login</p>
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-3 gap-2 pt-1">
               <button
                 type="button"
                 onClick={async () => {
@@ -99,13 +99,10 @@ export default function Login() {
                     handleSuccessfulSignIn('farmer@demo.com', 'farmer')
                   }
                 }}
-                className="p-3 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl text-left transition-all hover:scale-[1.02] flex items-center gap-2.5"
+                className="p-2.5 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-xl text-left transition-all hover:scale-[1.02] flex flex-col items-center gap-1"
               >
-                <Tractor className="w-5 h-5 text-amber-400 shrink-0" />
-                <div>
-                  <span className="text-yellow-300 font-bold text-xs block">🌾 Demo Farmer</span>
-                  <span className="text-[10px] text-slate-400 font-mono">1-Click Sign In</span>
-                </div>
+                <Tractor className="w-4 h-4 text-amber-400" />
+                <span className="text-yellow-300 font-bold text-[10px]">🌾 Farmer</span>
               </button>
 
               <button
@@ -122,13 +119,30 @@ export default function Login() {
                     handleSuccessfulSignIn('buyer@demo.com', 'buyer')
                   }
                 }}
-                className="p-3 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl text-left transition-all hover:scale-[1.02] flex items-center gap-2.5"
+                className="p-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl text-left transition-all hover:scale-[1.02] flex flex-col items-center gap-1"
               >
-                <Building2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                <div>
-                  <span className="text-emerald-300 font-bold text-xs block">🏪 Demo Buyer</span>
-                  <span className="text-[10px] text-slate-400 font-mono">1-Click Sign In</span>
-                </div>
+                <Building2 className="w-4 h-4 text-emerald-400" />
+                <span className="text-emerald-300 font-bold text-[10px]">🏪 Buyer</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  setIdentifier('admin@demo.com')
+                  setPassword('demo123')
+                  setLoading(true)
+                  const { data, error } = await signIn('admin@demo.com', 'demo123')
+                  if (error) {
+                    setError(error.message)
+                    setLoading(false)
+                  } else {
+                    handleSuccessfulSignIn('admin@demo.com', 'admin')
+                  }
+                }}
+                className="p-2.5 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 rounded-xl text-left transition-all hover:scale-[1.02] flex flex-col items-center gap-1"
+              >
+                <Shield className="w-4 h-4 text-purple-400" />
+                <span className="text-purple-300 font-bold text-[10px]">🛡️ Admin</span>
               </button>
             </div>
           </div>

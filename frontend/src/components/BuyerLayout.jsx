@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Menu, X, LogOut, User, Store, ShoppingCart, Truck, CreditCard, Settings, Bell, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import Notifications from './ui/Notifications'
 
 const navigation = [
   { name: 'market', href: '/buyer/market', icon: Store, label: 'Market Catalog' },
@@ -96,9 +97,7 @@ export default function BuyerLayout() {
               {navigation.find(n => location.pathname === n.href || location.pathname.startsWith(n.href + '/'))?.label || 'AgriMart'}
             </h1>
             <div className="flex items-center space-x-4">
-              <button className="relative p-2 text-gray-400 hover:text-gray-600">
-                <Bell className="w-5 h-5" />
-              </button>
+              <Notifications />
               <div className="relative">
                 <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100">
                   <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center">

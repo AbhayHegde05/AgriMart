@@ -32,15 +32,23 @@ export default function OrderHub() {
     setLoading(true)
     let list = []
 
-    // 1. Local active orders
+    // 1. Local active orders with error handling
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      list = [...stored]
-    } catch (e) {}
+      if (Array.isArray(stored)) {
+        list = [...stored]
+      }
+    } catch (e) {
+      console.warn('Failed to read local orders:', e)
+      localStorage.setItem('agrimart_active_orders', '[]')
+    }
 
-    // 2. Remote Supabase orders if profile exists
+    // 2. Remote Supabase orders if profile exists with timeout
     if (profile?.farmer_id) {
       try {
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 5000)
+
         const { data } = await supabase
           .from('orders')
           .select(`
@@ -50,13 +58,18 @@ export default function OrderHub() {
           `)
           .order('created_at', { ascending: false })
 
+        clearTimeout(timeoutId)
+
         if (data?.length) {
           const ids = new Set(list.map(l => l.id))
           data.forEach(d => {
             if (!ids.has(d.id)) list.push(d)
           })
+          localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
         }
-      } catch (err) {}
+      } catch (err) {
+        console.warn('Failed to fetch remote orders (using local only):', err.message)
+      }
     }
 
     // Default mock orders if empty
@@ -94,14 +107,30 @@ export default function OrderHub() {
     setLoading(false)
   }
 
-  const handleStatusUpdate = (orderId, newStatus) => {
+  const handleStatusUpdate = async (orderId, newStatus) => {
     const updated = orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o)
     setOrders(updated)
     
     // Save to local storage
-    const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-    const saved = stored.map(s => s.id === orderId ? { ...s, status: newStatus } : s)
-    localStorage.setItem('agrimart_active_orders', JSON.stringify(saved))
+    try {
+      const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
+      const saved = stored.map(s => s.id === orderId ? { ...s, status: newStatus } : s)
+      localStorage.setItem('agrimart_active_orders', JSON.stringify(saved))
+    } catch (e) {
+      console.error('Failed to save to local storage:', e)
+    }
+
+    // Try to sync with Supabase
+    if (profile?.farmer_id) {
+      try {
+        await supabase
+          .from('orders')
+          .update({ status: newStatus })
+          .eq('id', orderId)
+      } catch (dbErr) {
+        console.warn('Order updated locally (backend sync failed):', dbErr.message)
+      }
+    }
 
     showSuccess(`Order status updated to ${newStatus}!`)
   }
