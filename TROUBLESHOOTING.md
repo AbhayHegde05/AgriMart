@@ -114,7 +114,13 @@ VITE_SUPABASE_ANON_KEY=eyJhbG...
 
 5. **Use Sample Prompts:**
    - Click the pre-written sample buttons
-   - "I have 500 kg tomato at 28 rupees per kg in Bangalore"
+   - "I want to sell 20 kg of tomatoes, 20 rs per kg in Bangalore"
+
+6. **WebSocket (`/voice/agent-stream`) Disconnected / Offline Fallback:**
+   - Ensure FastAPI backend is running (`python -m uvicorn app.main:app --reload --port 8000`)
+   - Verify `VITE_API_URL` in `frontend/.env` points to `http://localhost:8000`
+   - Ensure `edge-tts` and `websockets` are installed (`pip install -r backend/requirements.txt`)
+   - Verify `GEMINI_API_KEY` in `backend/.env` is valid (optional: `GROQ_API_KEY` / `BHASHINI_*`; offline `SpeechAdapter` + browser `speechSynthesis` remain active as automatic fallbacks)
 
 ### 4. Unprofessional "farmer.dashboard" Text
 

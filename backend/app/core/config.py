@@ -30,6 +30,8 @@ class Settings(BaseSettings):
 
     # Gemini AI
     GEMINI_API_KEY: Optional[str] = "AIzaSyAG0r0aQSeC8sHbxqpKMyvJNIAwCcMf7go"
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_LIVE_MODEL: str = "gemini-2.0-flash-live-001"
 
     # AI Services & Cloudinary
     WHISPER_API_KEY: Optional[str] = "RKJfErHQiME4gxHJTCmVxBxcMYLxbztd0J07aY_8w7I"
@@ -47,6 +49,12 @@ class Settings(BaseSettings):
 
     # CORS
     FRONTEND_URL: str = "http://localhost:5173"
+
+    # Optional fallback providers (free tier)
+    GROQ_API_KEY: Optional[str] = None
+    BHASHINI_USER_ID: Optional[str] = None
+    BHASHINI_API_KEY: Optional[str] = None
+    SARVAM_API_KEY: Optional[str] = None
 
     model_config = {
         "env_file": ".env",

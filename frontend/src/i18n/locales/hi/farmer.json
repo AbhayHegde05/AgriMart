@@ -25,6 +25,13 @@
     "viewAll": "सभी देखें",
     "createFirstListing": "अपनी पहली लिस्टिंग बनाएं"
   },
+  "kisanvani": {
+    "listening": "सुन रहा है...",
+    "translating": "सुनना और अनुवाद...",
+    "creating_listing": "लिस्टिंग बन रही है...",
+    "published": "मार्केटप्लेस पर प्रकाशित!",
+    "fraud_check": "धोखाधड़ी जांच"
+  },
   "kisanVani": {
     "title": "किसानवाणी - आवाज लिस्टिंग",
     "subtitle": "अपनी भाषा में बोलकर लिस्टिंग बनाएं",

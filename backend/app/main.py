@@ -97,10 +97,11 @@ def get_supabase() -> Client:
     return supabase
 
 
-from app.routers import voice, vision, fraud, chatbot, market, ondc
+from app.routers import voice, voice_agent, vision, fraud, chatbot, market, ondc
 
 # Include routers
 app.include_router(voice.router, prefix="/voice", tags=["Voice"])
+app.include_router(voice_agent.router, prefix="/voice", tags=["Voice Agent"])
 app.include_router(vision.router, prefix="/vision", tags=["Vision"])
 app.include_router(fraud.router, prefix="/fraud", tags=["Fraud"])
 app.include_router(chatbot.router, prefix="/chatbot", tags=["Chatbot"])

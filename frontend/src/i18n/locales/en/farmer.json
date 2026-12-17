@@ -25,6 +25,13 @@
     "viewAll": "View All",
     "createFirstListing": "Create Your First Listing"
   },
+  "kisanvani": {
+    "listening": "Listening...",
+    "translating": "Hearing & Translating...",
+    "creating_listing": "Creating Listing...",
+    "published": "Published to Marketplace!",
+    "fraud_check": "Fraud Check"
+  },
   "kisanVani": {
     "title": "KisanVani - Voice Listing",
     "subtitle": "Speak in your language to create a listing",

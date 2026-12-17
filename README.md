@@ -65,7 +65,7 @@
 | Feature | Status | Description |
 |---------|--------|-------------|
 | 🎯 Dashboard | ✅ Production | Professional farmer/buyer dashboards |
-| 🎤 KisanVani Voice | ✅ Working | Voice-based crop listing (Kannada/Hindi/English) |
+| 🎤 KisanVani Voice | ✅ Working | 4-agent real-time WebSocket voice pipeline (Kannada/Hindi/English) |
 | 🤖 AgriGemini AI | ✅ Working | Voice assistant powered by Gemini 1.5 Flash |
 | 🏥 Crop Doctor | ✅ Working | AI disease diagnosis with Roboflow |
 | 📦 Inventory Manager | ✅ Working | Real-time crop listing management |
@@ -122,8 +122,8 @@ agrimart/
 #### 🎤 Voice Not Working
 - Use Chrome or Edge (required)
 - Allow microphone permissions
-- Test with sample buttons
-- Fallback: use text input
+- Ensure backend WebSocket `/voice/agent-stream` is running on port 8000 (falls back to offline parser if disconnected)
+- Test with 1-click sample buttons or text command input
 
 #### 💬 "farmer.dashboard" showing
 **Status:** ✅ FIXED - Update to latest version

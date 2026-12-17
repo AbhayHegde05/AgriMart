@@ -32,7 +32,8 @@ class SpeechAdapter:
 
     UNIT_MAPPINGS = {
         "kg": 1, "kgs": 1, "kilo": 1, "kilos": 1, "kilogram": 1,
-        "quintal": 100, "quintals": 100, "qtl": 100, "ton": 1000, "tons": 1000,
+        "quintal": 100, "quintals": 100, "qtl": 100,
+        "ton": 1000, "tons": 1000, "tonne": 1000, "tonnes": 1000,
         "किलो": 1, "क्विंटल": 100, "टन": 1000,
         "ಕಿಲೋ": 1, "ಕ್ವಿಂಟಲ್": 100, "ಟನ್": 1000,
     }
