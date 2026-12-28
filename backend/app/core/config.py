@@ -48,6 +48,15 @@ class Settings(BaseSettings):
     # CORS
     FRONTEND_URL: str = "http://localhost:5173"
 
+    # KisanVani Cascaded Voice Stack (Groq + Ollama + Kokoro/pyttsx3)
+    GROQ_API_KEY: Optional[str] = None
+    GROQ_STT_MODEL: str = "whisper-large-v3"
+    GROQ_LLM_MODEL: str = "llama-3.3-70b-versatile"
+    OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
+    OLLAMA_MODEL: str = "llama3:8b"
+    TTS_PROVIDER: str = "kokoro"
+    KOKORO_VOICE: str = "af_heart"
+
     model_config = {
         "env_file": ".env",
         "case_sensitive": True,

@@ -10,3 +10,9 @@ pytest==7.4.4
 pytest-asyncio==0.23.3
 httpx==0.25.2
 python-dotenv==1.0.0
+pipecat-ai[silero,groq]>=1.19.0
+groq>=0.23.0
+kokoro-onnx>=0.7.0
+soundfile>=0.13.1
+pyttsx3>=2.99
+websockets>=12.0
