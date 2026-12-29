@@ -1,359 +1,285 @@
-// KioskRegistration - Admin kiosk management
-import { useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
-import { supabase } from '../../lib/supabaseClient'
-import { Loader2, Building2, MapPin, User, Shield, Plus, Edit, Trash2, CheckCircle, XCircle, Eye, Save, X } from 'lucide-react'
+// Admin Portal — Village Collection Kiosk & Operator Registry
+import { useState } from 'react'
+import { useToast } from '../../components/ui/Toast'
+import { Modal, StatusBadge } from '../../components/ui'
+import {
+  MapPin, Plus, Phone, User, Edit3, Store
+} from 'lucide-react'
 
-export default function KioskRegistration() {
-  const { t } = useTranslation('common')
-  const [kiosks, setKiosks] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [showForm, setShowForm] = useState(false)
-  const [editingKiosk, setEditingKiosk] = useState(null)
-  const [formData, setFormData] = useState({
-    name: '',
-    district: '',
-    address: '',
-    latitude: '',
-    longitude: '',
-    operator_name: '',
-    operator_phone: '',
-    is_active: true,
-  })
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState({ type: '', text: '' })
+const INITIAL_KIOSKS = [
+  {
+    id: 'KSK-101',
+    name: 'Kolar Mandi Collection Hub',
+    district: 'Kolar',
+    address: 'APMC Yard Gate 2, Kolar, Karnataka 563101',
+    latitude: '13.1362',
+    longitude: '78.1291',
+    operator_name: 'Nagaraj Rao',
+    operator_phone: '+91 98451 11220',
+    is_active: true
+  },
+  {
+    id: 'KSK-102',
+    name: 'Mandya Rice & Cane Weighing Kiosk',
+    district: 'Mandya',
+    address: 'MC Road Agri Plaza, Mandya, Karnataka 571401',
+    latitude: '12.5218',
+    longitude: '76.8951',
+    operator_name: 'Kavitha Shetty',
+    operator_phone: '+91 99002 44812',
+    is_active: true
+  },
+  {
+    id: 'KSK-103',
+    name: 'Nashik Onion Grading Center',
+    district: 'Nashik',
+    address: 'Lasalgaon Mandi Road, Nashik, Maharashtra 422306',
+    latitude: '20.1456',
+    longitude: '74.2392',
+    operator_name: 'Prashant Shinde',
+    operator_phone: '+91 98224 77610',
+    is_active: false
+  }
+]
 
-  const DISTRICTS = [
-    'Bangalore Urban', 'Bangalore Rural', 'Mysore', 'Hubli', 'Dharwad',
-    'Mangalore', 'Belgaum', 'Gulbarga', 'Bidar', 'Raichur', 'Koppal',
-    'Bellary', 'Chitradurga', 'Davangere', 'Shimoga', 'Tumkur', 'Kolar'
-  ]
+const EMPTY_FORM = {
+  name: '',
+  district: '',
+  address: '',
+  latitude: '',
+  longitude: '',
+  operator_name: '',
+  operator_phone: '',
+  is_active: true
+}
 
-  useEffect(() => {
-    fetchKiosks()
-  }, [])
+function KioskRegistration() {
+  const toast = useToast()
+  const [kiosks, setKiosks] = useState(INITIAL_KIOSKS)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [formData, setFormData] = useState(EMPTY_FORM)
 
-  const fetchKiosks = async () => {
-    setLoading(true)
-    try {
-      // Add 5 second timeout
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Query timeout')), 5000)
-      )
-
-      // Using a mock table - in production, create kiosks table
-      // For now, mock data with timeout protection
-      await Promise.race([new Promise(resolve => setTimeout(resolve, 100)), timeoutPromise])
-      
-      setKiosks([
-        { id: '1', name: 'AgriMart Kiosk Bangalore', district: 'Bangalore Urban', address: 'K R Market, Bangalore', operator_name: 'Rajesh Kumar', operator_phone: '9876543210', is_active: true, created_at: '2024-01-15' },
-        { id: '2', name: 'AgriMart Kiosk Mysore', district: 'Mysore', address: 'Mysore APMC, Mysore', operator_name: 'Suresh Patel', operator_phone: '9876543211', is_active: true, created_at: '2024-02-20' },
-        { id: '3', name: 'AgriMart Kiosk Hubli', district: 'Hubli', address: 'Hubli APMC, Hubli', operator_name: 'Mahesh Rao', operator_phone: '9876543212', is_active: false, created_at: '2024-03-10' },
-      ])
-    } catch (err) {
-      console.error('Failed to fetch kiosks:', err)
-      // Fallback data already set above
-    } finally {
-      setLoading(false)
-    }
+  const openCreate = () => {
+    setEditingId(null)
+    setFormData(EMPTY_FORM)
+    setModalOpen(true)
   }
 
-  const handleSave = async () => {
-    setSaving(true)
-    setMessage({ type: '', text: '' })
-    try {
-      // Mock save
-      await new Promise(resolve => setTimeout(resolve, 500))
-      
-      if (editingKiosk) {
-        setKiosks(kiosks.map(k => k.id === editingKiosk.id ? { ...k, ...formData } : k))
-        setMessage({ type: 'success', text: 'Kiosk updated successfully!' })
-      } else {
-        const newKiosk = { id: Date.now().toString(), ...formData, created_at: new Date().toISOString().split('T')[0] }
-        setKiosks([newKiosk, ...kiosks])
-        setMessage({ type: 'success', text: 'Kiosk registered successfully!' })
-      }
-      closeForm()
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message })
-    } finally {
-      setSaving(false)
-    }
+  const openEdit = (kiosk) => {
+    setEditingId(kiosk.id)
+    setFormData({
+      name: kiosk.name,
+      district: kiosk.district,
+      address: kiosk.address,
+      latitude: kiosk.latitude,
+      longitude: kiosk.longitude,
+      operator_name: kiosk.operator_name,
+      operator_phone: kiosk.operator_phone,
+      is_active: kiosk.is_active
+    })
+    setModalOpen(true)
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm('Delete this kiosk?')) return
-    try {
-      setKiosks(kiosks.filter(k => k.id !== id))
-      setMessage({ type: 'success', text: 'Kiosk deleted successfully!' })
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message })
-    }
-  }
-
-  const openForm = (kiosk = null) => {
-    if (kiosk) {
-      setEditingKiosk(kiosk)
-      setFormData({ ...kiosk })
+  const handleSave = (e) => {
+    e.preventDefault()
+    if (editingId) {
+      setKiosks(prev => prev.map(k => (k.id === editingId ? { ...k, ...formData } : k)))
+      toast.success('Kiosk node details updated.')
     } else {
-      setEditingKiosk(null)
-      setFormData({
-        name: '', district: '', address: '', latitude: '', longitude: '',
-        operator_name: '', operator_phone: '', is_active: true,
-      })
+      const nextKiosk = {
+        ...formData,
+        id: `KSK-${Math.floor(104 + Math.random() * 800)}`
+      }
+      setKiosks(prev => [nextKiosk, ...prev])
+      toast.success('New agricultural collection kiosk registered.')
     }
-    setShowForm(true)
+    setModalOpen(false)
   }
 
-  const closeForm = () => {
-    setShowForm(false)
-    setEditingKiosk(null)
-  }
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        {[1,2,3].map(i => (
-          <div key={i} className="bg-white border border-gray-200 rounded-xl p-6 animate-pulse">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-gray-200 rounded-full" />
-              <div className="flex-1">
-                <div className="h-4 bg-gray-200 rounded w-1/2 mb-2" />
-                <div className="h-3 bg-gray-200 rounded w-1/3" />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    )
+  const toggleActive = (id) => {
+    setKiosks(prev => prev.map(k => (k.id === id ? { ...k, is_active: !k.is_active } : k)))
+    toast.info('Kiosk operational status updated.')
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Kiosk Registration</h1>
-        <button onClick={() => openForm()} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg flex items-center">
-          <Plus className="w-5 h-5 mr-2" />
+    <div className="space-y-6 pb-16">
+      <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Physical Network</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Kiosk Registry</h1>
+          <p className="text-sm text-muted mt-1">
+            Manage village weighing centers, KisanVani voice terminals, and local operators.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreate}
+          className="btn-canopy text-sm inline-flex items-center gap-2"
+        >
+          <Plus className="w-4 h-4" strokeWidth={1.75} />
           Register Kiosk
         </button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-gray-200 rounded-xl p-6">
-          <p className="text-sm text-gray-500">Total Kiosks</p>
-          <p className="text-2xl font-bold text-gray-900">{kiosks.length}</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-6">
-          <p className="text-sm text-gray-500">Active</p>
-          <p className="text-2xl font-bold text-green-600">
-            {kiosks.filter(k => k.is_active).length}
-          </p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-6">
-          <p className="text-sm text-gray-500">Inactive</p>
-          <p className="text-2xl font-bold text-red-600">
-            {kiosks.filter(k => !k.is_active).length}
-          </p>
-        </div>
-      </div>
-
-      {/* Kiosks List */}
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b text-left text-sm text-gray-500">
-              <th className="pb-3 font-semibold">Kiosk</th>
-              <th className="pb-3 font-semibold">Location</th>
-              <th className="pb-3 font-semibold">Operator</th>
-              <th className="pb-3 font-semibold">Status</th>
-              <th className="pb-3 font-semibold">Registered</th>
-              <th className="pb-3 font-semibold">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {kiosks.map((kiosk) => (
-              <tr key={kiosk.id} className="hover:bg-gray-50">
-                <td className="py-4">
-                  <p className="font-medium">{kiosk.name}</p>
-                </td>
-                <td className="py-4">
-                  <p className="text-sm text-gray-600">{kiosk.address}</p>
-                  <p className="text-xs text-gray-500">{kiosk.district}</p>
-                </td>
-                <td className="py-4">
-                  <p className="font-medium">{kiosk.operator_name}</p>
-                  <p className="text-sm text-gray-500">{kiosk.operator_phone}</p>
-                </td>
-                <td className="py-4">
-                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                    kiosk.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                  }`}>
-                    {kiosk.is_active ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-                <td className="py-4 text-sm text-gray-500">
-                  {new Date(kiosk.created_at).toLocaleDateString()}
-                </td>
-                <td className="py-4">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => openForm(kiosk)}
-                      className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleDelete(kiosk.id)}
-                      className="px-3 py-1 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700"
-                    >
-                      Delete
-                    </button>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {kiosks.map((kiosk) => (
+          <div key={kiosk.id} className="plane-1 p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-canopy-tint flex items-center justify-center text-canopy shrink-0">
+                    <Store className="w-4 h-4" strokeWidth={1.75} />
                   </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  <div>
+                    <span className="font-mono text-[11px] font-semibold text-muted num-tabular">{kiosk.id}</span>
+                    <h3 className="font-display text-lg font-semibold text-loam leading-snug">{kiosk.name}</h3>
+                  </div>
+                </div>
+                <StatusBadge status={kiosk.is_active ? 'Active' : 'Inactive'} />
+              </div>
 
-      {kiosks.length === 0 && (
-        <div className="bg-white border border-gray-200 rounded-xl text-center py-12">
-          <Building2 className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500">No kiosks registered yet</p>
-          <button onClick={() => openForm()} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg mt-4">
-            Register First Kiosk
-          </button>
-        </div>
-      )}
+              <div className="space-y-1.5 text-xs text-muted">
+                <p className="flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-canopy shrink-0 mt-0.5" strokeWidth={1.75} />
+                  <span>{kiosk.address} ({kiosk.district})</span>
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-canopy shrink-0" strokeWidth={1.75} />
+                  <span>Operator: {kiosk.operator_name}</span>
+                </p>
+                <p className="flex items-center gap-1.5 font-mono num-tabular">
+                  <Phone className="w-3.5 h-3.5 text-canopy shrink-0" strokeWidth={1.75} />
+                  <span>{kiosk.operator_phone}</span>
+                </p>
+              </div>
+            </div>
 
-      {/* Form Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-xl font-bold">{editingKiosk ? 'Edit Kiosk' : 'Register New Kiosk'}</h2>
-              <button onClick={closeForm} className="text-gray-400 hover:text-gray-600">
-                <X className="w-6 h-6" />
+            <div className="pt-3 border-t border-hairline flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => toggleActive(kiosk.id)}
+                className="text-xs font-medium text-canopy hover:underline"
+              >
+                {kiosk.is_active ? 'Deactivate Node' : 'Activate Node'}
+              </button>
+              <button
+                type="button"
+                onClick={() => openEdit(kiosk)}
+                className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5"
+              >
+                <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Edit
               </button>
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); handleSave() }} className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Kiosk Name</label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
-                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">District</label>
-                  <select
-                    value={formData.district}
-                    onChange={(e) => setFormData({...formData, district: e.target.value})}
-                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  >
-                    <option value="">Select district</option>
-                    {DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                <textarea
-                  value={formData.address}
-                  onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  rows={2}
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
-                  <input
-                    type="text"
-                    value={formData.latitude}
-                    onChange={(e) => setFormData({...formData, latitude: e.target.value})}
-                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Optional"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
-                  <input
-                    type="text"
-                    value={formData.longitude}
-                    onChange={(e) => setFormData({...formData, longitude: e.target.value})}
-                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Optional"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Operator Name</label>
-                  <input
-                    type="text"
-                    value={formData.operator_name}
-                    onChange={(e) => setFormData({...formData, operator_name: e.target.value})}
-                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Operator Phone</label>
-                  <input
-                    type="tel"
-                    value={formData.operator_phone}
-                    onChange={(e) => setFormData({...formData, operator_phone: e.target.value})}
-                    className="px-4 py-2 border border-gray-300 rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id="is_active"
-                  checked={formData.is_active}
-                  onChange={(e) => setFormData({...formData, is_active: e.target.checked})}
-                  className="w-4 h-4 text-blue-600 rounded"
-                />
-                <label htmlFor="is_active" className="text-sm font-medium text-gray-700">
-                  Active Kiosk
-                </label>
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button type="submit" disabled={saving} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg flex-1">
-                  {saving ? 'Saving...' : 'Save'}
-                </button>
-                <button type="button" onClick={closeForm} className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-lg flex-1">
-                  Cancel
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+        ))}
+      </div>
 
-      {message.text && (
-        <div className={`fixed bottom-4 right-4 p-4 rounded-xl shadow-lg flex items-center gap-2 ${
-          message.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-        }`}>
-          {message.type === 'success' ? <CheckCircle className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
-          <span>{message.text}</span>
-        </div>
-      )}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? `Edit Kiosk ${editingId}` : 'Register New Kiosk'}
+        size="md"
+      >
+        <form onSubmit={handleSave} className="space-y-4 text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Kiosk Name</label>
+              <input
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-loam focus:outline-none focus:border-canopy"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">District</label>
+              <input
+                type="text"
+                required
+                value={formData.district}
+                onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-loam focus:outline-none focus:border-canopy"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Full Address</label>
+            <input
+              type="text"
+              required
+              value={formData.address}
+              onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-loam focus:outline-none focus:border-canopy"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Latitude</label>
+              <input
+                type="text"
+                value={formData.latitude}
+                onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                placeholder="13.1362"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline font-mono text-loam focus:outline-none focus:border-canopy"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Longitude</label>
+              <input
+                type="text"
+                value={formData.longitude}
+                onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                placeholder="78.1291"
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline font-mono text-loam focus:outline-none focus:border-canopy"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Operator Name</label>
+              <input
+                type="text"
+                required
+                value={formData.operator_name}
+                onChange={(e) => setFormData({ ...formData, operator_name: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-loam focus:outline-none focus:border-canopy"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Operator Phone</label>
+              <input
+                type="text"
+                required
+                value={formData.operator_phone}
+                onChange={(e) => setFormData({ ...formData, operator_phone: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline font-mono text-loam focus:outline-none focus:border-canopy"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-hairline">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-loam hover:bg-oat"
+            >
+              Cancel
+            </button>
+            <button type="submit" className="btn-canopy text-xs px-4 py-2">
+              {editingId ? 'Save Changes' : 'Register Kiosk'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }
+
+export default KioskRegistration

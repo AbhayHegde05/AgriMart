@@ -1,10 +1,10 @@
-// KisanVaniVoiceAction — Real-Time Pipecat Cascaded Voice Agent UI
+// KisanVaniVoiceAction - Focused, distraction-free voice console with calm SVG waveform
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import {
-  Mic, MicOff, Loader2, CheckCircle, AlertTriangle, RotateCcw,
-  Volume2, VolumeX, Languages, Sparkles, Sprout, ShieldCheck, Wifi, WifiOff,
+  Mic, MicOff, Loader2, CheckCircle2, AlertTriangle, RotateCcw,
+  Volume2, VolumeX, Languages, Sprout, ShieldCheck, Wifi, WifiOff,
   Lightbulb, ArrowRight, IndianRupee
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
@@ -18,17 +18,19 @@ const LANGUAGES = [
 ]
 
 const SAMPLE_PROMPTS = [
-  { label: '30 kg Tomato @ ₹25 (EN)', text: 'list 30kg of tomato, 25rs per kg', lang: 'en' },
-  { label: '5 Quintal Pyaaz @ ₹30 (HI)', text: '5 quintal pyaaz, 30 rs/kg', lang: 'hi' },
-  { label: 'ಪ್ಯಾಕ್ ಟೊಮ್ಯಾಟೊ (KN)', text: 'ನನ್ನ ಬಳಿ 200 ಕಿಲೋ ಟೊಮ್ಯಾಟೊ 28 ರೂಪಾಯಿ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇದೆ', lang: 'kn' },
-  { label: 'APMC Tomato Rate', text: 'What is the market price of Tomato in Bangalore?', lang: 'en' },
+  { label: '30 kg Tomato at ₹25 (EN)', text: 'list 30kg of tomato, 25rs per kg', lang: 'en' },
+  { label: '5 Quintal Pyaaz at ₹30 (HI)', text: '5 quintal pyaaz, 30 rs/kg', lang: 'hi' },
+  { label: '200 kg Tomato (KN)', text: 'ನನ್ನ ಬಳಿ 200 ಕಿಲೋ ಟೊಮ್ಯಾಟೊ 28 ರೂಪಾಯಿ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇದೆ', lang: 'kn' },
+  { label: 'APMC Tomato Benchmark', text: 'What is the market price of Tomato in Bangalore?', lang: 'en' },
 ]
 
 const STEPS = [
-  { key: 'listening', label: 'Listening...' },
-  { key: 'creating', label: 'Creating Listing...' },
+  { key: 'listening', label: 'Listening' },
+  { key: 'creating', label: 'Creating Listing' },
   { key: 'created', label: 'Listed in Marketplace' },
 ]
+
+const WAVE_BARS = [14, 24, 34, 20, 38, 28, 18, 32, 22, 16]
 
 function getStepIndex(status) {
   if (status === 'listening') return 0
@@ -80,61 +82,62 @@ export default function KisanVaniVoiceAction() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Header Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-amber-600 via-yellow-600 to-amber-700 text-white rounded-3xl p-8 shadow-xl">
-        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center md:text-left">
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold uppercase tracking-wider text-amber-100">
-                <Sparkles className="w-3.5 h-3.5 text-yellow-300" /> KisanVani Streaming Voice Agent
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-                  connected
-                    ? 'bg-emerald-500/30 text-emerald-100 border border-emerald-300/40'
-                    : 'bg-slate-900/40 text-amber-100 border border-white/20'
-                }`}
-              >
-                {connected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
-                {connected ? `Pipecat Live (${sttProvider.toUpperCase()})` : 'REST Offline Fallback'}
-              </span>
-            </div>
-
-            <h1 className="text-3xl font-black">{t('kisanVani.title', 'KisanVani - Voice Listing')}</h1>
-            <p className="text-amber-100 text-sm max-w-xl">
-              Speak naturally in English, Hindi, or Kannada. Live streaming transcription, two-pass LLM tool calling, fraud guardrails, RLS-secured listing publish, and instant voice confirmation with barge-in interruption.
-            </p>
+    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      {/* Editorial Console Header */}
+      <div className="plane-1 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-canopy-tint text-canopy rounded-full text-xs font-semibold border border-canopy/15">
+              <Mic className="w-3.5 h-3.5" strokeWidth={1.75} />
+              KisanVani Voice Console
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
+                connected
+                  ? 'bg-canopy-tint text-status-verified border-status-verified/20'
+                  : 'bg-oat text-muted border-hairline'
+              }`}
+            >
+              {connected ? <Wifi className="w-3.5 h-3.5" strokeWidth={1.75} /> : <WifiOff className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              {connected ? `Live Stream (${sttProvider.toUpperCase()})` : 'REST Fallback Mode'}
+            </span>
           </div>
 
-          <div className="bg-black/20 backdrop-blur-md p-2 rounded-2xl border border-white/20 flex gap-2">
-            {LANGUAGES.map((lang) => (
-              <button
-                key={lang.code}
-                onClick={() => setSelectedLanguage(lang.code)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  selectedLanguage === lang.code
-                    ? 'bg-white text-amber-900 shadow-md scale-105'
-                    : 'text-amber-100 hover:bg-white/10'
-                }`}
-              >
-                {lang.native}
-              </button>
-            ))}
-          </div>
+          <h1 className="text-3xl font-display font-semibold text-loam">
+            {t('kisanVani.title', 'KisanVani - Voice Listing')}
+          </h1>
+          <p className="text-muted text-sm max-w-xl leading-relaxed">
+            Speak in English, Hindi, or Kannada. Quantities in quintals or tons convert automatically to kilograms, pass fraud checks, and publish under your farmer account.
+          </p>
+        </div>
+
+        <div className="bg-oat p-1.5 rounded-xl border border-hairline flex gap-1 shrink-0">
+          {LANGUAGES.map((lang) => (
+            <button
+              key={lang.code}
+              onClick={() => setSelectedLanguage(lang.code)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                selectedLanguage === lang.code
+                  ? 'bg-surface text-canopy shadow-plane-1 border border-hairline'
+                  : 'text-muted hover:text-loam border border-transparent'
+              }`}
+            >
+              {lang.native}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Offline Reconnect Banner */}
+      {/* Offline Banner */}
       {offlineMode && !connected && (
-        <div className="flex items-center justify-between gap-4 px-5 py-3 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs font-semibold">
+        <div className="flex items-center justify-between gap-4 px-5 py-3 bg-terracotta-tint border border-terracotta/25 rounded-xl text-loam text-xs font-semibold">
           <div className="flex items-center gap-2">
-            <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>WebSocket offline — using `/voice/parse-listing` fallback until Pipecat server reconnects.</span>
+            <WifiOff className="w-4 h-4 text-terracotta shrink-0" strokeWidth={1.75} />
+            <span>WebSocket offline. Using /voice/parse-listing fallback until server reconnects.</span>
           </div>
           <button
             onClick={reconnect}
-            className="px-3 py-1 bg-amber-600 text-white rounded-xl hover:bg-amber-700 transition-colors"
+            className="px-3 py-1.5 bg-canopy text-white rounded-lg hover:bg-canopy-hover transition-colors"
           >
             Reconnect
           </button>
@@ -142,7 +145,7 @@ export default function KisanVaniVoiceAction() {
       )}
 
       {/* Execution Status Stepper */}
-      <Card className="p-5 bg-white border border-gray-200 rounded-3xl shadow-sm">
+      <Card padding="md">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {STEPS.map((step, idx) => {
             const isActive = activeStepIdx === idx
@@ -150,78 +153,100 @@ export default function KisanVaniVoiceAction() {
             return (
               <div
                 key={step.key}
-                className={`flex items-center gap-3 p-3 rounded-2xl border transition-all ${
+                className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
                   isDone
-                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    ? 'bg-canopy-tint border-canopy/20 text-canopy'
                     : isActive
-                    ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-sm'
-                    : 'bg-gray-50 border-gray-100 text-gray-400'
+                    ? 'bg-terracotta-tint border-terracotta/30 text-loam'
+                    : 'bg-canvas border-hairline text-muted'
                 }`}
               >
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 num-tabular ${
                     isDone
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-canopy text-white'
                       : isActive
-                      ? 'bg-amber-500 text-white animate-pulse'
-                      : 'bg-gray-200 text-gray-500'
+                      ? 'bg-terracotta text-white'
+                      : 'bg-oat text-muted'
                   }`}
                 >
-                  {isDone ? '✓' : idx + 1}
+                  {isDone ? <CheckCircle2 className="w-4 h-4" strokeWidth={2} /> : idx + 1}
                 </div>
-                <span className="text-xs font-bold">{step.label}</span>
+                <span className="text-xs font-semibold">{step.label}</span>
               </div>
             )
           })}
         </div>
       </Card>
 
-      {/* Main Two-Column Interface */}
+      {/* Main Voice Dock + Side-by-Side Transcript & Order Confirmation */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Mic + Barge-in + Samples */}
-        <Card className="lg:col-span-5 p-6 bg-white border border-gray-200 rounded-3xl shadow-sm space-y-6 text-center">
-          <div className="relative py-2">
+        {/* Left: Tactile Mic Console */}
+        <Card className="lg:col-span-5 text-center space-y-6" padding="lg">
+          <div className="py-2 space-y-4">
             <button
               onClick={recording ? stopRecording : startRecording}
               disabled={processing && !recording}
               aria-label={recording ? 'Stop recording' : 'Start recording'}
-              className={`w-28 h-28 mx-auto rounded-full flex items-center justify-center transition-all duration-300 ${
+              className={`w-28 h-28 mx-auto rounded-full flex items-center justify-center transition-all duration-200 ease-tactile border ${
                 recording
-                  ? 'bg-red-500 text-white shadow-[0_0_0_12px_rgba(239,68,68,0.2)] animate-pulse'
-                  : 'bg-gradient-to-br from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-white shadow-xl shadow-amber-500/20 hover:scale-105 active:scale-95'
+                  ? 'bg-status-dispute text-white border-status-dispute shadow-plane-2'
+                  : 'bg-canopy hover:bg-canopy-hover text-white border-canopy shadow-plane-2 hover:-translate-y-0.5'
               }`}
             >
               {processing && !recording ? (
-                <Loader2 className="w-12 h-12 animate-spin" />
+                <Loader2 className="w-10 h-10 animate-spin" strokeWidth={1.75} />
               ) : recording ? (
-                <MicOff className="w-12 h-12" />
+                <MicOff className="w-10 h-10" strokeWidth={1.75} />
               ) : (
-                <Mic className="w-12 h-12" />
+                <Mic className="w-10 h-10" strokeWidth={1.75} />
               )}
             </button>
 
-            <p className="mt-3 text-xs font-bold text-gray-500">
+            {/* Calm SVG Waveform Bar (animated only while listening) */}
+            <div className="flex items-center justify-center h-10" aria-hidden="true">
+              <svg width="160" height="40" viewBox="0 0 160 40" className="overflow-visible">
+                {WAVE_BARS.map((h, i) => (
+                  <rect
+                    key={i}
+                    x={i * 16 + 4}
+                    y={(40 - h) / 2}
+                    width="6"
+                    height={recording ? h : 8}
+                    rx="3"
+                    fill={recording ? '#1B4332' : '#E4E2DA'}
+                    className={recording ? 'voice-wave-bar' : ''}
+                    style={
+                      recording
+                        ? { animationDelay: `${i * 75}ms`, transformBox: 'fill-box' }
+                        : { transition: 'all 200ms ease' }
+                    }
+                  />
+                ))}
+              </svg>
+            </div>
+
+            <p className="text-xs font-semibold text-muted">
               {recording
-                ? 'Listening... Speak naturally (barge-in enabled)'
+                ? 'Listening now — tap to stop or keep speaking'
                 : processing
-                ? 'Executing pipeline...'
-                : 'Tap mic to speak crop, qty & price'}
+                ? 'Processing spoken instruction...'
+                : 'Tap microphone to speak crop, quantity, and price'}
             </p>
 
             {audioPlaying && (
               <button
                 onClick={clearAudioQueue}
-                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 bg-slate-900 text-white text-xs font-bold rounded-full hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-oat border border-hairline text-loam text-xs font-semibold rounded-full hover:bg-surface"
               >
-                <VolumeX className="w-3.5 h-3.5" /> Interrupt Audio
+                <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} /> Interrupt Audio
               </button>
             )}
           </div>
 
-          {/* Text Input Command */}
-          <form onSubmit={handleSubmitText} className="pt-4 border-t border-gray-100 text-left space-y-2">
-            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider">
-              Or Type Voice Instruction
+          <form onSubmit={handleSubmitText} className="pt-4 border-t border-hairline text-left space-y-2">
+            <label className="block text-xs font-semibold text-muted uppercase tracking-wider">
+              Type Voice Instruction
             </label>
             <div className="flex gap-2">
               <input
@@ -229,22 +254,21 @@ export default function KisanVaniVoiceAction() {
                 value={manualText}
                 onChange={(e) => setManualText(e.target.value)}
                 placeholder="e.g. list 30kg of tomato, 25rs per kg"
-                className="flex-1 px-3.5 py-2.5 border border-gray-300 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="flex-1 px-3.5 py-2.5 bg-canvas border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
               />
               <button
                 type="submit"
                 disabled={processing || !manualText.trim()}
-                className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-2xl text-sm transition-all shrink-0"
+                className="btn-canopy px-4 py-2.5 text-sm shrink-0 disabled:opacity-50"
               >
                 Send
               </button>
             </div>
           </form>
 
-          {/* 1-Click Sample Prompts */}
           <div className="pt-2 text-left">
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-1">
-              <Lightbulb className="w-3.5 h-3.5 text-amber-500" /> Quick Voice Tests
+            <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} /> Quick Voice Samples
             </p>
             <div className="flex flex-wrap gap-2">
               {SAMPLE_PROMPTS.map((sample, idx) => (
@@ -255,7 +279,7 @@ export default function KisanVaniVoiceAction() {
                     setManualText(sample.text)
                     sendTextPrompt(sample.text, sample.lang)
                   }}
-                  className="px-3 py-1.5 bg-gray-50 hover:bg-amber-50 border border-gray-200 hover:border-amber-300 rounded-xl text-xs font-semibold text-gray-700 transition-all text-left"
+                  className="px-3 py-1.5 bg-canvas hover:bg-canopy-tint border border-hairline hover:border-canopy/30 rounded-xl text-xs font-medium text-loam transition-colors text-left"
                 >
                   {sample.label}
                 </button>
@@ -264,50 +288,63 @@ export default function KisanVaniVoiceAction() {
           </div>
         </Card>
 
-        {/* Right: Live Transcript + Live Action Card + TTS Status */}
+        {/* Right: Live Transcript + Structured Confirmation Card */}
         <div className="lg:col-span-7 space-y-5">
-          {/* Live Transcript Box */}
-          <Card className="p-6 bg-white border border-gray-200 rounded-3xl shadow-sm space-y-3">
+          <Card padding="lg" className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-700">
-                <Languages className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-canopy">
+                <Languages className="w-4 h-4" strokeWidth={1.75} />
                 Live Transcript
               </div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 bg-amber-100 text-amber-800 rounded-full text-[11px] font-bold uppercase">
+                <span className="px-2.5 py-0.5 bg-oat border border-hairline text-loam rounded-full text-[11px] font-semibold uppercase">
                   {detectedLanguage}
                 </span>
                 {transcript && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isTranscriptFinal ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                      isTranscriptFinal ? 'bg-canopy-tint text-canopy' : 'bg-oat text-muted'
+                    }`}
+                  >
                     {isTranscriptFinal ? 'FINAL' : 'LIVE'}
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="p-4 bg-amber-50/60 border border-amber-200 rounded-2xl min-h-[84px]">
-              <p className="text-base font-semibold text-gray-900">
-                {transcript || <span className="text-gray-400 italic text-sm">Speak into microphone to see live transcription...</span>}
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 bg-canvas border border-hairline rounded-xl min-h-[88px]">
+                <p className="text-[11px] font-semibold uppercase text-muted mb-1">Spoken Script</p>
+                <p className="text-sm font-medium text-loam">
+                  {transcript || <span className="text-muted italic">Speak into microphone to see live text...</span>}
+                </p>
+              </div>
+              <div className="p-4 bg-oat/55 border border-hairline rounded-xl min-h-[88px]">
+                <p className="text-[11px] font-semibold uppercase text-muted mb-1">Parsed Intent</p>
+                <p className="text-sm font-medium text-loam">
+                  {actionPayload?.crop_type
+                    ? `${actionPayload.quantity_kg} kg ${actionPayload.crop_type} at ₹${actionPayload.price_per_kg}/kg (${actionPayload.district})`
+                    : <span className="text-muted italic">Normalized kg and rate appear here...</span>}
+                </p>
+              </div>
             </div>
           </Card>
 
-          {/* Live Action Card */}
-          <Card className="p-6 bg-white border border-gray-200 rounded-3xl shadow-sm space-y-4">
+          <Card padding="lg" className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider text-gray-600 flex items-center gap-2">
-                <Sprout className="w-4 h-4 text-emerald-600" />
-                Extracted Produce Order &amp; Fraud Check
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted flex items-center gap-2">
+                <Sprout className="w-4 h-4 text-canopy" strokeWidth={1.75} />
+                Order Confirmation &amp; Guardrails
               </h3>
               {executionStatus.riskLevel && (
                 <span
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                     executionStatus.riskLevel === 'HIGH'
-                      ? 'bg-red-100 text-red-700'
-                      : 'bg-emerald-100 text-emerald-700'
+                      ? 'bg-red-50 text-status-dispute border-red-200'
+                      : 'bg-canopy-tint text-status-verified border-status-verified/20'
                   }`}
                 >
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                   Fraud: {executionStatus.riskLevel} ({executionStatus.fraudScore ?? 0})
                 </span>
               )}
@@ -315,101 +352,99 @@ export default function KisanVaniVoiceAction() {
 
             {actionPayload?.crop_type && actionPayload?.quantity_kg !== undefined ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase">Crop</p>
-                  <p className="text-lg font-black text-gray-900 mt-0.5">{actionPayload.crop_type}</p>
+                <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
+                  <p className="text-[11px] text-muted font-medium">Crop</p>
+                  <p className="text-lg font-semibold text-loam mt-0.5">{actionPayload.crop_type}</p>
                 </div>
-                <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase">Quantity</p>
-                  <p className="text-lg font-black text-gray-900 mt-0.5">{actionPayload.quantity_kg} kg</p>
+                <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
+                  <p className="text-[11px] text-muted font-medium">Quantity</p>
+                  <p className="text-lg font-bold text-loam num-tabular mt-0.5">{actionPayload.quantity_kg} kg</p>
                 </div>
-                <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase">Price</p>
-                  <p className="text-lg font-black text-emerald-700 mt-0.5">₹{actionPayload.price_per_kg}/kg</p>
+                <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
+                  <p className="text-[11px] text-muted font-medium">Price</p>
+                  <p className="text-lg font-bold text-canopy num-tabular mt-0.5">₹{actionPayload.price_per_kg}/kg</p>
                 </div>
-                <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100">
-                  <p className="text-[10px] text-gray-400 font-bold uppercase">District</p>
-                  <p className="text-lg font-black text-gray-900 mt-0.5">{actionPayload.district}</p>
+                <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
+                  <p className="text-[11px] text-muted font-medium">District</p>
+                  <p className="text-lg font-semibold text-loam mt-0.5">{actionPayload.district}</p>
                 </div>
               </div>
             ) : executionStatus.marketRates ? (
               <div className="space-y-2">
                 {executionStatus.marketRates.map((rate, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-sm">
+                  <div key={i} className="flex items-center justify-between p-3.5 bg-canvas border border-hairline rounded-xl text-sm">
                     <div>
-                      <p className="font-bold text-gray-900">{rate.market_name}</p>
-                      <p className="text-xs text-gray-500">{rate.crop_type} • {rate.district}</p>
+                      <p className="font-semibold text-loam">{rate.market_name}</p>
+                      <p className="text-xs text-muted">{rate.crop_type} ({rate.district})</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-black text-emerald-700 flex items-center justify-end">
-                        <IndianRupee className="w-3.5 h-3.5" />{rate.modal_price}/kg
+                      <p className="font-bold text-canopy num-tabular flex items-center justify-end">
+                        <IndianRupee className="w-3.5 h-3.5" strokeWidth={1.75} />{rate.modal_price}/kg
                       </p>
-                      <p className="text-[11px] text-gray-500">₹{rate.min_price}–₹{rate.max_price}</p>
+                      <p className="text-[11px] text-muted num-tabular">₹{rate.min_price}–₹{rate.max_price}</p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-gray-400 italic py-2">
-                Extracted crop, normalized kg quantity, price/kg, district, and fraud badge will appear here in real time.
+              <p className="text-sm text-muted italic py-2">
+                Structured listing details and fraud scoring results appear automatically when you speak.
               </p>
             )}
 
-            {/* Published Confirmation */}
             {executionStatus.status === 'created' && (
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 text-emerald-900">
-                  <CheckCircle className="w-6 h-6 text-emerald-600 shrink-0" />
+              <div className="p-4 bg-canopy-tint border border-canopy/20 rounded-xl flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 text-canopy">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} />
                   <div>
-                    <p className="font-black text-sm">Listed in Marketplace</p>
-                    <p className="text-xs text-emerald-700">Listing ID: {executionStatus.listingId}</p>
+                    <p className="font-semibold text-sm">Listed in Marketplace</p>
+                    <p className="text-xs text-muted num-tabular">Listing ID: {executionStatus.listingId}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => navigate('/farmer/inventory')}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shrink-0"
+                  className="btn-canopy px-4 py-2 text-xs gap-1.5 shrink-0"
                 >
-                  View Inventory <ArrowRight className="w-3.5 h-3.5" />
+                  View Inventory <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             )}
 
             {['flagged', 'clarify', 'error'].includes(executionStatus.status) && (
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-900 text-sm">
-                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+              <div className="p-4 bg-terracotta-tint border border-terracotta/25 rounded-xl flex items-center gap-3 text-loam text-sm">
+                <AlertTriangle className="w-5 h-5 text-terracotta shrink-0" strokeWidth={1.75} />
                 <span>{executionStatus.message}</span>
               </div>
             )}
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-2xl text-xs text-red-700 font-semibold">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-status-dispute font-semibold">
                 {error}
               </div>
             )}
           </Card>
 
-          {/* Audio Playback / Reset Bar */}
           {(audioPlaying || lastSpokenReply || transcript) && (
-            <Card className="p-4 bg-slate-900 text-white rounded-3xl flex items-center justify-between gap-4">
+            <Card variant="oat" padding="sm" className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${audioPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 text-slate-950'}`}>
-                  <Volume2 className="w-5 h-5" />
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${audioPlaying ? 'bg-canopy text-white' : 'bg-surface border border-hairline text-canopy'}`}>
+                  <Volume2 className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                    {audioPlaying ? 'KisanVani Speaking (Speak to barge-in)...' : 'Voice Reply'}
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    {audioPlaying ? 'Speaking Confirmation (Speak to interrupt)' : 'Voice Reply'}
                   </p>
-                  <p className="text-sm font-medium text-slate-100">
+                  <p className="text-sm font-medium text-loam">
                     {lastSpokenReply || 'Audio stream ready'}
                   </p>
                 </div>
               </div>
               <button
                 onClick={reset}
-                className="p-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-300 transition-colors"
+                className="p-2 bg-surface hover:bg-canvas border border-hairline rounded-xl text-muted hover:text-loam transition-colors"
                 title="Reset session"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </Card>
           )}

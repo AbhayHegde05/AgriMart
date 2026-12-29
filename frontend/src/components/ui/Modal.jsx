@@ -43,13 +43,13 @@ export function Modal({
   const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-loam/45 transition-opacity"
         onClick={closeOnOverlay ? onClose : undefined}
         aria-hidden="true"
       />
       <div
         className={cn(
-          'relative w-full bg-white rounded-2xl shadow-xl transform transition-all duration-200',
+          'relative w-full bg-surface border border-hairline rounded-2xl shadow-plane-2 transform transition-all duration-200 ease-tactile',
           sizes[size],
           className
         )}
@@ -59,22 +59,22 @@ export function Modal({
         aria-describedby={description ? 'modal-description' : undefined}
       >
         {(title || showClose) && (
-          <div className="flex items-start justify-between p-6 border-b border-gray-100">
+          <div className="flex items-start justify-between p-6 border-b border-hairline">
             <div>
               {title && (
-                <h2 id="modal-title" className="text-xl font-semibold text-gray-900">{title}</h2>
+                <h2 id="modal-title" className="text-xl font-semibold text-loam font-display">{title}</h2>
               )}
               {description && (
-                <p id="modal-description" className="text-sm text-gray-500 mt-1">{description}</p>
+                <p id="modal-description" className="text-sm text-muted mt-1">{description}</p>
               )}
             </div>
             {showClose && (
               <button
                 onClick={onClose}
-                className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-xl transition-colors"
+                className="p-2 text-muted hover:text-loam hover:bg-oat rounded-xl transition-colors"
                 aria-label="Close modal"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" strokeWidth={1.75} />
               </button>
             )}
           </div>
@@ -100,27 +100,27 @@ export function ConfirmModal({
 }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
-      <p className="text-gray-600 mb-6">{message}</p>
+      <p className="text-muted text-sm mb-6">{message}</p>
       <div className="flex justify-end gap-3">
         <button
           onClick={onClose}
           disabled={loading}
-          className="px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50"
+          className="px-4 py-2 text-sm font-semibold text-loam bg-surface border border-hairline rounded-xl hover:bg-oat"
         >
           {cancelText}
         </button>
         <button
           onClick={onConfirm}
           disabled={loading}
-          className={`px-4 py-2.5 text-sm font-medium text-white rounded-xl ${
-            variant === 'danger' ? 'bg-red-600 hover:bg-red-700' :
-            variant === 'success' ? 'bg-green-600 hover:bg-green-700' :
-            'bg-primary-600 hover:bg-primary-700'
+          className={`px-4 py-2 text-sm font-semibold text-white rounded-xl ${
+            variant === 'danger' ? 'bg-status-dispute hover:bg-red-900' :
+            variant === 'success' ? 'bg-status-verified hover:bg-canopy' :
+            'bg-canopy hover:bg-canopy-hover'
           } disabled:opacity-50`}
         >
           {loading ? (
             <span className="flex items-center gap-2">
-              <Loader2 className="animate-spin w-4 h-4" />
+              <Loader2 className="animate-spin w-4 h-4" strokeWidth={1.75} />
               Processing...
             </span>
           ) : confirmText}

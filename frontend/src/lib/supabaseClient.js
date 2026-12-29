@@ -5,7 +5,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('❌ Missing Supabase environment variables. Check .env file.')
+  console.error('Missing Supabase environment variables. Check .env file.')
   console.error('Required: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY')
 }
 
@@ -36,7 +36,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       }).finally(() => clearTimeout(timeoutId))
         .catch(err => {
           if (err.name === 'AbortError') {
-            console.warn('⏱️ Request timeout - retrying with cached data')
+            console.warn('Request timeout - retrying with cached data')
           }
           throw err
         })
@@ -145,10 +145,10 @@ export const testConnection = async () => {
   try {
     const { data, error } = await supabase.from('farmers').select('count', { count: 'exact', head: true })
     if (error) throw error
-    console.log('✅ Supabase connection successful')
+    console.log('Supabase connection successful')
     return true
   } catch (error) {
-    console.error('❌ Supabase connection failed:', error.message)
+    console.error('Supabase connection failed:', error.message)
     return false
   }
 }

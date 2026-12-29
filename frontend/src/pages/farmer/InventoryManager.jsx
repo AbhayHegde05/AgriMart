@@ -1,14 +1,15 @@
-// Inventory Manager - Farmer's produce listings management
+// Inventory Manager - Editorial table with CropImage thumbnails and tabular numbers
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
-import { Plus, Edit, Trash2, ToggleLeft, Loader2, Package, Mic, Sparkles } from 'lucide-react'
+import { Plus, Trash2, ToggleLeft, ToggleRight, Loader2, Package, Mic } from 'lucide-react'
+import CropImage from '../../components/ui/CropImage'
+import { GradeBadge, StatusBadge } from '../../components/ui/Badge'
 
 export default function InventoryManager() {
   const { t } = useTranslation('farmer')
-  const navigate = useNavigate()
   const { profile } = useAuth()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -22,7 +23,6 @@ export default function InventoryManager() {
   const fetchListings = async () => {
     let combined = []
 
-    // Read custom local listings first with error handling
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
       if (Array.isArray(stored)) {
@@ -33,7 +33,6 @@ export default function InventoryManager() {
       localStorage.setItem('agrimart_custom_listings', '[]')
     }
 
-    // Fetch from Supabase with timeout
     if (profile?.farmer_id) {
       try {
         const controller = new AbortController()
@@ -44,12 +43,12 @@ export default function InventoryManager() {
           .select('*')
           .eq('farmer_id', profile.farmer_id)
           .order('created_at', { ascending: false })
-        
+
         clearTimeout(timeoutId)
-        
+
         if (!error && data?.length) {
-          const ids = new Set(combined.map(c => c.id))
-          data.forEach(d => {
+          const ids = new Set(combined.map((c) => c.id))
+          data.forEach((d) => {
             if (!ids.has(d.id)) combined.push(d)
           })
           localStorage.setItem('agrimart_custom_listings', JSON.stringify(combined))
@@ -59,23 +58,22 @@ export default function InventoryManager() {
       }
     }
 
-    // Default fallback mock listings if empty
     if (combined.length === 0) {
       combined = [
         {
           id: 'lst-demo-1',
-          crop_type: 'Tomato (Grade A)',
+          crop_type: 'Tomato',
           qty_avail: 500,
           qty_reserved: 0,
           price: 28,
           ai_grade: 'A',
           is_active: true,
           district: 'Bangalore Urban',
-          pooling_enabled: false
+          pooling_enabled: false,
         },
         {
           id: 'lst-demo-2',
-          crop_type: 'Rice (Sona Masoori)',
+          crop_type: 'Rice',
           qty_avail: 1200,
           qty_reserved: 200,
           price: 44,
@@ -83,8 +81,8 @@ export default function InventoryManager() {
           is_active: true,
           district: 'Mandya',
           pooling_enabled: true,
-          pooling_threshold: 1000
-        }
+          pooling_threshold: 1000,
+        },
       ]
     }
 
@@ -95,19 +93,21 @@ export default function InventoryManager() {
   const handleToggle = async (listing) => {
     setToggling(listing.id)
     try {
-      const updatedListings = listings.map(l => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
+      const updatedListings = listings.map((l) =>
+        l.id === listing.id ? { ...l, is_active: !l.is_active } : l
+      )
       setListings(updatedListings)
-      
-      // Update local storage
+
       try {
         const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
-        const updated = stored.map(l => l.id === listing.id ? { ...l, is_active: !l.is_active } : l)
+        const updated = stored.map((l) =>
+          l.id === listing.id ? { ...l, is_active: !l.is_active } : l
+        )
         localStorage.setItem('agrimart_custom_listings', JSON.stringify(updated))
       } catch (e) {
         console.error('Failed to update local storage:', e)
       }
 
-      // Try to sync with Supabase
       if (profile?.farmer_id) {
         try {
           await supabase
@@ -118,8 +118,6 @@ export default function InventoryManager() {
           console.warn('Listing updated locally (backend sync failed):', dbErr.message)
         }
       }
-    } catch (err) {
-      console.error('Failed to toggle:', err)
     } finally {
       setToggling(null)
     }
@@ -129,132 +127,131 @@ export default function InventoryManager() {
     if (!confirm('Delete this listing?')) return
     setDeleting(id)
     try {
-      setListings(prev => prev.filter(l => l.id !== id))
-      
+      setListings((prev) => prev.filter((l) => l.id !== id))
+
       try {
         const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
-        const updated = stored.filter(l => l.id !== id)
+        const updated = stored.filter((l) => l.id !== id)
         localStorage.setItem('agrimart_custom_listings', JSON.stringify(updated))
       } catch (e) {
         console.error('Failed to update local storage:', e)
       }
 
-      // Try to sync with Supabase
       if (profile?.farmer_id) {
         try {
-          await supabase
-            .from('produce_listings')
-            .delete()
-            .eq('id', id)
+          await supabase.from('produce_listings').delete().eq('id', id)
         } catch (dbErr) {
           console.warn('Listing deleted locally (backend sync failed):', dbErr.message)
         }
       }
-    } catch (err) {
-      console.error('Failed to delete:', err)
     } finally {
       setDeleting(null)
     }
   }
 
-  const getGradeBadge = (grade) => {
-    const colors = { A: 'bg-emerald-100 text-emerald-800 border-emerald-300', B: 'bg-yellow-100 text-yellow-800 border-yellow-300', C: 'bg-red-100 text-red-800 border-red-300' }
-    return <span className={`px-2.5 py-0.5 border rounded-full text-xs font-bold ${colors[grade] || 'bg-slate-100 text-slate-800'}`}>{grade}</span>
-  }
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin w-8 h-8 text-emerald-600" />
+        <Loader2 className="animate-spin w-7 h-7 text-canopy" strokeWidth={1.75} />
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">Inventory & Harvest Listings</h1>
-          <p className="text-slate-500 text-sm">Manage your active farm produce listings, prices, and stock</p>
+          <h1 className="text-3xl font-display font-semibold text-loam">
+            {t('inventory.title', 'Inventory & Harvest Listings')}
+          </h1>
+          <p className="text-muted text-sm mt-1">
+            Manage active produce lots, pricing, and reserved pool quantities.
+          </p>
         </div>
-        
+
         <div className="flex items-center gap-3">
-          <Link 
-            to="/farmer/kisan-vani" 
-            className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black rounded-xl text-xs flex items-center gap-2 shadow-md hover:scale-105 transition-all"
+          <Link
+            to="/farmer/kisan-vani"
+            className="px-4 py-2.5 bg-surface hover:bg-oat border border-hairline text-loam font-semibold rounded-xl text-xs flex items-center gap-2 transition-colors"
           >
-            <Mic className="w-4 h-4" /> KisanVani Voice Add
+            <Mic className="w-4 h-4 text-terracotta" strokeWidth={1.75} /> Voice Add
           </Link>
 
-          <Link 
-            to="/farmer/create-listing" 
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-md transition-all"
-          >
-            <Plus className="w-4 h-4" /> Manual Add Listing
+          <Link to="/farmer/create-listing" className="btn-canopy text-xs px-4 py-2.5 gap-2">
+            <Plus className="w-4 h-4" strokeWidth={1.75} /> {t('inventory.addListing', 'Add Listing')}
           </Link>
         </div>
       </div>
 
-      {/* Listings Table */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm overflow-hidden">
+      <div className="plane-1 overflow-hidden">
         {listings.length === 0 ? (
-          <div className="text-center py-12">
-            <Package className="w-16 h-16 text-slate-300 mx-auto mb-4" />
-            <p className="text-slate-500 mb-4">No active produce listings found.</p>
-            <Link to="/farmer/kisan-vani" className="px-5 py-2.5 bg-amber-500 text-slate-950 font-black rounded-xl text-xs inline-flex items-center gap-2">
-              <Mic className="w-4 h-4" /> Add via KisanVani Voice
+          <div className="text-center py-14 px-6 space-y-4">
+            <Package className="w-12 h-12 text-muted/50 mx-auto" strokeWidth={1.75} />
+            <p className="text-muted text-sm">{t('inventory.noListings', 'No active produce listings found.')}</p>
+            <Link to="/farmer/kisan-vani" className="btn-canopy text-xs px-5 py-2.5 gap-2">
+              <Mic className="w-4 h-4" strokeWidth={1.75} /> Add via KisanVani
             </Link>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 text-xs font-black uppercase text-slate-400">
-                  <th className="pb-3">Crop Name</th>
-                  <th className="pb-3">Available Stock</th>
-                  <th className="pb-3">Reserved</th>
-                  <th className="pb-3">Price / kg</th>
-                  <th className="pb-3">AI Grade</th>
-                  <th className="pb-3">Status</th>
-                  <th className="pb-3">Actions</th>
+                <tr className="bg-oat border-b border-hairline text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <th className="py-3.5 px-5">{t('inventory.crop', 'Crop')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.available', 'Available (kg)')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.reserved', 'Reserved (kg)')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.price', 'Price / kg')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.grade', 'AI Grade')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.status', 'Status')}</th>
+                  <th className="py-3.5 px-5 text-right">{t('inventory.actions', 'Actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-hairline text-sm">
                 {listings.map((listing) => (
-                  <tr key={listing.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-4 font-bold text-slate-900 flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-amber-500" />
-                      {listing.crop_type}
+                  <tr key={listing.id} className="hover:bg-oat/40 transition-colors">
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3">
+                        <CropImage
+                          cropType={listing.crop_type}
+                          aspectRatio="1/1"
+                          className="w-11 h-11 rounded-lg shrink-0"
+                        />
+                        <div>
+                          <p className="font-semibold text-loam">{listing.crop_type}</p>
+                          <p className="text-xs text-muted">{listing.district || 'Bangalore Urban'}</p>
+                        </div>
+                      </div>
                     </td>
-                    <td className="py-4 font-mono font-bold text-slate-800">{listing.qty_avail} kg</td>
-                    <td className="py-4 font-mono text-slate-400">{listing.qty_reserved || 0} kg</td>
-                    <td className="py-4 font-mono font-black text-emerald-700">₹{listing.price}/kg</td>
-                    <td className="py-4">{getGradeBadge(listing.ai_grade || 'A')}</td>
-                    <td className="py-4">
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                        listing.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
-                      }`}>
-                        {listing.is_active ? 'Active' : 'Paused'}
-                      </span>
+                    <td className="py-3.5 px-4 num-tabular font-semibold text-loam">{listing.qty_avail} kg</td>
+                    <td className="py-3.5 px-4 num-tabular text-muted">{listing.qty_reserved || 0} kg</td>
+                    <td className="py-3.5 px-4 num-tabular font-bold text-canopy">₹{listing.price}/kg</td>
+                    <td className="py-3.5 px-4">
+                      <GradeBadge grade={listing.ai_grade || 'A'} size="sm" />
                     </td>
-                    <td className="py-4">
-                      <div className="flex items-center space-x-2">
+                    <td className="py-3.5 px-4">
+                      <StatusBadge status={listing.is_active ? 'active' : 'inactive'} size="sm" />
+                    </td>
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
                         <button
                           onClick={() => handleToggle(listing)}
                           disabled={toggling === listing.id}
-                          className="p-2 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                          title="Toggle Status"
+                          className="p-2 text-muted hover:text-canopy hover:bg-canopy-tint rounded-lg transition-colors"
+                          title="Toggle active status"
                         >
-                          <ToggleLeft className={`w-5 h-5 ${listing.is_active ? 'text-emerald-600' : 'text-slate-400'}`} />
+                          {listing.is_active ? (
+                            <ToggleRight className="w-5 h-5 text-canopy" strokeWidth={1.75} />
+                          ) : (
+                            <ToggleLeft className="w-5 h-5 text-muted" strokeWidth={1.75} />
+                          )}
                         </button>
                         <button
                           onClick={() => handleDelete(listing.id)}
                           disabled={deleting === listing.id}
-                          className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="p-2 text-muted hover:text-status-dispute hover:bg-red-50 rounded-lg transition-colors"
                           title="Delete Listing"
                         >
-                          <Trash2 className="w-5 h-5" />
+                          <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                         </button>
                       </div>
                     </td>

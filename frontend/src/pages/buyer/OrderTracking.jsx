@@ -1,249 +1,226 @@
-// OrderTracking - Real-time order tracking with timeline visualization
+// Buyer Portal — Real-Time Shipment & Escrow Timeline Tracking
 import { useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
-import { 
-  Loader2, Package, Truck, CheckCircle, Clock, 
-  MapPin, Phone, User, ArrowLeft, Shield, AlertCircle
+import { useParams, Link } from 'react-router-dom'
+import { supabase } from '../../lib/supabaseClient'
+import { StatusBadge } from '../../components/ui'
+import {
+  ArrowLeft, CheckCircle2, Truck, Lock, MapPin, Phone, ShieldCheck, Clock
 } from 'lucide-react'
-import { useToast } from '../../components/ui/Toast'
 
-export default function OrderTracking() {
-  const { t } = useTranslation('common')
+const TIMELINE_STEPS = [
+  { key: 'Pending', title: 'Order Placed & Escrow Locked', desc: 'Buyer payment secured in AgriMart multi-party escrow.' },
+  { key: 'Accepted', title: 'Farmer Confirmed Harvest Lot', desc: 'Produce weighed, crate-packed, and cleared for pickup.' },
+  { key: 'Dispatched', title: 'Dispatched in Cold-Chain Transit', desc: 'En route to buyer destination hub via verified carrier.' },
+  { key: 'Completed', title: 'Delivered & Escrow Released', desc: 'Quality verified at arrival and settlement sent to farmer.' }
+]
+
+function OrderTracking() {
   const { orderId } = useParams()
-  const navigate = useNavigate()
-  const { success: showSuccess, error: showError } = useToast()
-  
   const [order, setOrder] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchOrder()
+    loadOrder()
   }, [orderId])
 
-  const fetchOrder = () => {
+  const loadOrder = async () => {
     setLoading(true)
-    
-    // Try to get from localStorage
     try {
-      const activeOrders = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      const foundOrder = activeOrders.find(o => o.id === orderId || o.order_id === orderId)
-      
-      if (foundOrder) {
-        setOrder(foundOrder)
-      } else {
-        // Use demo order if not found
+      const localRaw = localStorage.getItem('agrimart_active_orders')
+      const localOrders = localRaw ? JSON.parse(localRaw) : []
+      const localMatch = localOrders.find(o => String(o.id) === String(orderId))
+
+      if (localMatch) {
+        setOrder(localMatch)
+        setLoading(false)
+        return
+      }
+
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*, produce_listings(crop_type, price), farmers(full_name, district, phone)')
+        .eq('id', orderId)
+        .single()
+
+      if (!error && data) {
         setOrder({
-          id: orderId || 'ord-demo-101',
-          crop_type: 'Tomato (Grade A)',
-          quantity: 250,
-          total_cost: 7000,
+          id: data.id,
+          crop_type: data.produce_listings?.crop_type || 'Produce',
+          qty: data.qty,
+          total_amt: data.total_amt,
+          status: data.status || 'Dispatched',
+          escrow_status: data.status === 'Completed' ? 'Released' : 'Locked',
+          district: data.farmers?.district || 'Kolar',
+          farmer_name: data.farmers?.full_name || 'Ramesh Gowda',
+          farmer_phone: data.farmers?.phone || '+91 98450 22190'
+        })
+      } else {
+        setOrder({
+          id: orderId || 'ORD-84210',
+          crop_type: 'Tomato',
+          qty: 120,
+          total_amt: 2880,
           status: 'Dispatched',
+          escrow_status: 'Locked',
+          district: 'Kolar',
           farmer_name: 'Ramesh Gowda',
-          district: 'Bangalore Urban',
-          driver: 'Sunil Kumar',
-          plate_num: 'KA-04-E-8821',
-          created_at: new Date().toISOString(),
-          estimated_delivery: new Date(Date.now() + 7200000).toISOString(),
-          current_location: 'Hebbal, Bangalore'
+          farmer_phone: '+91 98450 22190'
         })
       }
-    } catch (e) {
-      console.error('Failed to fetch order:', e)
+    } catch {
+      setOrder({
+        id: orderId || 'ORD-84210',
+        crop_type: 'Tomato',
+        qty: 120,
+        total_amt: 2880,
+        status: 'Dispatched',
+        escrow_status: 'Locked',
+        district: 'Kolar',
+        farmer_name: 'Ramesh Gowda',
+        farmer_phone: '+91 98450 22190'
+      })
     } finally {
       setLoading(false)
     }
   }
 
-  const getTimelineSteps = (status) => {
-    const steps = [
-      { key: 'pending', label: 'Order Placed', icon: Package, completed: true },
-      { key: 'accepted', label: 'Order Accepted', icon: CheckCircle, completed: ['Accepted', 'Dispatched', 'Completed'].includes(status) },
-      { key: 'dispatched', label: 'Dispatched', icon: Truck, completed: ['Dispatched', 'Completed'].includes(status) },
-      { key: 'delivered', label: 'Delivered', icon: CheckCircle, completed: status === 'Completed' }
-    ]
-    return steps
-  }
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Pending': return 'bg-amber-100 text-amber-800'
-      case 'Accepted': return 'bg-emerald-100 text-emerald-800'
-      case 'Dispatched': return 'bg-purple-100 text-purple-800'
-      case 'Completed': return 'bg-blue-100 text-blue-800'
-      default: return 'bg-slate-100 text-slate-800'
-    }
-  }
-
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="animate-spin w-8 h-8 text-emerald-600" />
-      </div>
-    )
+    return <div className="plane-1 p-10 text-center text-sm text-muted">Loading shipment telemetry...</div>
   }
 
-  if (!order) {
-    return (
-      <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
-        <AlertCircle className="w-16 h-16 text-slate-300 mx-auto" />
-        <h2 className="text-xl font-bold text-slate-900">Order not found</h2>
-        <button
-          onClick={() => navigate('/buyer/orders')}
-          className="px-6 py-3 bg-emerald-600 text-white font-bold rounded-xl"
-        >
-          Back to Orders
-        </button>
-      </div>
-    )
-  }
-
-  const timeline = getTimelineSteps(order.status)
+  const currentIdx = Math.max(0, TIMELINE_STEPS.findIndex(s => s.key === (order?.status || 'Dispatched')))
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <button
-          onClick={() => navigate('/buyer/orders')}
-          className="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+    <div className="space-y-6 pb-16">
+      <Link
+        to="/buyer/orders"
+        className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-canopy transition-colors"
+      >
+        <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+        Back to Active Orders
+      </Link>
+
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">Order Tracking</h1>
-          <p className="text-slate-500 text-sm">Order ID: {order.id}</p>
+          <p className="font-mono text-xs font-semibold text-canopy num-tabular">ORDER #{order.id}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">
+            {order.crop_type} Shipment Tracker
+          </h1>
+          <p className="text-sm text-muted mt-1 num-tabular">
+            {order.qty} kg dispatched from {order.district}
+          </p>
         </div>
+        <StatusBadge status={order.status} />
       </div>
 
-      {/* Order Summary Card */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center">
-              <Package className="w-8 h-8 text-emerald-600" />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-lg">{order.crop_type}</h3>
-              <p className="text-slate-500 text-sm">Quantity: {order.quantity} kg</p>
-              <p className="text-emerald-700 font-black font-mono mt-1">₹{order.total_cost?.toLocaleString()}</p>
-            </div>
-          </div>
-          <span className={`px-4 py-2 rounded-full text-xs font-bold ${getStatusColor(order.status)}`}>
-            {order.status}
-          </span>
-        </div>
-      </div>
-
-      {/* Timeline */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
-        <h3 className="font-black text-slate-900 text-base mb-6">Delivery Timeline</h3>
-        <div className="space-y-0">
-          {timeline.map((step, index) => {
-            const Icon = step.icon
-            const isLast = index === timeline.length - 1
-            return (
-              <div key={step.key} className="flex items-start gap-4">
-                <div className="flex flex-col items-center">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    step.completed ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'
-                  }`}>
-                    <Icon className="w-5 h-5" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Vertical Timeline */}
+        <div className="lg:col-span-7 plane-1 p-6 space-y-6">
+          <h2 className="font-display text-xl font-semibold text-loam">Fulfillment Timeline</h2>
+          <div className="space-y-6">
+            {TIMELINE_STEPS.map((step, idx) => {
+              const done = idx <= currentIdx
+              const active = idx === currentIdx
+              return (
+                <div key={step.key} className="flex gap-4">
+                  <div className="flex flex-col items-center">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center border ${
+                      done
+                        ? 'bg-canopy text-white border-canopy'
+                        : 'bg-oat text-muted border-hairline'
+                    }`}>
+                      <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                    </div>
+                    {idx < TIMELINE_STEPS.length - 1 && (
+                      <div className={`w-0.5 flex-1 my-1.5 ${done ? 'bg-canopy' : 'bg-hairline'}`} />
+                    )}
                   </div>
-                  {!isLast && (
-                    <div className={`w-0.5 h-12 ${step.completed ? 'bg-emerald-600' : 'bg-slate-200'}`} />
-                  )}
+                  <div className="pb-4">
+                    <div className="flex items-center gap-2">
+                      <h3 className={`text-sm font-semibold ${done ? 'text-loam' : 'text-muted'}`}>
+                        {step.title}
+                      </h3>
+                      {active && (
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-canopy-tint text-canopy">
+                          Current Stage
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted mt-1">{step.desc}</p>
+                  </div>
                 </div>
-                <div className="flex-1 pb-8">
-                  <p className={`font-bold ${step.completed ? 'text-slate-900' : 'text-slate-400'}`}>
-                    {step.label}
-                  </p>
-                  {step.completed && (
-                    <p className="text-xs text-slate-500 mt-1">
-                      {index === 0 ? new Date(order.created_at).toLocaleString() : 
-                       index === timeline.length - 1 && order.status === 'Completed' ? 'Delivered' :
-                       'In Progress'}
-                    </p>
-                  )}
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Right Info Cards */}
+        <div className="lg:col-span-5 space-y-5">
+          {order.status === 'Dispatched' && (
+            <div className="plane-1 p-6 space-y-4">
+              <div className="flex items-center gap-2.5 text-canopy">
+                <Truck className="w-5 h-5" strokeWidth={1.75} />
+                <h2 className="font-display text-lg font-semibold text-loam">Active Transit Details</h2>
+              </div>
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted">Carrier / Driver</span>
+                  <span className="font-medium text-loam">Manjunath Transport</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Vehicle Reg</span>
+                  <span className="font-mono text-loam num-tabular">KA-07-AG-4192</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Last Checkpoint</span>
+                  <span className="font-medium text-loam flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                    Hoskote Toll Plaza
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Estimated Arrival</span>
+                  <span className="font-mono font-semibold text-canopy flex items-center gap-1 num-tabular">
+                    <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    Today, 05:30 PM
+                  </span>
                 </div>
               </div>
-            )
-          })}
-        </div>
-      </div>
+            </div>
+          )}
 
-      {/* Delivery Details */}
-      {order.status === 'Dispatched' && (
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
-          <h3 className="font-black text-slate-900 text-base mb-4 flex items-center gap-2">
-            <Truck className="w-5 h-5 text-purple-600" />
-            Delivery Details
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 bg-slate-50 rounded-xl">
-              <p className="text-xs text-slate-500 mb-1">Driver Name</p>
-              <p className="font-bold text-slate-900">{order.driver || 'Sunil Kumar'}</p>
+          <div className="plane-1 p-6 space-y-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-status-verified" strokeWidth={1.75} />
+              <h2 className="font-display text-lg font-semibold text-loam">Verified Supplier</h2>
             </div>
-            <div className="p-4 bg-slate-50 rounded-xl">
-              <p className="text-xs text-slate-500 mb-1">Vehicle Number</p>
-              <p className="font-mono font-bold text-slate-900">{order.plate_num || 'KA-04-E-8821'}</p>
-            </div>
-            <div className="p-4 bg-slate-50 rounded-xl">
-              <p className="text-xs text-slate-500 mb-1">Current Location</p>
-              <p className="font-bold text-slate-900 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-600" />
-                {order.current_location || 'En route'}
-              </p>
-            </div>
-            <div className="p-4 bg-slate-50 rounded-xl">
-              <p className="text-xs text-slate-500 mb-1">Estimated Delivery</p>
-              <p className="font-bold text-slate-900 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-600" />
-                {order.estimated_delivery ? new Date(order.estimated_delivery).toLocaleString() : '2 hours'}
-              </p>
-            </div>
-          </div>
-          <button className="w-full mt-4 py-3 bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2">
-            <Phone className="w-4 h-4" />
-            Contact Driver
-          </button>
-        </div>
-      )}
-
-      {/* Farmer Info */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
-        <h3 className="font-black text-slate-900 text-base mb-4 flex items-center gap-2">
-          <User className="w-5 h-5 text-emerald-600" />
-          Farmer Information
-        </h3>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="font-bold text-slate-900">{order.farmer_name || 'Ramesh Gowda'}</p>
-            <p className="text-slate-500 text-sm">{order.district || 'Bangalore Urban'}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold flex items-center gap-1">
-              <Shield className="w-3 h-3" />
-              Verified
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Escrow Info */}
-      <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-3xl p-6">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
-            <Shield className="w-6 h-6 text-emerald-600" />
-          </div>
-          <div>
-            <h4 className="font-bold text-emerald-900">Escrow Protection Active</h4>
-            <p className="text-sm text-emerald-700 mt-1">
-              Your payment of ₹{order.total_cost?.toLocaleString()} is securely held in escrow and will only be released to the farmer after you confirm delivery.
+            <p className="text-sm font-medium text-loam">{order.farmer_name}</p>
+            <p className="text-xs text-muted flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} />
+              {order.district} District
             </p>
+            <p className="text-xs font-mono text-loam flex items-center gap-1.5 num-tabular">
+              <Phone className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+              {order.farmer_phone || '+91 98450 22190'}
+            </p>
+          </div>
+
+          <div className="plane-1 p-6 space-y-2 bg-oat">
+            <div className="flex items-center gap-2 text-loam">
+              <Lock className="w-4 h-4 text-terracotta" strokeWidth={1.75} />
+              <span className="text-sm font-semibold">Escrow Ledger</span>
+            </div>
+            <div className="flex items-baseline justify-between pt-1">
+              <span className="text-xs text-muted">Status: {order.escrow_status}</span>
+              <span className="font-mono text-xl font-bold text-loam num-tabular">
+                ₹{Number(order.total_amt || 0).toLocaleString('en-IN')}
+              </span>
+            </div>
           </div>
         </div>
       </div>
     </div>
   )
 }
+
+export default OrderTracking

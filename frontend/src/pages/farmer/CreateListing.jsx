@@ -1,10 +1,10 @@
-// CreateListing - with AI grading integration
+// CreateListing - Editorial Produce Listing Form with AI Quality Grading
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
-import { Camera, Loader2, CheckCircle, AlertCircle, X, Image } from 'lucide-react'
+import { Camera, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react'
 
 const CROPS = [
   'Tomato', 'Onion', 'Potato', 'Rice', 'Wheat', 'Maize', 'Ragi',
@@ -53,13 +53,13 @@ export default function CreateListing() {
 
   const fetchListing = async (id) => {
     try {
-      const { data, error } = await supabase
+      const { data, error: fetchErr } = await supabase
         .from('produce_listings')
         .select('*')
         .eq('id', id)
         .single()
-      
-      if (error) throw error
+
+      if (fetchErr) throw fetchErr
       if (data) {
         setFormData({
           crop_type: data.crop_type,
@@ -71,7 +71,11 @@ export default function CreateListing() {
           ai_grade: data.ai_grade || '',
         })
         if (data.ai_grade) {
-          setGradeResult({ ai_grade: data.ai_grade, confidence: 0.9, suggested_price_range: { min: data.price * 0.9, max: data.price * 1.1 } })
+          setGradeResult({
+            ai_grade: data.ai_grade,
+            confidence: 0.9,
+            suggested_price_range: { min: data.price * 0.9, max: data.price * 1.1 },
+          })
         }
       }
     } catch (err) {
@@ -80,19 +84,17 @@ export default function CreateListing() {
   }
 
   const handleChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+    setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
   const handleImageUpload = async (e) => {
     const file = e.target.files[0]
     if (!file) return
 
-    // Preview
     const reader = new FileReader()
     reader.onloadend = () => setImagePreview(reader.result)
     reader.readAsDataURL(file)
 
-    // Grade
     setGrading(true)
     try {
       const imageFormData = new FormData()
@@ -103,16 +105,20 @@ export default function CreateListing() {
       const response = await fetch(`${API_BASE}/vision/grade-crop`, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${session.data.session?.access_token}`
+          Authorization: `Bearer ${session.data.session?.access_token}`,
         },
-        body: imageFormData
+        body: imageFormData,
       })
 
       const result = await response.json()
       if (!response.ok) throw new Error(result.detail || 'Grading failed')
 
       setGradeResult(result)
-      setFormData(prev => ({ ...prev, ai_grade: result.ai_grade, price: result.suggested_price_range.max.toString() }))
+      setFormData((prev) => ({
+        ...prev,
+        ai_grade: result.ai_grade,
+        price: result.suggested_price_range.max.toString(),
+      }))
     } catch (err) {
       setError(err.message)
     } finally {
@@ -122,7 +128,7 @@ export default function CreateListing() {
 
   const useSuggestedPrice = () => {
     if (gradeResult) {
-      setFormData(prev => ({ ...prev, price: gradeResult.suggested_price_range.max.toString() }))
+      setFormData((prev) => ({ ...prev, price: gradeResult.suggested_price_range.max.toString() }))
     }
   }
 
@@ -145,21 +151,16 @@ export default function CreateListing() {
         is_active: true,
       }
 
-      let error
+      let dbError
       if (isEditing) {
-        const res = await supabase
-          .from('produce_listings')
-          .update(payload)
-          .eq('id', editId)
-        error = res.error
+        const res = await supabase.from('produce_listings').update(payload).eq('id', editId)
+        dbError = res.error
       } else {
-        const res = await supabase
-          .from('produce_listings')
-          .insert(payload)
-        error = res.error
+        const res = await supabase.from('produce_listings').insert(payload)
+        dbError = res.error
       }
 
-      if (error) throw error
+      if (dbError) throw dbError
 
       setSuccess(true)
       setTimeout(() => navigate('/farmer/inventory'), 1500)
@@ -171,176 +172,164 @@ export default function CreateListing() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="farmer-card">
-        <h1 className="text-2xl font-bold text-farmer-text mb-1">{t('createListing.title')}</h1>
-        <p className="text-farmer-text/70">{t('createListing.subtitle')}</p>
+    <div className="max-w-2xl mx-auto space-y-6 pb-12">
+      <div className="plane-1 p-6">
+        <h1 className="text-2xl font-display font-semibold text-loam">{t('createListing.title')}</h1>
+        <p className="text-sm text-muted mt-1">{t('createListing.subtitle')}</p>
       </div>
 
-      {/* Form */}
-      <form onSubmit={handleSubmit} className="farmer-card space-y-6">
-        {/* Crop Type */}
+      <form onSubmit={handleSubmit} className="plane-1 p-6 sm:p-8 space-y-6">
         <div>
-          <label className="block text-farmer-text font-medium mb-2">{t('createListing.cropType')}</label>
+          <label className="block text-sm font-semibold text-loam mb-1.5">{t('createListing.cropType')}</label>
           <select
             value={formData.crop_type}
             onChange={(e) => handleChange('crop_type', e.target.value)}
-            className="input-field text-farmer-text bg-white"
+            className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
             required
           >
             <option value="">{t('createListing.cropPlaceholder')}</option>
-            {CROPS.map(crop => (
+            {CROPS.map((crop) => (
               <option key={crop} value={crop}>{crop}</option>
             ))}
           </select>
         </div>
 
-        {/* Quantity & Price Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-farmer-text font-medium mb-2">{t('createListing.quantity')}</label>
+            <label className="block text-sm font-semibold text-loam mb-1.5">{t('createListing.quantity')}</label>
             <input
               type="number"
               step="0.1"
               min="0.1"
               value={formData.qty_avail}
               onChange={(e) => handleChange('qty_avail', e.target.value)}
-              className="input-field text-farmer-text bg-white"
+              className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam num-tabular focus:outline-none focus:ring-2 focus:ring-canopy"
               required
             />
           </div>
           <div>
-            <label className="block text-farmer-text font-medium mb-2">{t('createListing.price')}</label>
+            <label className="block text-sm font-semibold text-loam mb-1.5">{t('createListing.price')}</label>
             <input
               type="number"
               step="0.1"
               min="0.1"
               value={formData.price}
               onChange={(e) => handleChange('price', e.target.value)}
-              className="input-field text-farmer-text bg-white"
+              className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam num-tabular focus:outline-none focus:ring-2 focus:ring-canopy"
               required
             />
           </div>
         </div>
 
-        {/* District */}
         <div>
-          <label className="block text-farmer-text font-medium mb-2">{t('createListing.district')}</label>
+          <label className="block text-sm font-semibold text-loam mb-1.5">{t('createListing.district')}</label>
           <select
             value={formData.district}
             onChange={(e) => handleChange('district', e.target.value)}
-            className="input-field text-farmer-text bg-white"
+            className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
             required
           >
             <option value="">{t('createListing.districtPlaceholder')}</option>
-            {DISTRICTS.map(district => (
+            {DISTRICTS.map((district) => (
               <option key={district} value={district}>{district}</option>
             ))}
           </select>
         </div>
 
-        {/* AI Grade Section */}
-        <div className="border-t border-farmer-accent/30 pt-6">
-          <label className="block text-farmer-text font-medium mb-3">{t('createListing.aiGrade')}</label>
-          
-          <div className="space-y-3">
-            <label className="cursor-pointer">
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleImageUpload}
-                className="hidden"
-                id="crop-image"
-                disabled={grading}
-              />
+        <div className="border-t border-hairline pt-6 space-y-3">
+          <label className="block text-sm font-semibold text-loam">{t('createListing.aiGrade')}</label>
+
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleImageUpload}
+            className="hidden"
+            id="crop-image"
+            disabled={grading}
+          />
+          <button
+            type="button"
+            onClick={() => document.getElementById('crop-image').click()}
+            disabled={grading}
+            className="w-full py-3 px-4 bg-oat hover:bg-canopy-tint border border-hairline text-loam font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
+          >
+            <Camera className="w-4 h-4 text-canopy" strokeWidth={1.75} />
+            <span>{grading ? t('createListing.grading') : t('createListing.gradeButton')}</span>
+          </button>
+
+          {imagePreview && (
+            <div className="relative max-w-xs mx-auto aspect-[4/3] rounded-xl overflow-hidden border border-hairline">
+              <img src={imagePreview} alt="Crop preview" className="w-full h-full object-cover" />
               <button
                 type="button"
-                onClick={() => document.getElementById('crop-image').click()}
-                disabled={grading}
-                className="farmer-btn w-full flex items-center justify-center space-x-2"
+                onClick={() => setImagePreview(null)}
+                className="absolute top-2 right-2 bg-status-dispute text-white p-1.5 rounded-full"
               >
-                <Camera className="w-5 h-5" />
-                <span>{grading ? t('createListing.grading') : t('createListing.gradeButton')}</span>
+                <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
-            </label>
+            </div>
+          )}
 
-            {imagePreview && (
-              <div className="relative max-w-xs mx-auto">
-                <img src={imagePreview} alt="Crop preview" className="w-full rounded-xl border-2 border-farmer-accent/30" />
-                <button
-                  type="button"
-                  onClick={() => setImagePreview(null)}
-                  className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+          {gradeResult && (
+            <div className="bg-canopy-tint border border-canopy/20 rounded-xl p-4 space-y-1">
+              <div className="flex items-center gap-2 text-canopy">
+                <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+                <span className="font-semibold text-sm">
+                  {t('createListing.gradeResult', { grade: gradeResult.ai_grade, confidence: Math.round(gradeResult.confidence * 100) })}
+                </span>
               </div>
-            )}
-
-            {gradeResult && (
-              <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-                <div className="flex items-center space-x-2 text-green-700 mb-2">
-                  <CheckCircle className="w-5 h-5" />
-                  <span className="font-semibold">{t('createListing.gradeResult', { grade: gradeResult.ai_grade, confidence: Math.round(gradeResult.confidence * 100) })}</span>
-                </div>
-                <p className="text-green-700 text-sm">{t('createListing.suggestedPrice', { min: gradeResult.suggested_price_range.min, max: gradeResult.suggested_price_range.max })}</p>
-                <button
-                  type="button"
-                  onClick={useSuggestedPrice}
-                  className="mt-2 text-sm text-green-700 underline hover:text-green-800"
-                >
-                  {t('createListing.useSuggestedPrice')}
-                </button>
-              </div>
-            )}
-          </div>
+              <p className="text-loam text-xs num-tabular">
+                {t('createListing.suggestedPrice', { min: gradeResult.suggested_price_range.min, max: gradeResult.suggested_price_range.max })}
+              </p>
+              <button
+                type="button"
+                onClick={useSuggestedPrice}
+                className="text-xs font-semibold text-canopy underline"
+              >
+                {t('createListing.useSuggestedPrice')}
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Pooling */}
-        <div className="border-t border-farmer-accent/30 pt-6">
-          <label className="flex items-center space-x-3 cursor-pointer">
+        <div className="border-t border-hairline pt-6">
+          <label className="flex items-center gap-3 cursor-pointer">
             <input
               type="checkbox"
               checked={formData.pooling_enabled}
               onChange={(e) => handleChange('pooling_enabled', e.target.checked)}
-              className="w-5 h-5 text-farmer-accent border-farmer-accent/30 rounded focus:ring-farmer-accent"
+              className="w-4 h-4 accent-canopy rounded"
             />
-            <span className="text-farmer-text font-medium">{t('createListing.enablePooling')}</span>
+            <span className="text-sm font-semibold text-loam">{t('createListing.enablePooling')}</span>
           </label>
           {formData.pooling_enabled && (
             <div className="mt-3">
-              <label className="block text-farmer-text font-medium mb-2">{t('createListing.poolingThreshold')}</label>
+              <label className="block text-sm font-medium text-loam mb-1.5">{t('createListing.poolingThreshold')}</label>
               <input
                 type="number"
                 step="1"
                 min="1"
                 value={formData.pooling_threshold}
                 onChange={(e) => handleChange('pooling_threshold', e.target.value)}
-                className="input-field text-farmer-text bg-white"
+                className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam num-tabular focus:outline-none focus:ring-2 focus:ring-canopy"
               />
             </div>
           )}
         </div>
 
         {error && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center space-x-2 text-red-700">
-            <AlertCircle className="w-5 h-5" />
+          <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-status-dispute text-sm">
+            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>
         )}
 
-        {/* Submit */}
-        <div className="flex gap-4 pt-4">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="farmer-btn flex-1"
-          >
+        <div className="flex gap-3 pt-2">
+          <button type="submit" disabled={submitting} className="btn-canopy flex-1 py-3 text-sm gap-2">
             {submitting ? (
               <>
-                <Loader2 className="animate-spin w-6 h-6" />
+                <Loader2 className="animate-spin w-4 h-4" strokeWidth={1.75} />
                 {t('createListing.creating')}
               </>
             ) : (
@@ -350,17 +339,17 @@ export default function CreateListing() {
           <button
             type="button"
             onClick={() => navigate('/farmer/inventory')}
-            className="farmer-btn flex-1 bg-white text-farmer-text border-2 border-farmer-accent"
+            className="flex-1 py-3 bg-surface hover:bg-oat text-loam border border-hairline font-semibold text-sm rounded-xl transition-colors"
           >
-            {t('actions.cancel')}
+            {t('actions.cancel', 'Cancel')}
           </button>
         </div>
       </form>
 
       {success && (
-        <div className="farmer-card text-center">
-          <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
-          <h2 className="text-farmer-xl text-green-700">{t('createListing.success')}</h2>
+        <div className="plane-1 p-6 text-center space-y-2">
+          <CheckCircle2 className="w-10 h-10 text-status-verified mx-auto" strokeWidth={1.75} />
+          <h2 className="text-lg font-semibold text-canopy">{t('createListing.success')}</h2>
         </div>
       )}
     </div>

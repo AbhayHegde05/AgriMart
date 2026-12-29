@@ -1,5 +1,5 @@
-// Professional Loading Screen Component
-import { Loader2, Wifi, WifiOff } from 'lucide-react'
+// Editorial Loading Screen Component
+import { Loader2, Wifi, WifiOff, Sprout } from 'lucide-react'
 import { useState, useEffect } from 'react'
 
 export function LoadingScreen({ message = 'Loading...', showConnectionStatus = false }) {
@@ -8,10 +8,8 @@ export function LoadingScreen({ message = 'Loading...', showConnectionStatus = f
   useEffect(() => {
     const handleOnline = () => setIsOnline(true)
     const handleOffline = () => setIsOnline(false)
-
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOffline)
-
     return () => {
       window.removeEventListener('online', handleOnline)
       window.removeEventListener('offline', handleOffline)
@@ -19,61 +17,50 @@ export function LoadingScreen({ message = 'Loading...', showConnectionStatus = f
   }, [])
 
   return (
-    <div className="fixed inset-0 bg-gradient-to-br from-emerald-50 via-white to-teal-50 flex items-center justify-center z-50">
-      <div className="text-center space-y-6 max-w-md px-6">
-        {/* Logo */}
-        <div className="w-20 h-20 mx-auto bg-gradient-to-br from-emerald-600 to-teal-600 rounded-2xl flex items-center justify-center shadow-xl">
-          <span className="text-white font-black text-4xl">A</span>
+    <div className="fixed inset-0 bg-canvas flex items-center justify-center z-50">
+      <div className="text-center space-y-5 max-w-sm px-6">
+        <div className="w-16 h-16 mx-auto bg-canopy rounded-2xl flex items-center justify-center shadow-plane-2">
+          <Sprout className="w-8 h-8 text-white" strokeWidth={1.75} />
         </div>
 
-        {/* Brand */}
         <div>
-          <h1 className="text-3xl font-black text-gray-900">AgriMart</h1>
-          <p className="text-sm text-gray-500 mt-1">Direct Farm-to-Business Marketplace</p>
+          <h1 className="text-3xl font-display font-semibold text-loam">AgriMart</h1>
+          <p className="text-sm text-muted mt-1">Direct Farm-to-Business Commerce</p>
         </div>
 
-        {/* Loading Spinner */}
-        <div className="flex items-center justify-center gap-3">
-          <Loader2 className="w-6 h-6 text-emerald-600 animate-spin" />
-          <p className="text-sm font-medium text-gray-700">{message}</p>
+        <div className="flex items-center justify-center gap-2.5 text-sm font-medium text-loam">
+          <Loader2 className="w-4 h-4 text-canopy animate-spin" strokeWidth={1.75} />
+          <span>{message}</span>
         </div>
 
-        {/* Connection Status */}
         {showConnectionStatus && (
-          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold ${
-            isOnline 
-              ? 'bg-emerald-100 text-emerald-700' 
-              : 'bg-red-100 text-red-700'
-          }`}>
+          <div
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
+              isOnline
+                ? 'bg-canopy-tint text-canopy border-canopy/20'
+                : 'bg-red-50 text-status-dispute border-red-200'
+            }`}
+          >
             {isOnline ? (
               <>
-                <Wifi className="w-4 h-4" />
+                <Wifi className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Connected
               </>
             ) : (
               <>
-                <WifiOff className="w-4 h-4" />
-                No Internet Connection
+                <WifiOff className="w-3.5 h-3.5" strokeWidth={1.75} />
+                Offline
               </>
             )}
           </div>
         )}
-
-        {/* Loading Progress Dots */}
-        <div className="flex justify-center gap-2">
-          <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-          <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-          <div className="w-2 h-2 bg-emerald-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-        </div>
       </div>
     </div>
   )
 }
 
 export function LoadingSkeleton({ className = '' }) {
-  return (
-    <div className={`animate-pulse bg-gray-200 rounded-lg ${className}`}></div>
-  )
+  return <div className={`animate-pulse bg-oat rounded-xl ${className}`} />
 }
 
 export default LoadingScreen

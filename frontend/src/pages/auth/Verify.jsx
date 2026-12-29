@@ -1,8 +1,8 @@
-// Verify Page
+// Verify Page - Earth, Harvest & Trust Editorial UI
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
-import { Loader2 } from 'lucide-react'
+import { Loader2, ShieldCheck } from 'lucide-react'
 
 export default function Verify() {
   const location = useLocation()
@@ -19,13 +19,12 @@ export default function Verify() {
     setError('')
     setLoading(true)
     try {
-      const payload = isEmail 
+      const payload = isEmail
         ? { email: identifier, token: code, type: 'email' }
         : { phone: identifier, token: code, type: 'sms' }
 
-      const { data, error: err } = await supabase.auth.verifyOtp(payload)
+      const { error: err } = await supabase.auth.verifyOtp(payload)
       if (err) throw err
-      // Verified — redirect to role selection
       navigate('/role-select', { replace: true })
     } catch (err) {
       console.error('Verification failed:', err)
@@ -37,44 +36,56 @@ export default function Verify() {
 
   if (!identifier) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="card">
-          <p className="text-gray-600">No account details provided. Please start registration again.</p>
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+        <div className="plane-1 p-6 max-w-md w-full text-center">
+          <p className="text-sm text-muted">No account details provided. Please start registration again.</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-green-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="card text-center">
-          <h2 className="text-xl font-semibold mb-4">Verify your account</h2>
-          <p className="text-sm text-gray-600 mb-4">A one-time code or link was sent to {identifier}. Enter the code below to verify your account.</p>
-
-          {error && <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm">{error}</div>}
-
-          <form onSubmit={handleVerify} className="space-y-4">
-            <input
-              type="text"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="input-field text-center text-lg tracking-widest"
-              placeholder="Enter code"
-              required
-            />
-
-            <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="animate-spin w-5 h-5 inline-block mr-2" /> Verifying...
-                </>
-              ) : 'Verify'}
-            </button>
-          </form>
-
-          <p className="mt-4 text-xs text-gray-500">Didn't receive the code? Check your inbox/phone or try again later.</p>
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <div className="w-full max-w-md plane-1 p-7 text-center space-y-5">
+        <div className="w-12 h-12 bg-canopy-tint rounded-xl flex items-center justify-center mx-auto">
+          <ShieldCheck className="w-6 h-6 text-canopy" strokeWidth={1.75} />
         </div>
+        <div>
+          <h2 className="text-2xl font-display font-semibold text-loam">Verify your account</h2>
+          <p className="text-sm text-muted mt-1">
+            A verification code was sent to {identifier}. Enter it below to continue.
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-3 bg-red-50 border border-red-200 text-status-dispute rounded-xl text-sm">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleVerify} className="space-y-4">
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="w-full px-4 py-3 bg-surface border border-hairline rounded-xl text-center text-lg num-tabular tracking-widest text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
+            placeholder="000000"
+            required
+          />
+
+          <button type="submit" className="btn-canopy w-full py-3 text-sm" disabled={loading}>
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin w-4 h-4 mr-2" strokeWidth={1.75} />
+                Verifying...
+              </>
+            ) : 'Verify Account'}
+          </button>
+        </form>
+
+        <p className="text-xs text-muted">
+          Didn't receive the code? Check your inbox or try again shortly.
+        </p>
       </div>
     </div>
   )

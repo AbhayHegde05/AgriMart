@@ -1,293 +1,351 @@
-// NegotiationCart - Modern Buyer Cart & Escrow Checkout Engine
+// Buyer Portal — Negotiation Cart & Escrow Lock Checkout
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
-import { getCropImage } from '../../lib/cropImages'
-import { 
-  Loader2, Trash2, Plus, Minus, Shield, AlertCircle, 
-  ShoppingBag, ArrowLeft, Lock, CheckCircle, Package, ArrowRight
-} from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
+import { CropImage, GradeBadge } from '../../components/ui'
+import {
+  ShoppingBag, Lock, Trash2, Plus, Minus, ShieldCheck,
+  CheckCircle2, ArrowRight, Loader2
+} from 'lucide-react'
 
-export default function NegotiationCart() {
-  const { t } = useTranslation('common')
+function NegotiationCart() {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
-  const { profile } = useAuth()
-  const { success: showSuccess, error: showError } = useToast()
-  
+
   const [cartItems, setCartItems] = useState([])
   const [loading, setLoading] = useState(true)
-  const [placingOrder, setPlacingOrder] = useState(false)
-  const [successState, setSuccessState] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [escrowDone, setEscrowDone] = useState(false)
 
   useEffect(() => {
-    fetchCart()
-  }, [profile])
+    loadCart()
+  }, [user?.id])
 
-  const fetchCart = async () => {
+  const loadCart = async () => {
     setLoading(true)
-    let items = []
-
-    // 1. Read local cart items with error handling
     try {
-      const stored = JSON.parse(localStorage.getItem('agrimart_cart_items') || '[]')
-      if (Array.isArray(stored)) {
-        items = [...stored]
-      }
-    } catch (e) {
-      console.warn('Failed to read local cart:', e)
-      localStorage.setItem('agrimart_cart_items', '[]')
-    }
+      const localRaw = localStorage.getItem('agrimart_cart_items')
+      const localItems = localRaw ? JSON.parse(localRaw) : []
 
-    // 2. Fetch remote items if buyer profile exists (with timeout)
-    if (profile?.buyer_id) {
-      try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 5000)
-
+      let remoteItems = []
+      if (user?.id) {
         const { data, error } = await supabase
           .from('orders')
-          .select(`
-            *,
-            produce_listings(
-              id, crop_type, price, qty_avail,
-              farmers(full_name, district)
-            )
-          `)
-          .eq('buyer_id', profile.buyer_id)
+          .select('*, produce_listings(*), farmers(*)')
+          .eq('buyer_id', user.id)
           .eq('status', 'Pending')
 
-        clearTimeout(timeoutId)
-
-        if (!error && data?.length) {
-          const ids = new Set(items.map(i => i.id))
-          data.forEach(d => {
-            if (!ids.has(d.id)) {
-              // Ensure proper structure
-              items.push({
-                ...d,
-                quantity: d.quantity || 50,
-                total_cost: d.total_cost || (d.quantity || 50) * (d.produce_listings?.price || d.price || 28)
-              })
-            }
-          })
+        if (!error && data) {
+          remoteItems = data.map(row => ({
+            id: row.listing_id || row.id,
+            order_id: row.id,
+            farmer_id: row.farmer_id,
+            crop_type: row.produce_listings?.crop_type || 'Produce',
+            price: Number(row.produce_listings?.price || (row.total_amt / (row.qty || 1))),
+            qty: Number(row.qty || 1),
+            qty_avail: row.produce_listings?.qty_avail || 500,
+            ai_grade: row.produce_listings?.ai_grade || 'A',
+            district: row.farmers?.district || 'Karnataka',
+            farmer_name: row.farmers?.full_name || 'Verified Farmer',
+            from_db: true
+          }))
         }
-      } catch (err) {
-        console.warn('Failed to fetch remote cart items (using local only):', err.message)
       }
-    }
 
-    setCartItems(items)
-    setLoading(false)
+      const merged = [...localItems]
+      remoteItems.forEach(r => {
+        if (!merged.some(m => String(m.id) === String(r.id))) {
+          merged.push(r)
+        }
+      })
+      setCartItems(merged)
+    } catch {
+      const localRaw = localStorage.getItem('agrimart_cart_items')
+      setCartItems(localRaw ? JSON.parse(localRaw) : [])
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const updateQuantity = (orderId, newQty) => {
-    if (newQty < 10) return
+  const updateItemQty = (itemId, nextQty) => {
     const updated = cartItems.map(item => {
-      if (item.id === orderId) {
-        const price = item.produce_listings?.price || item.price || 28
-        return { ...item, quantity: newQty, total_cost: newQty * price }
-      }
-      return item
+      if (String(item.id) !== String(itemId)) return item
+      const safeQty = Math.max(1, Math.min(nextQty, item.qty_avail || 5000))
+      return { ...item, qty: safeQty }
     })
     setCartItems(updated)
-    try {
-      localStorage.setItem('agrimart_cart_items', JSON.stringify(updated))
-    } catch (e) {
-      console.error('Failed to save cart:', e)
-    }
+    localStorage.setItem('agrimart_cart_items', JSON.stringify(updated.filter(i => !i.from_db)))
   }
 
-  const removeItem = (orderId) => {
-    const updated = cartItems.filter(i => i.id !== orderId)
+  const removeItem = (itemId) => {
+    const updated = cartItems.filter(item => String(item.id) !== String(itemId))
     setCartItems(updated)
-    localStorage.setItem('agrimart_cart_items', JSON.stringify(updated))
+    localStorage.setItem('agrimart_cart_items', JSON.stringify(updated.filter(i => !i.from_db)))
   }
 
-  const placeOrder = async () => {
-    if (cartItems.length === 0) {
-      showError(t('cart.cartEmpty'))
-      return
-    }
-    setPlacingOrder(true)
-
-    try {
-      // Save completed orders to active orders list
-      const activeOrders = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      const newOrders = cartItems.map(item => ({
-        ...item,
-        status: 'Accepted',
-        escrow_locked: true,
-        order_id: item.id || `ord_${Date.now()}`,
-        created_at: new Date().toISOString()
-      }))
-      
-      localStorage.setItem('agrimart_active_orders', JSON.stringify([...newOrders, ...activeOrders]))
-      localStorage.removeItem('agrimart_cart_items')
-      
-      // Try to sync with Supabase (non-blocking)
-      if (profile?.buyer_id) {
-        try {
-          for (const order of newOrders) {
-            await supabase.from('orders').insert({
-              buyer_id: profile.buyer_id,
-              listing_id: order.listing_id,
-              quantity: order.quantity,
-              total_cost: order.total_cost,
-              status: 'Accepted',
-              escrow_locked: true
-            })
-          }
-        } catch (dbErr) {
-          console.warn('Order saved locally (backend sync failed):', dbErr.message)
-        }
-      }
-      
-      setSuccessState(true)
-      showSuccess('🎉 ' + t('cart.orderSuccess'))
-      setTimeout(() => navigate('/buyer/orders', { replace: true }), 1200)
-    } catch (err) {
-      console.error('Order placement error:', err)
-      showError(t('cart.orderFailed'))
-    } finally {
-      setPlacingOrder(false)
-    }
-  }
-
-  const subtotal = cartItems.reduce((sum, item) => sum + Number(item.total_cost || 0), 0)
+  const subtotal = cartItems.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0)
   const platformFee = Math.round(subtotal * 0.015)
   const total = subtotal + platformFee
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="animate-spin w-8 h-8 text-emerald-600" />
-      </div>
-    )
+  const handleLockEscrow = async () => {
+    if (cartItems.length === 0) {
+      toast.warning(t('cart.cartEmpty', 'Your cart is empty'))
+      return
+    }
+    setSubmitting(true)
+    try {
+      const activeRaw = localStorage.getItem('agrimart_active_orders')
+      const existingActive = activeRaw ? JSON.parse(activeRaw) : []
+
+      const createdOrders = []
+      for (const item of cartItems) {
+        const orderAmt = Number(item.price) * Number(item.qty)
+        const orderPayload = {
+          id: `ORD-${Date.now().toString().slice(-5)}-${Math.floor(Math.random() * 90 + 10)}`,
+          buyer_id: user?.id || 'demo-buyer',
+          farmer_id: item.farmer_id || 'demo-farmer',
+          listing_id: item.id,
+          crop_type: item.crop_type,
+          qty: Number(item.qty),
+          price_per_kg: Number(item.price),
+          total_amt: orderAmt,
+          status: 'Pending',
+          escrow_status: 'Locked',
+          district: item.district,
+          farmer_name: item.farmer_name,
+          created_at: new Date().toISOString()
+        }
+
+        if (user?.id && !String(item.id).startsWith('cat-') && !String(item.id).startsWith('local-')) {
+          try {
+            await supabase.from('orders').insert({
+              buyer_id: user.id,
+              farmer_id: item.farmer_id,
+              listing_id: item.id,
+              qty: Number(item.qty),
+              total_amt: orderAmt,
+              status: 'Pending'
+            })
+          } catch {
+            // Keep localStorage order continuity
+          }
+        }
+        createdOrders.push(orderPayload)
+      }
+
+      localStorage.setItem('agrimart_active_orders', JSON.stringify([...createdOrders, ...existingActive]))
+      localStorage.removeItem('agrimart_cart_items')
+      setCartItems([])
+      setEscrowDone(true)
+      toast.success(t('cart.orderSuccess', 'Order placed and escrow locked successfully.'))
+    } catch {
+      toast.error(t('cart.orderFailed', 'Failed to lock escrow. Please try again.'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  if (successState) {
+  if (escrowDone) {
     return (
-      <div className="max-w-md mx-auto py-16 text-center space-y-4">
-        <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
-          <CheckCircle className="w-10 h-10 text-emerald-600" />
+      <div className="max-w-xl mx-auto py-12">
+        <div className="plane-1 p-8 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-canopy-tint border border-canopy/20 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-7 h-7 text-status-verified" strokeWidth={1.75} />
+          </div>
+          <div>
+            <h2 className="font-display text-2xl font-semibold text-loam">
+              {t('cart.escrowLocked', 'Escrow Locked Successfully')}
+            </h2>
+            <p className="text-sm text-muted mt-2">
+              {t('cart.escrowLockedDesc', 'Your payment is securely held in escrow. Funds release to the farmer only after you confirm physical delivery.')}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <button
+              onClick={() => navigate('/buyer/orders')}
+              className="btn-canopy text-sm inline-flex items-center justify-center gap-2"
+            >
+              <span>Track Active Orders</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+            </button>
+            <Link
+              to="/buyer/market"
+              className="px-4 py-2.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-sm font-medium text-loam"
+            >
+              Continue Browsing
+            </Link>
+          </div>
         </div>
-        <h2 className="text-2xl font-black text-slate-900">{t('cart.escrowLocked')}</h2>
-        <p className="text-slate-500 text-sm">{t('cart.escrowLockedDesc')}</p>
       </div>
     )
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      <div className="flex items-center gap-4">
-        <Link to="/buyer/market" className="p-2 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+    <div className="space-y-6 pb-16">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">{t('cart.title')}</h1>
-          <p className="text-slate-500 text-sm">{cartItems.length} {cartItems.length !== 1 ? t('cart.items') : t('cart.items').slice(0, -1)} {t('cart.itemsReady')}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Escrow Checkout</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">
+            {t('cart.title', 'Procurement Cart')}
+          </h1>
+          <p className="text-sm text-muted mt-1">
+            {cartItems.length} {t('cart.itemsReady', 'lots staged for escrow lock')}
+          </p>
         </div>
+        <Link
+          to="/buyer/market"
+          className="text-sm font-medium text-canopy hover:underline"
+        >
+          {t('cart.browseCatalog', 'Browse Catalogue')}
+        </Link>
       </div>
 
-      {cartItems.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center space-y-4 shadow-sm">
-          <ShoppingBag className="w-16 h-16 text-slate-300 mx-auto" />
-          <h3 className="text-lg font-bold text-slate-800">{t('cart.emptyCart')}</h3>
-          <p className="text-slate-500 text-sm">{t('cart.emptyCartDesc')}</p>
-          <Link
-            to="/buyer/market"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-2xl text-xs shadow-md transition-all"
-          >
-            {t('cart.browseCatalog')} →
+      {loading ? (
+        <div className="plane-1 p-12 text-center text-muted text-sm">Loading cart items...</div>
+      ) : cartItems.length === 0 ? (
+        <div className="plane-1 p-12 text-center space-y-4">
+          <ShoppingBag className="w-10 h-10 text-muted mx-auto" strokeWidth={1.5} />
+          <div>
+            <h3 className="font-display text-xl font-semibold text-loam">
+              {t('cart.emptyCart', 'Your procurement cart is empty')}
+            </h3>
+            <p className="text-sm text-muted mt-1">
+              {t('cart.emptyCartDesc', 'Inspect harvest lots from verified farmers to lock direct-from-farm pricing.')}
+            </p>
+          </div>
+          <Link to="/buyer/market" className="btn-canopy text-sm inline-flex items-center gap-2">
+            {t('cart.browseCatalog', 'Browse Catalogue')}
+            <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Cart List */}
-          <div className="lg:col-span-7 space-y-4">
-            {cartItems.map((item) => {
-              const crop = item.produce_listings?.crop_type || 'Tomato (Grade A)'
-              const price = item.produce_listings?.price || item.price || 28
-              const cropImg = getCropImage(crop)
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left: Cart Lines */}
+          <div className="lg:col-span-8 space-y-4">
+            {cartItems.map((item) => (
+              <div key={item.id} className="plane-1 p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                <div className="w-full sm:w-28 shrink-0">
+                  <CropImage cropType={item.crop_type} alt={item.crop_type} aspectRatio="4/3" />
+                </div>
 
-              return (
-                <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-sm">
-                  <div className="flex items-center gap-4">
-                    <img src={cropImg} alt={crop} className="w-16 h-16 rounded-xl object-cover border border-slate-200" />
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm">{crop}</h4>
-                      <p className="text-xs text-slate-500 font-mono">₹{price}/{t('cart.kg')}</p>
-                      <p className="text-xs text-emerald-700 font-black font-mono mt-1">{t('cart.total')}: ₹{item.total_cost?.toLocaleString()}</p>
-                    </div>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-display text-lg font-semibold text-loam">{item.crop_type}</h3>
+                    <GradeBadge grade={item.ai_grade || 'A'} />
                   </div>
+                  <p className="text-xs text-muted">
+                    {item.farmer_name} — {item.district}
+                  </p>
+                  <p className="text-xs font-mono text-canopy num-tabular">
+                    ₹{item.price} / {t('cart.kg', 'kg')}
+                  </p>
+                </div>
 
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center border border-slate-200 rounded-xl bg-slate-50">
-                      <button
-                        onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 10))}
-                        className="p-2 text-slate-600 hover:text-slate-900"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="px-3 font-mono font-bold text-xs text-slate-900">{item.quantity} {t('cart.kg')}</span>
-                      <button
-                        onClick={() => updateQuantity(item.id, item.quantity + 10)}
-                        className="p-2 text-slate-600 hover:text-slate-900"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
+                <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+                  <div className="inline-flex items-center border border-hairline rounded-lg bg-canvas">
                     <button
-                      onClick={() => removeItem(item.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                      type="button"
+                      onClick={() => updateItemQty(item.id, Number(item.qty) - 10)}
+                      aria-label="Decrease quantity"
+                      className="p-2 text-muted hover:text-loam"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Minus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </button>
+                    <span className="px-3 text-xs font-mono font-semibold text-loam num-tabular">
+                      {item.qty} {t('cart.kg', 'kg')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateItemQty(item.id, Number(item.qty) + 10)}
+                      aria-label="Increase quantity"
+                      className="p-2 text-muted hover:text-loam"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </button>
                   </div>
-                </div>
-              )
-            })}
-          </div>
 
-          {/* Checkout Summary */}
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-6 shadow-xl space-y-6 flex flex-col justify-between">
-            <div className="space-y-4">
-              <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
-                <Shield className="w-5 h-5 text-emerald-600" /> {t('cart.escrowSummary')}
-              </h3>
+                  <div className="text-right min-w-[90px]">
+                    <p className="font-mono text-base font-bold text-loam num-tabular">
+                      ₹{(Number(item.price) * Number(item.qty)).toLocaleString('en-IN')}
+                    </p>
+                    <p className="text-[11px] text-muted">{t('cart.total', 'Line total')}</p>
+                  </div>
 
-              <div className="space-y-2 text-xs border-y border-slate-100 py-3">
-                <div className="flex justify-between text-slate-600">
-                  <span>{t('cart.subtotal')} ({cartItems.length} {t('cart.items')}):</span>
-                  <span className="font-mono font-bold text-slate-900">₹{subtotal.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>{t('cart.platformFee')}:</span>
-                  <span className="font-mono font-bold text-slate-900">₹{platformFee.toLocaleString()}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.id)}
+                    aria-label="Remove item"
+                    className="p-2 rounded-lg text-muted hover:text-status-dispute hover:bg-status-dispute/10 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                  </button>
                 </div>
               </div>
+            ))}
+          </div>
 
-              <div className="flex justify-between items-center p-3 bg-emerald-50 rounded-2xl border border-emerald-200">
-                <span className="font-bold text-emerald-950 text-xs">{t('cart.totalAmount')}:</span>
-                <span className="text-xl font-black text-emerald-700 font-mono">₹{total.toLocaleString()}</span>
+          {/* Right: Escrow Summary */}
+          <div className="lg:col-span-4 plane-1 p-6 space-y-5">
+            <div className="flex items-center gap-2.5 border-b border-hairline pb-3">
+              <ShieldCheck className="w-5 h-5 text-canopy" strokeWidth={1.75} />
+              <h2 className="font-display text-lg font-semibold text-loam">
+                {t('cart.escrowSummary', 'Escrow Summary')}
+              </h2>
+            </div>
+
+            <div className="space-y-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted">{t('cart.subtotal', 'Produce Subtotal')}</span>
+                <span className="font-mono font-medium text-loam num-tabular">
+                  ₹{subtotal.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">{t('cart.platformFee', 'Escrow & QA Fee (1.5%)')}</span>
+                <span className="font-mono font-medium text-loam num-tabular">
+                  ₹{platformFee.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="pt-3 border-t border-hairline flex justify-between items-baseline">
+                <span className="font-semibold text-loam">{t('cart.totalAmount', 'Total Escrow Lock')}</span>
+                <span className="font-mono text-2xl font-bold text-canopy num-tabular">
+                  ₹{total.toLocaleString('en-IN')}
+                </span>
               </div>
             </div>
 
             <button
-              onClick={placeOrder}
-              disabled={placingOrder}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black text-sm rounded-2xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+              type="button"
+              onClick={handleLockEscrow}
+              disabled={submitting}
+              className="w-full btn-canopy py-3 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              {placingOrder ? <Loader2 className="w-5 h-5 animate-spin" /> : <Lock className="w-5 h-5" />}
-              {t('cart.lockEscrow')} →
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
+                  <span>Securing Escrow...</span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4" strokeWidth={1.75} />
+                  <span>{t('cart.lockEscrow', 'Lock Funds in Escrow')}</span>
+                </>
+              )}
             </button>
+
+            <p className="text-[11px] text-muted leading-relaxed">
+              Protected by AgriMart multi-party escrow. Payment is released only after delivery verification.
+            </p>
           </div>
         </div>
       )}
     </div>
   )
 }
+
+export default NegotiationCart

@@ -1,9 +1,10 @@
-// FarmerProfile - Profile management
+// FarmerProfile - Editorial Farmer Profile & KYC
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
-import { Loader2, User, MapPin, Award, Shield, FileText, Camera, CheckCircle, AlertCircle, Save } from 'lucide-react'
+import { Loader2, User, Award, FileText, Camera, CheckCircle2, AlertCircle, Save } from 'lucide-react'
+import { Badge } from '../../components/ui/Badge'
 
 export default function FarmerProfile() {
   const { t } = useTranslation('farmer')
@@ -13,7 +14,6 @@ export default function FarmerProfile() {
     district: '',
     land_size: '',
   })
-  const [kycFile, setKycFile] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState({ type: '', text: '' })
@@ -40,7 +40,7 @@ export default function FarmerProfile() {
     try {
       const { error } = await updateProfile(formData)
       if (error) throw error
-      setMessage({ type: 'success', text: 'Profile updated successfully!' })
+      setMessage({ type: 'success', text: 'Profile updated successfully.' })
     } catch (err) {
       setMessage({ type: 'error', text: err.message })
     } finally {
@@ -57,23 +57,18 @@ export default function FarmerProfile() {
     }
 
     setUploading(true)
-    setKycFile(file)
     try {
       const fileName = `kyc/${profile.farmer_id}/${Date.now()}-${file.name}`
-      const { error: uploadError } = await supabase.storage
-        .from('documents')
-        .upload(fileName, file)
-
+      const { error: uploadError } = await supabase.storage.from('documents').upload(fileName, file)
       if (uploadError) throw uploadError
 
       const { error: updateError } = await supabase
         .from('farmers')
         .update({ kyc_document_url: fileName })
         .eq('farmer_id', profile.farmer_id)
-
       if (updateError) throw updateError
 
-      setMessage({ type: 'success', text: 'KYC document uploaded successfully!' })
+      setMessage({ type: 'success', text: 'KYC document uploaded successfully.' })
     } catch (err) {
       setMessage({ type: 'error', text: err.message })
     } finally {
@@ -82,134 +77,127 @@ export default function FarmerProfile() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="farmer-card">
-        <h1 className="text-2xl font-bold text-farmer-text">{t('profile.title')}</h1>
+    <div className="max-w-2xl mx-auto space-y-6 pb-12">
+      <div className="plane-1 p-6">
+        <h1 className="text-3xl font-display font-semibold text-loam">{t('profile.title')}</h1>
+        <p className="text-sm text-muted mt-1">Manage farm location, land size, and KYC verification status.</p>
       </div>
 
-      {/* Profile Info */}
-      <div className="farmer-card">
-        <div className="flex items-center space-x-4 mb-6">
-          <div className="w-20 h-20 bg-farmer-accent rounded-full flex items-center justify-center">
-            <User className="w-10 h-10 text-white" />
+      <div className="plane-1 p-6 sm:p-7 space-y-6">
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 bg-canopy rounded-2xl flex items-center justify-center shrink-0">
+            <User className="w-8 h-8 text-white" strokeWidth={1.75} />
           </div>
           <div>
-            <h2 className="text-farmer-xl text-farmer-text">{profile?.full_name || 'Farmer'}</h2>
-            <p className="text-farmer-text/70">{profile?.district}</p>
-            <div className="flex items-center space-x-2 mt-2">
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                profile?.is_verified ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-              }`}>
+            <h2 className="text-xl font-semibold text-loam">{profile?.full_name || 'Farmer'}</h2>
+            <p className="text-sm text-muted">{profile?.district || 'Karnataka'}</p>
+            <div className="flex items-center gap-2 mt-2">
+              <Badge variant={profile?.is_verified ? 'success' : 'warning'} size="sm">
                 {profile?.is_verified ? t('profile.verified') : t('profile.notVerified')}
-              </span>
-              <span className="px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                {t('profile.trustScore')}: {profile?.trust_score || 50}
-              </span>
+              </Badge>
+              <Badge variant="primary" size="sm">
+                <span className="num-tabular">{t('profile.trustScore')}: {profile?.trust_score || 50}%</span>
+              </Badge>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-farmer-accent/30 pt-6">
-          <h3 className="text-farmer-text font-semibold mb-4">{t('profile.personalInfo')}</h3>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-farmer-text font-medium mb-2">{t('profile.fullName')}</label>
-              <input
-                type="text"
-                value={formData.full_name}
-                onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-                className="input-field text-farmer-text bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-farmer-text font-medium mb-2">{t('profile.district')}</label>
-              <select
-                value={formData.district}
-                onChange={(e) => setFormData({...formData, district: e.target.value})}
-                className="input-field text-farmer-text bg-white"
-              >
-                <option value="">Select district</option>
-                {DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-farmer-text font-medium mb-2">{t('profile.landSize')}</label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                value={formData.land_size}
-                onChange={(e) => setFormData({...formData, land_size: e.target.value})}
-                className="input-field text-farmer-text bg-white"
-              />
-            </div>
+        <div className="border-t border-hairline pt-6 space-y-4">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">{t('profile.personalInfo')}</h3>
+          <div>
+            <label className="block text-sm font-medium text-loam mb-1.5">{t('profile.fullName')}</label>
+            <input
+              type="text"
+              value={formData.full_name}
+              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+              className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-loam mb-1.5">{t('profile.district')}</label>
+            <select
+              value={formData.district}
+              onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+              className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
+            >
+              <option value="">Select district</option>
+              {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-loam mb-1.5">{t('profile.landSize')}</label>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              value={formData.land_size}
+              onChange={(e) => setFormData({ ...formData, land_size: e.target.value })}
+              className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm num-tabular text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
+            />
           </div>
 
-          <button onClick={handleSave} disabled={saving} className="farmer-btn mt-6">
-            <Save className="w-5 h-5" />
+          <button onClick={handleSave} disabled={saving} className="btn-canopy px-5 py-2.5 text-sm gap-2">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} /> : <Save className="w-4 h-4" strokeWidth={1.75} />}
             {saving ? 'Saving...' : t('profile.updateProfile')}
           </button>
         </div>
       </div>
 
-      {/* Stats */}
-      <div className="farmer-card">
-        <h3 className="text-farmer-text font-semibold mb-4">{t('profile.completedOrders')}: {profile?.completed_orders || 0} • {t('profile.disputedOrders')}: {profile?.disputed_orders || 0}</h3>
+      <div className="plane-1 p-6 space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">Order Track Record</h3>
         <div className="grid grid-cols-2 gap-4">
-          <div className="p-4 bg-farmer-bg rounded-xl text-center">
-            <Award className="w-8 h-8 text-farmer-accent mx-auto mb-2" />
-            <p className="text-2xl font-bold text-farmer-text">{profile?.completed_orders || 0}</p>
-            <p className="text-farmer-text/70 text-sm">{t('profile.completedOrders')}</p>
+          <div className="p-4 bg-canvas border border-hairline rounded-xl text-center">
+            <Award className="w-7 h-7 text-canopy mx-auto mb-2" strokeWidth={1.75} />
+            <p className="text-2xl font-bold text-loam num-tabular">{profile?.completed_orders || 0}</p>
+            <p className="text-muted text-xs mt-1">{t('profile.completedOrders')}</p>
           </div>
-          <div className="p-4 bg-red-50 rounded-xl text-center">
-            <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-2" />
-            <p className="text-2xl font-bold text-red-600">{profile?.disputed_orders || 0}</p>
-            <p className="text-farmer-text/70 text-sm">{t('profile.disputedOrders')}</p>
+          <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-center">
+            <AlertCircle className="w-7 h-7 text-status-dispute mx-auto mb-2" strokeWidth={1.75} />
+            <p className="text-2xl font-bold text-status-dispute num-tabular">{profile?.disputed_orders || 0}</p>
+            <p className="text-muted text-xs mt-1">{t('profile.disputedOrders')}</p>
           </div>
         </div>
       </div>
 
-      {/* KYC */}
-      <div className="farmer-card">
-        <h3 className="text-farmer-text font-semibold mb-4 flex items-center space-x-2">
-          <FileText className="w-5 h-5" />
+      <div className="plane-1 p-6 space-y-4">
+        <h3 className="text-sm font-semibold text-loam flex items-center gap-2">
+          <FileText className="w-4 h-4 text-canopy" strokeWidth={1.75} />
           {t('profile.kycDocuments')}
         </h3>
-        <div className="space-y-3">
-          <label className="cursor-pointer">
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              onChange={handleKycUpload}
-              className="hidden"
-              id="kyc-upload"
-              disabled={uploading}
-            />
-            <button
-              type="button"
-              onClick={() => document.getElementById('kyc-upload').click()}
-              disabled={uploading}
-              className="farmer-btn w-full flex items-center justify-center space-x-2"
-            >
-              <Camera className="w-5 h-5" />
-              <span>{uploading ? 'Uploading...' : t('profile.uploadKyc')}</span>
-            </button>
-          </label>
-          {profile?.kyc_document_url && (
-            <p className="text-sm text-green-700 flex items-center space-x-1">
-              <CheckCircle className="w-4 h-4" />
-              <span>KYC document uploaded</span>
-            </p>
-          )}
-        </div>
+        <input
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png"
+          onChange={handleKycUpload}
+          className="hidden"
+          id="kyc-upload"
+          disabled={uploading}
+        />
+        <button
+          type="button"
+          onClick={() => document.getElementById('kyc-upload').click()}
+          disabled={uploading}
+          className="w-full py-3 bg-oat hover:bg-canopy-tint border border-hairline text-loam font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
+        >
+          <Camera className="w-4 h-4 text-canopy" strokeWidth={1.75} />
+          <span>{uploading ? 'Uploading...' : t('profile.uploadKyc')}</span>
+        </button>
+        {profile?.kyc_document_url && (
+          <p className="text-xs text-status-verified flex items-center gap-1.5 font-semibold">
+            <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+            <span>KYC document uploaded</span>
+          </p>
+        )}
       </div>
 
       {message.text && (
-        <div className={`fixed bottom-4 right-4 p-4 rounded-xl shadow-lg flex items-center space-x-2 ${
-          message.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
-        }`}>
-          {message.type === 'success' ? <CheckCircle className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+        <div
+          className={`fixed bottom-6 right-6 p-4 rounded-xl shadow-plane-2 border flex items-center gap-2 text-sm font-semibold ${
+            message.type === 'success'
+              ? 'bg-surface border-status-verified/30 text-status-verified'
+              : 'bg-surface border-status-dispute/30 text-status-dispute'
+          }`}
+        >
+          {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> : <AlertCircle className="w-4 h-4" strokeWidth={1.75} />}
           <span>{message.text}</span>
         </div>
       )}

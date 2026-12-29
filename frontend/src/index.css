@@ -4,93 +4,118 @@
 
 @layer base {
   * {
-    @apply border-slate-800/80;
+    @apply border-hairline;
   }
+
   html {
     scroll-behavior: smooth;
-    color-scheme: dark;
+    color-scheme: light;
   }
+
   body {
-    @apply bg-slate-950 text-slate-100 antialiased selection:bg-emerald-400 selection:text-slate-950;
+    background-color: #F7F6F2;
+    color: #1C1F1D;
+    @apply font-sans antialiased selection:bg-canopy-tint selection:text-canopy;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: hidden;
+  }
+
+  h1, h2 {
+    @apply font-display tracking-[-0.02em] text-loam;
   }
 }
 
 @layer components {
-  /* Ultra-modern Neon Glass Emerald Button */
-  .btn-cyber-emerald {
-    @apply relative inline-flex items-center justify-center font-black tracking-wide transition-all duration-300 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500 text-slate-950 shadow-[0_0_35px_rgba(0,255,157,0.45)] hover:shadow-[0_0_60px_rgba(0,255,157,0.7)] hover:scale-[1.04] active:scale-[0.97] border border-emerald-300/40;
+  /* Plane 1: Crisp Ivory Surface with hairline border */
+  .plane-1 {
+    background-color: #FFFFFF;
+    border: 1px solid #E4E2DA;
+    @apply rounded-2xl shadow-plane-1;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* 3D Glassmorphism Bento Card */
-  .bento-3d-card {
-    @apply relative bg-gradient-to-b from-slate-900/80 to-slate-950/90 backdrop-blur-2xl border border-slate-800/90 rounded-3xl p-8 transition-all duration-500 hover:border-emerald-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.6)] overflow-hidden;
+  /* Plane 2: Subtle 4D tactile lift on interactive surfaces */
+  .plane-interactive {
     transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .plane-interactive:hover {
+    transform: perspective(900px) translateY(-2px);
+    box-shadow: 0 10px 25px -10px rgba(27, 67, 50, 0.12);
+    border-color: #C8C4B8;
   }
 
-  .glow-border {
-    position: relative;
+  /* Secondary Oat surface */
+  .surface-oat {
+    background-color: #EFECE4;
+    border: 1px solid #E4E2DA;
   }
-  .glow-border::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    background: linear-gradient(135deg, rgba(0,255,157,0.5), rgba(0,240,255,0.2), rgba(245,158,11,0.4));
-    border-radius: inherit;
-    z-index: -1;
+
+  /* Primary Canopy CTA */
+  .btn-canopy {
+    background-color: #1B4332;
+    color: #FFFFFF;
+    @apply inline-flex items-center justify-center font-semibold rounded-xl px-5 py-2.5;
+    transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn-canopy:hover:not(:disabled) {
+    background-color: #143326;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -8px rgba(27, 67, 50, 0.28);
+  }
+  .btn-canopy:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  /* Tabular numeric alignment for ₹ prices, kg quantities, APMC rates */
+  .num-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Lightweight editorial reveal & voice waveform animations */
+@keyframes revealUp {
+  from {
     opacity: 0;
-    transition: opacity 0.4s ease;
+    transform: translateY(4px);
   }
-  .glow-border:hover::before {
+  to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
-/* Keyframe Animations */
-@keyframes marquee {
-  0% { transform: translateX(0%); }
-  100% { transform: translateX(-50%); }
+.animate-reveal {
+  animation: revealUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-.animate-marquee:hover {
-  animation-play-state: paused;
+@keyframes voiceBar {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
 }
 
-@keyframes cyber-glow {
-  0%, 100% { filter: drop-shadow(0 0 20px rgba(0, 255, 157, 0.5)); }
-  50% { filter: drop-shadow(0 0 35px rgba(0, 240, 255, 0.6)); }
+.voice-wave-bar {
+  transform-origin: center;
+  animation: voiceBar 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.animate-cyber-glow {
-  animation: cyber-glow 4s ease-in-out infinite;
-}
-
-@keyframes float-3d {
-  0%, 100% { transform: translateY(0px) rotateX(0deg) rotateY(0deg); }
-  50% { transform: translateY(-14px) rotateX(2deg) rotateY(-2deg); }
-}
-
-.animate-float-3d {
-  animation: float-3d 7s ease-in-out infinite;
-}
-
-/* Custom Scrollbar */
+/* Minimal Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #020617;
+  background: #F7F6F2;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #D6D3C9;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00ff9d;
+  background: #1B4332;
 }

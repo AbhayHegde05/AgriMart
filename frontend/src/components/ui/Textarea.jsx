@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { AlertCircle } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 const Textarea = forwardRef(({
@@ -18,9 +19,9 @@ const Textarea = forwardRef(({
   return (
     <div className={cn(fullWidth && 'w-full')}>
       {label && (
-        <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1.5">
+        <label htmlFor={id} className="block text-sm font-medium text-loam mb-1.5">
           {label}
-          {props.required && <span className="text-red-500 ml-1" aria-hidden="true">*</span>}
+          {props.required && <span className="text-status-dispute ml-1" aria-hidden="true">*</span>}
         </label>
       )}
       <textarea
@@ -29,14 +30,14 @@ const Textarea = forwardRef(({
         rows={rows}
         style={{ resize }}
         className={cn(
-          'w-full rounded-xl border transition-all duration-200',
-          'bg-white text-gray-900 placeholder:text-gray-400',
-          'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-          'disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed',
-          'p-4',
+          'w-full rounded-xl border transition-all duration-150 ease-tactile',
+          'bg-surface text-loam text-sm placeholder:text-muted/70',
+          'focus:outline-none focus:ring-2 focus:ring-canopy focus:border-transparent',
+          'disabled:bg-oat disabled:text-muted disabled:cursor-not-allowed',
+          'p-3.5',
           error
-            ? 'border-red-500 focus:ring-red-500'
-            : 'border-gray-300 hover:border-gray-400',
+            ? 'border-status-dispute focus:ring-status-dispute'
+            : 'border-hairline hover:border-muted/50',
           className
         )}
         aria-invalid={error ? 'true' : 'false'}
@@ -44,13 +45,13 @@ const Textarea = forwardRef(({
         {...props}
       />
       {error && (
-        <p id={errorId} className="mt-1.5 text-sm text-red-600 flex items-center gap-1" role="alert">
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" /></svg>
+        <p id={errorId} className="mt-1.5 text-xs text-status-dispute flex items-center gap-1" role="alert">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
           {error}
         </p>
       )}
       {helperText && !error && (
-        <p id={helperId} className="mt-1.5 text-sm text-gray-500">{helperText}</p>
+        <p id={helperId} className="mt-1.5 text-xs text-muted">{helperText}</p>
       )}
     </div>
   )

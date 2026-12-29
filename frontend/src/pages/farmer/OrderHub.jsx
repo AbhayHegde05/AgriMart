@@ -1,19 +1,16 @@
-// OrderHub - Farmer's Order Hub & Live Order Tracking
+// OrderHub - Farmer Order Dispatch & Fulfillment Hub
 import { useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
-import { 
-  Loader2, Package, User, MapPin, Truck, CheckCircle, 
-  AlertCircle, Clock, Eye, ShieldCheck, ArrowRight
-} from 'lucide-react'
+import { Loader2, Package, Truck, ArrowRight } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
+import { StatusBadge } from '../../components/ui/Badge'
 
 const TABS = [
   { key: 'All', label: 'All Orders' },
   { key: 'Pending', label: 'Pending Approval' },
   { key: 'Accepted', label: 'Accepted (Escrow Locked)' },
-  { key: 'Dispatched', label: 'In Transit / Dispatched' },
+  { key: 'Dispatched', label: 'In Transit' },
   { key: 'Completed', label: 'Completed' },
 ]
 
@@ -32,18 +29,13 @@ export default function OrderHub() {
     setLoading(true)
     let list = []
 
-    // 1. Local active orders with error handling
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      if (Array.isArray(stored)) {
-        list = [...stored]
-      }
+      if (Array.isArray(stored)) list = [...stored]
     } catch (e) {
-      console.warn('Failed to read local orders:', e)
       localStorage.setItem('agrimart_active_orders', '[]')
     }
 
-    // 2. Remote Supabase orders if profile exists with timeout
     if (profile?.farmer_id) {
       try {
         const controller = new AbortController()
@@ -61,8 +53,8 @@ export default function OrderHub() {
         clearTimeout(timeoutId)
 
         if (data?.length) {
-          const ids = new Set(list.map(l => l.id))
-          data.forEach(d => {
+          const ids = new Set(list.map((l) => l.id))
+          data.forEach((d) => {
             if (!ids.has(d.id)) list.push(d)
           })
           localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
@@ -72,7 +64,6 @@ export default function OrderHub() {
       }
     }
 
-    // Default mock orders if empty
     if (list.length === 0) {
       list = [
         {
@@ -83,7 +74,7 @@ export default function OrderHub() {
           status: 'Accepted',
           buyer_name: 'Metro Cash & Carry',
           district: 'Bangalore Urban',
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
         },
         {
           id: 'ord-demo-102',
@@ -93,14 +84,13 @@ export default function OrderHub() {
           status: 'Dispatched',
           buyer_name: 'Hotel Nandhini Group',
           district: 'Mysore',
-          created_at: new Date(Date.now() - 86400000).toISOString()
-        }
+          created_at: new Date(Date.now() - 86400000).toISOString(),
+        },
       ]
     }
 
-    // Filter by tab
     if (activeTab !== 'All') {
-      list = list.filter(o => o.status === activeTab)
+      list = list.filter((o) => o.status === activeTab)
     }
 
     setOrders(list)
@@ -108,38 +98,29 @@ export default function OrderHub() {
   }
 
   const handleStatusUpdate = async (orderId, newStatus) => {
-    const updated = orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o)
+    const updated = orders.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
     setOrders(updated)
-    
-    // Save to local storage
+
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      const saved = stored.map(s => s.id === orderId ? { ...s, status: newStatus } : s)
+      const saved = stored.map((s) => (s.id === orderId ? { ...s, status: newStatus } : s))
       localStorage.setItem('agrimart_active_orders', JSON.stringify(saved))
-    } catch (e) {
-      console.error('Failed to save to local storage:', e)
-    }
+    } catch (e) {}
 
-    // Try to sync with Supabase
     if (profile?.farmer_id) {
       try {
-        await supabase
-          .from('orders')
-          .update({ status: newStatus })
-          .eq('id', orderId)
-      } catch (dbErr) {
-        console.warn('Order updated locally (backend sync failed):', dbErr.message)
-      }
+        await supabase.from('orders').update({ status: newStatus }).eq('id', orderId)
+      } catch (dbErr) {}
     }
 
-    showSuccess(`Order status updated to ${newStatus}!`)
+    showSuccess(`Order status updated to ${newStatus}`)
   }
 
   const getNextAction = (status) => {
     switch (status) {
-      case 'Pending': return { label: 'Accept Order', next: 'Accepted', color: 'bg-emerald-600' }
-      case 'Accepted': return { label: 'Dispatch Order', next: 'Dispatched', color: 'bg-purple-600' }
-      case 'Dispatched': return { label: 'Mark Delivered', next: 'Completed', color: 'bg-blue-600' }
+      case 'Pending': return { label: 'Accept Order', next: 'Accepted' }
+      case 'Accepted': return { label: 'Dispatch Order', next: 'Dispatched' }
+      case 'Dispatched': return { label: 'Mark Delivered', next: 'Completed' }
       default: return null
     }
   }
@@ -147,31 +128,27 @@ export default function OrderHub() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="animate-spin w-8 h-8 text-emerald-600" />
+        <Loader2 className="animate-spin w-7 h-7 text-canopy" strokeWidth={1.75} />
       </div>
     )
   }
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900">Order Dispatch & Fulfillment Hub</h1>
-          <p className="text-slate-500 text-sm">Track buyer orders, update dispatch status, and manage escrow payouts</p>
-        </div>
+      <div>
+        <h1 className="text-3xl font-display font-semibold text-loam">Order Dispatch &amp; Fulfillment</h1>
+        <p className="text-muted text-sm mt-1">Track buyer orders, advance dispatch stages, and manage escrow payouts.</p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 border-b border-slate-200">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-hairline">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors border ${
               activeTab === tab.key
-                ? 'bg-slate-900 text-white shadow-md'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                ? 'bg-canopy text-white border-canopy'
+                : 'bg-surface text-muted border-hairline hover:bg-oat hover:text-loam'
             }`}
           >
             {tab.label}
@@ -179,12 +156,11 @@ export default function OrderHub() {
         ))}
       </div>
 
-      {/* Orders List */}
       <div className="space-y-4">
         {orders.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center space-y-4 shadow-sm">
-            <Package className="w-16 h-16 text-slate-300 mx-auto" />
-            <p className="text-slate-500 font-bold">No orders found under "{activeTab}" status.</p>
+          <div className="plane-1 p-12 text-center space-y-3">
+            <Package className="w-12 h-12 text-muted/50 mx-auto" strokeWidth={1.75} />
+            <p className="text-muted font-medium text-sm">No orders found under "{activeTab}".</p>
           </div>
         ) : (
           orders.map((order) => {
@@ -193,40 +169,43 @@ export default function OrderHub() {
             const buyerName = order.buyers?.full_name || order.buyer_name || 'Verified Buyer'
 
             return (
-              <div key={order.id} className="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div
+                key={order.id}
+                className="plane-1 plane-interactive p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+              >
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-slate-400">ID: {order.id.slice(0, 10)}</span>
-                    <span className={`px-3 py-0.5 rounded-full text-[11px] font-black ${
-                      order.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
-                      order.status === 'Accepted' ? 'bg-emerald-100 text-emerald-800' :
-                      order.status === 'Dispatched' ? 'bg-purple-100 text-purple-800' :
-                      'bg-blue-100 text-blue-800'
-                    }`}>
-                      {order.status}
+                  <div className="flex items-center gap-2.5">
+                    <span className="num-tabular text-xs font-semibold text-muted">
+                      ID {order.id.slice(0, 10)}
+                    </span>
+                    <StatusBadge status={order.status} size="sm" />
+                  </div>
+
+                  <h3 className="font-semibold text-loam text-lg">{cropName}</h3>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
+                    <span>
+                      Quantity: <strong className="text-loam num-tabular">{order.quantity} kg</strong>
+                    </span>
+                    <span>
+                      Escrow Total: <strong className="text-canopy num-tabular">₹{order.total_cost?.toLocaleString('en-IN')}</strong>
+                    </span>
+                    <span>
+                      Buyer: <strong className="text-loam">{buyerName}</strong>
                     </span>
                   </div>
-
-                  <h3 className="font-black text-slate-900 text-lg">{cropName}</h3>
-                  
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 font-medium">
-                    <span>Quantity: <strong className="text-slate-900 font-mono">{order.quantity} kg</strong></span>
-                    <span>Total Cost: <strong className="text-emerald-700 font-mono font-black">₹{order.total_cost?.toLocaleString()}</strong></span>
-                    <span>Buyer: <strong className="text-slate-900">{buyerName}</strong></span>
-                  </div>
                 </div>
 
-                <div className="flex items-center gap-3 w-full md:w-auto">
-                  {action && (
-                    <button
-                      onClick={() => handleStatusUpdate(order.id, action.next)}
-                      className={`px-5 py-3 ${action.color} text-white font-bold text-xs rounded-2xl shadow-md hover:scale-105 transition-all flex items-center justify-center gap-2 w-full md:w-auto`}
-                    >
-                      <Truck className="w-4 h-4" />
-                      {action.label} →
-                    </button>
-                  )}
-                </div>
+                {action && (
+                  <button
+                    onClick={() => handleStatusUpdate(order.id, action.next)}
+                    className="btn-canopy px-5 py-2.5 text-xs gap-2 w-full md:w-auto"
+                  >
+                    <Truck className="w-4 h-4" strokeWidth={1.75} />
+                    {action.label}
+                    <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </button>
+                )}
               </div>
             )
           })

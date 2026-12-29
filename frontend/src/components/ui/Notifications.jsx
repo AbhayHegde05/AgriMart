@@ -1,6 +1,6 @@
-// Notifications - Real-time notification system for AgriMart
+// Notifications - Editorial notification drawer
 import { useState, useEffect } from 'react'
-import { Bell, X, CheckCircle, AlertTriangle, Package, Truck, DollarSign, Shield } from 'lucide-react'
+import { Bell, X, AlertTriangle, Package, Truck, IndianRupee, Shield } from 'lucide-react'
 
 export default function Notifications() {
   const [notifications, setNotifications] = useState([])
@@ -8,12 +8,11 @@ export default function Notifications() {
   const [unreadCount, setUnreadCount] = useState(0)
 
   useEffect(() => {
-    // Load notifications from localStorage
     const loadNotifications = () => {
       try {
         const stored = JSON.parse(localStorage.getItem('agrimart_notifications') || '[]')
         setNotifications(stored)
-        setUnreadCount(stored.filter(n => !n.read).length)
+        setUnreadCount(stored.filter((n) => !n.read).length)
       } catch (e) {
         console.warn('Failed to load notifications:', e)
       }
@@ -21,7 +20,6 @@ export default function Notifications() {
 
     loadNotifications()
 
-    // Add some demo notifications if empty
     if (!localStorage.getItem('agrimart_notifications')) {
       const demoNotifications = [
         {
@@ -30,7 +28,7 @@ export default function Notifications() {
           title: 'New Order Received',
           message: 'Metro Cash & Carry placed an order for 250 kg Tomato (Grade A)',
           time: new Date().toISOString(),
-          read: false
+          read: false,
         },
         {
           id: 'notif-2',
@@ -38,7 +36,7 @@ export default function Notifications() {
           title: 'Escrow Payment Released',
           message: '₹22,000 released to your wallet for order #ord-102',
           time: new Date(Date.now() - 3600000).toISOString(),
-          read: false
+          read: false,
         },
         {
           id: 'notif-3',
@@ -46,46 +44,43 @@ export default function Notifications() {
           title: 'Price Alert: Tomato',
           message: 'APMC benchmark price for Tomato increased to ₹30/kg',
           time: new Date(Date.now() - 7200000).toISOString(),
-          read: true
-        }
+          read: true,
+        },
       ]
       localStorage.setItem('agrimart_notifications', JSON.stringify(demoNotifications))
       setNotifications(demoNotifications)
       setUnreadCount(2)
     }
 
-    // Check for new notifications every 30 seconds
     const interval = setInterval(loadNotifications, 30000)
     return () => clearInterval(interval)
   }, [])
 
   const markAsRead = (id) => {
-    const updated = notifications.map(n => 
-      n.id === id ? { ...n, read: true } : n
-    )
+    const updated = notifications.map((n) => (n.id === id ? { ...n, read: true } : n))
     setNotifications(updated)
-    setUnreadCount(updated.filter(n => !n.read).length)
+    setUnreadCount(updated.filter((n) => !n.read).length)
     localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
   }
 
   const markAllAsRead = () => {
-    const updated = notifications.map(n => ({ ...n, read: true }))
+    const updated = notifications.map((n) => ({ ...n, read: true }))
     setNotifications(updated)
     setUnreadCount(0)
     localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
   }
 
   const clearNotification = (id) => {
-    const updated = notifications.filter(n => n.id !== id)
+    const updated = notifications.filter((n) => n.id !== id)
     setNotifications(updated)
-    setUnreadCount(updated.filter(n => !n.read).length)
+    setUnreadCount(updated.filter((n) => !n.read).length)
     localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
   }
 
   const getIcon = (type) => {
     switch (type) {
       case 'order': return Package
-      case 'escrow': return DollarSign
+      case 'escrow': return IndianRupee
       case 'dispatch': return Truck
       case 'alert': return AlertTriangle
       case 'security': return Shield
@@ -95,12 +90,12 @@ export default function Notifications() {
 
   const getColor = (type) => {
     switch (type) {
-      case 'order': return 'bg-emerald-100 text-emerald-700'
-      case 'escrow': return 'bg-blue-100 text-blue-700'
-      case 'dispatch': return 'bg-purple-100 text-purple-700'
-      case 'alert': return 'bg-amber-100 text-amber-700'
-      case 'security': return 'bg-rose-100 text-rose-700'
-      default: return 'bg-slate-100 text-slate-700'
+      case 'order': return 'bg-canopy-tint text-canopy'
+      case 'escrow': return 'bg-terracotta-tint text-terracotta'
+      case 'dispatch': return 'bg-oat text-loam'
+      case 'alert': return 'bg-terracotta-tint text-status-escrow'
+      case 'security': return 'bg-red-50 text-status-dispute'
+      default: return 'bg-oat text-muted'
     }
   }
 
@@ -111,7 +106,6 @@ export default function Notifications() {
     const diffMins = Math.floor(diffMs / 60000)
     const diffHours = Math.floor(diffMs / 3600000)
     const diffDays = Math.floor(diffMs / 86400000)
-
     if (diffMins < 1) return 'Just now'
     if (diffMins < 60) return `${diffMins}m ago`
     if (diffHours < 24) return `${diffHours}h ago`
@@ -121,49 +115,37 @@ export default function Notifications() {
 
   return (
     <div className="relative">
-      {/* Notification Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors"
+        className="relative p-2 text-muted hover:text-loam hover:bg-oat rounded-xl transition-colors"
+        aria-label="Notifications"
       >
-        <Bell className="w-5 h-5" />
+        <Bell className="w-5 h-5" strokeWidth={1.75} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 w-5 h-5 bg-rose-600 text-white text-xs font-bold rounded-full flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-terracotta text-white text-[10px] font-bold rounded-full flex items-center justify-center num-tabular">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Notifications Dropdown */}
       {isOpen && (
         <>
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 z-40" 
-            onClick={() => setIsOpen(false)}
-          />
-
-          {/* Dropdown Panel */}
-          <div className="absolute right-0 top-12 w-96 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 max-h-[500px] flex flex-col">
-            {/* Header */}
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-slate-900">Notifications</h3>
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+          <div className="absolute right-0 top-11 w-96 max-w-[calc(100vw-2rem)] bg-surface border border-hairline rounded-2xl shadow-plane-2 z-50 max-h-[480px] flex flex-col">
+            <div className="p-4 border-b border-hairline flex items-center justify-between">
+              <h3 className="font-semibold text-loam text-sm">Notifications</h3>
               {unreadCount > 0 && (
-                <button
-                  onClick={markAllAsRead}
-                  className="text-xs font-bold text-emerald-600 hover:text-emerald-700"
-                >
+                <button onClick={markAllAsRead} className="text-xs font-semibold text-canopy hover:underline">
                   Mark all read
                 </button>
               )}
             </div>
 
-            {/* Notifications List */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-y-auto divide-y divide-hairline">
               {notifications.length === 0 ? (
                 <div className="p-8 text-center">
-                  <Bell className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                  <p className="text-sm text-slate-500">No notifications yet</p>
+                  <Bell className="w-10 h-10 text-muted/40 mx-auto mb-2" strokeWidth={1.75} />
+                  <p className="text-sm text-muted">No notifications yet</p>
                 </div>
               ) : (
                 notifications.map((notif) => {
@@ -171,31 +153,30 @@ export default function Notifications() {
                   return (
                     <div
                       key={notif.id}
-                      className={`p-4 border-b border-slate-50 hover:bg-slate-50 transition-colors ${
-                        !notif.read ? 'bg-emerald-50/50' : ''
-                      }`}
+                      className={`p-4 hover:bg-oat/50 transition-colors ${!notif.read ? 'bg-canopy-tint/35' : ''}`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-lg ${getColor(notif.type)} shrink-0`}>
-                          <Icon className="w-4 h-4" />
+                        <div className={`p-2 rounded-xl ${getColor(notif.type)} shrink-0`}>
+                          <Icon className="w-4 h-4" strokeWidth={1.75} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="font-bold text-slate-900 text-sm">{notif.title}</p>
+                            <p className="font-semibold text-loam text-sm">{notif.title}</p>
                             <button
                               onClick={() => clearNotification(notif.id)}
-                              className="text-slate-400 hover:text-slate-600 shrink-0"
+                              className="text-muted hover:text-loam shrink-0"
+                              aria-label="Clear notification"
                             >
-                              <X className="w-4 h-4" />
+                              <X className="w-4 h-4" strokeWidth={1.75} />
                             </button>
                           </div>
-                          <p className="text-xs text-slate-600 mt-1 line-clamp-2">{notif.message}</p>
+                          <p className="text-xs text-muted mt-1 line-clamp-2">{notif.message}</p>
                           <div className="flex items-center justify-between mt-2">
-                            <span className="text-[10px] text-slate-400">{formatTime(notif.time)}</span>
+                            <span className="text-[11px] text-muted num-tabular">{formatTime(notif.time)}</span>
                             {!notif.read && (
                               <button
                                 onClick={() => markAsRead(notif.id)}
-                                className="text-[10px] font-bold text-emerald-600 hover:text-emerald-700"
+                                className="text-[11px] font-semibold text-canopy hover:underline"
                               >
                                 Mark as read
                               </button>
@@ -209,15 +190,14 @@ export default function Notifications() {
               )}
             </div>
 
-            {/* Footer */}
-            <div className="p-3 border-t border-slate-100 text-center">
+            <div className="p-3 border-t border-hairline text-center">
               <button
                 onClick={() => {
                   setNotifications([])
                   setUnreadCount(0)
                   localStorage.setItem('agrimart_notifications', '[]')
                 }}
-                className="text-xs font-bold text-slate-500 hover:text-slate-700"
+                className="text-xs font-semibold text-muted hover:text-loam"
               >
                 Clear all notifications
               </button>

@@ -227,27 +227,32 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-4 animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-xl w-full h-[620px] shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-loam/45 p-4">
+      <div className="bg-surface rounded-2xl max-w-xl w-full h-[620px] shadow-plane-2 flex flex-col overflow-hidden border border-hairline">
         {/* Header */}
-        <div className="p-4 bg-gradient-to-r from-emerald-800 to-teal-900 text-white flex items-center justify-between shadow-md">
+        <div className="p-4 bg-canopy text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="w-11 h-11 bg-emerald-500/30 rounded-2xl flex items-center justify-center border border-white/20 font-black text-lg">
+              <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center font-semibold text-base">
                 {farmerInfo.full_name.charAt(0)}
               </div>
-              <span className="w-3.5 h-3.5 bg-emerald-400 border-2 border-slate-900 rounded-full absolute -bottom-0.5 -right-0.5" />
+              <span className="w-3 h-3 bg-emerald-400 border-2 border-canopy rounded-full absolute -bottom-0.5 -right-0.5" />
             </div>
 
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-black text-base leading-tight">{farmerInfo.full_name}</h3>
-                <span className="px-2 py-0.5 bg-emerald-400/20 text-emerald-300 text-[10px] font-bold rounded-full border border-emerald-400/30">
+                <h3 className="font-semibold text-base leading-tight">{farmerInfo.full_name}</h3>
+                <span className="px-2 py-0.5 bg-white/15 text-white text-[10px] font-semibold rounded-full">
                   Verified Farmer
                 </span>
               </div>
-              <p className="text-xs text-slate-300 flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3 h-3 text-emerald-400" /> {farmerInfo.district} • <Star className="w-3 h-3 text-amber-400 fill-current inline" /> {farmerInfo.trust_score}% Trust Score
+              <p className="text-xs text-white/80 flex items-center gap-2 mt-0.5">
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-3 h-3" strokeWidth={1.75} /> {farmerInfo.district}
+                </span>
+                <span className="inline-flex items-center gap-1 num-tabular">
+                  <Star className="w-3 h-3 fill-current" strokeWidth={1.75} /> {farmerInfo.trust_score}% Trust
+                </span>
               </p>
             </div>
           </div>
@@ -256,53 +261,52 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
             {!isCalling ? (
               <button
                 onClick={startVoiceCall}
-                className="p-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-2xl shadow-md transition-all flex items-center gap-1.5 text-xs"
+                className="px-3 py-2 bg-surface text-canopy hover:bg-oat font-semibold rounded-xl transition-colors flex items-center gap-1.5 text-xs"
               >
-                <Phone className="w-4 h-4" /> Direct Call
+                <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> Direct Call
               </button>
             ) : (
-              <span className="px-3 py-1 bg-amber-500/20 text-amber-300 rounded-full text-xs font-mono font-bold border border-amber-500/30 animate-pulse">
-                LIVE: {formatTimer(callDuration)}
+              <span className="px-3 py-1 bg-terracotta text-white rounded-full text-xs num-tabular font-semibold">
+                LIVE {formatTimer(callDuration)}
               </span>
             )}
 
             <button
               onClick={() => { endCall(); onClose() }}
-              className="p-2 text-slate-300 hover:text-white rounded-xl"
+              className="p-2 text-white/80 hover:text-white rounded-xl"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-100 bg-slate-50">
+        <div className="flex border-b border-hairline bg-oat">
           <button
             onClick={() => setActiveTab('chat')}
-            className={`flex-1 py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
               activeTab === 'chat'
-                ? 'bg-white text-emerald-700 border-b-2 border-emerald-600 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-surface text-canopy border-b-2 border-canopy'
+                : 'text-muted hover:text-loam'
             }`}
           >
-            <MessageSquare className="w-4 h-4" /> Live Buyer-Farmer Chat
+            <MessageSquare className="w-4 h-4" strokeWidth={1.75} /> Live Buyer-Farmer Chat
           </button>
           <button
             onClick={() => { if (!isCalling) startVoiceCall(); else setActiveTab('call'); }}
-            className={`flex-1 py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+            className={`flex-1 py-3 text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
               activeTab === 'call'
-                ? 'bg-white text-emerald-700 border-b-2 border-emerald-600 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-surface text-canopy border-b-2 border-canopy'
+                : 'text-muted hover:text-loam'
             }`}
           >
-            <Phone className="w-4 h-4" /> 1-to-1 Audio Call {isCalling && `(${formatTimer(callDuration)})`}
+            <Phone className="w-4 h-4" strokeWidth={1.75} /> 1-to-1 Audio Call {isCalling && `(${formatTimer(callDuration)})`}
           </button>
         </div>
 
         {/* Content Area */}
         {activeTab === 'chat' ? (
-          <div className="flex-1 flex flex-col justify-between p-4 bg-slate-50/50 overflow-hidden">
-            {/* Messages Scroll Area */}
+          <div className="flex-1 flex flex-col justify-between p-4 bg-canvas overflow-hidden">
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {messages.map((msg) => (
                 <div
@@ -310,14 +314,14 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                   className={`flex ${msg.sender === 'buyer' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div
-                    className={`max-w-[80%] rounded-2xl p-3.5 text-xs font-medium space-y-1 shadow-sm ${
+                    className={`max-w-[80%] rounded-2xl p-3.5 text-xs space-y-1 ${
                       msg.sender === 'buyer'
-                        ? 'bg-emerald-600 text-white rounded-br-none'
-                        : 'bg-white border border-slate-200 text-slate-900 rounded-bl-none'
+                        ? 'bg-canopy text-white rounded-br-none'
+                        : 'bg-surface border border-hairline text-loam rounded-bl-none shadow-plane-1'
                     }`}
                   >
                     <p className="leading-relaxed">{msg.text}</p>
-                    <span className={`text-[10px] block text-right font-mono ${msg.sender === 'buyer' ? 'text-emerald-200' : 'text-slate-400'}`}>
+                    <span className={`text-[10px] block text-right num-tabular ${msg.sender === 'buyer' ? 'text-white/75' : 'text-muted'}`}>
                       {msg.time}
                     </span>
                   </div>
@@ -327,37 +331,37 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
             </div>
 
             {/* Quick Action Preset Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto py-2 border-t border-slate-200/60 no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto py-2 border-t border-hairline">
               <button
                 onClick={() => handleSendMessage(`i want to buy 100kg tomatoes at what price will you sell?`)}
-                className="px-3 py-1 bg-white hover:bg-emerald-50 border border-slate-200 text-slate-700 rounded-full text-[11px] font-bold whitespace-nowrap"
+                className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
-                🍅 100kg Tomatoes Price
+                100kg Tomatoes Price
               </button>
               <button
                 onClick={() => handleSendMessage(`i want to buy 100kg of potatoes at what price will you sell?`)}
-                className="px-3 py-1 bg-white hover:bg-emerald-50 border border-slate-200 text-slate-700 rounded-full text-[11px] font-bold whitespace-nowrap"
+                className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
-                🥔 100kg Potatoes Price
+                100kg Potatoes Price
               </button>
               <button
                 onClick={() => handleSendMessage(`What is the estimated delivery time to my warehouse?`)}
-                className="px-3 py-1 bg-white hover:bg-emerald-50 border border-slate-200 text-slate-700 rounded-full text-[11px] font-bold whitespace-nowrap"
+                className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
-                🚚 Dispatch Timeline
+                Dispatch Timeline
               </button>
             </div>
 
             {/* Message Input Box with Mic Auto-Send */}
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
+            <div className="flex items-center gap-2 pt-2 border-t border-hairline">
               <button
                 onClick={toggleMicInput}
-                className={`p-3 rounded-2xl transition-all border ${
-                  isListeningMic ? 'bg-rose-600 text-white animate-pulse border-rose-500' : 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200'
+                className={`p-2.5 rounded-xl transition-colors border ${
+                  isListeningMic ? 'bg-status-dispute text-white border-status-dispute' : 'bg-surface text-canopy border-hairline hover:bg-oat'
                 }`}
-                title="Speak message (Auto-sends when done)"
+                title="Speak message"
               >
-                {isListeningMic ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-emerald-600" />}
+                {isListeningMic ? <MicOff className="w-4 h-4" strokeWidth={1.75} /> : <Mic className="w-4 h-4" strokeWidth={1.75} />}
               </button>
 
               <input
@@ -365,73 +369,81 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                placeholder={isListeningMic ? "Listening to your voice... (Will auto-send)" : `Ask ${farmerInfo.full_name} about crops...`}
-                className="flex-1 px-4 py-3 bg-white border border-slate-300 rounded-2xl text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500 shadow-inner"
+                placeholder={isListeningMic ? 'Listening to your voice...' : `Ask ${farmerInfo.full_name} about crops...`}
+                className="flex-1 px-3.5 py-2.5 bg-surface border border-hairline rounded-xl text-xs text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
               />
               <button
                 onClick={() => handleSendMessage()}
-                className="p-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl shadow-md transition-all shrink-0"
+                className="p-2.5 bg-canopy hover:bg-canopy-hover text-white rounded-xl transition-colors shrink-0"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
           </div>
         ) : (
           /* Call Interface */
-          <div className="flex-1 bg-slate-950 text-white p-8 flex flex-col justify-between items-center text-center relative overflow-hidden">
+          <div className="flex-1 bg-canvas text-loam p-8 flex flex-col justify-between items-center text-center relative overflow-hidden">
             <div className="space-y-4">
-              <div className="w-24 h-24 bg-emerald-500/20 border-2 border-emerald-400 rounded-full flex items-center justify-center mx-auto shadow-2xl animate-pulse">
-                <User className="w-12 h-12 text-emerald-400" />
+              <div className="w-24 h-24 bg-canopy-tint border border-canopy/20 rounded-full flex items-center justify-center mx-auto shadow-plane-1">
+                <User className="w-11 h-11 text-canopy" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="text-xl font-black">{farmerInfo.full_name}</h3>
-                <p className="text-xs text-slate-400">{farmerInfo.district} • Verified Kisan Supplier</p>
-                <span className="inline-block mt-2 px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs font-mono font-bold">
-                  {isCalling ? `Connected • ${formatTimer(callDuration)}` : 'Connecting audio line...'}
+                <h3 className="font-display text-2xl font-semibold text-loam">{farmerInfo.full_name}</h3>
+                <p className="text-xs text-muted mt-0.5">{farmerInfo.district} — Verified Kisan Supplier</p>
+                <span className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 bg-canopy-tint text-canopy border border-canopy/20 rounded-full text-xs font-mono font-medium num-tabular">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isCalling ? 'bg-status-verified' : 'bg-terracotta'}`} />
+                  {isCalling ? `Connected (${formatTimer(callDuration)})` : 'Connecting audio line...'}
                 </span>
               </div>
             </div>
 
-            {/* Simulated Live Audio Waveform Animation */}
-            <div className="flex items-center gap-1.5 h-12">
+            {/* Audio Waveform Indicator */}
+            <div className="flex items-center gap-1.5 h-12" aria-hidden="true">
               {[40, 70, 30, 90, 60, 100, 50, 80, 40, 75, 95, 30].map((h, i) => (
                 <div
                   key={i}
-                  className="w-1.5 bg-emerald-400 rounded-full transition-all duration-300 animate-pulse"
-                  style={{ height: `${isCalling ? h : 15}%` }}
+                  className={`w-1.5 bg-canopy rounded-full transition-all duration-300 ${isCalling ? 'voice-wave-bar' : 'opacity-40'}`}
+                  style={{ height: `${isCalling ? h : 18}%`, animationDelay: `${i * 75}ms` }}
                 />
               ))}
             </div>
 
-            <p className="text-xs text-slate-300 italic max-w-md bg-slate-900/80 p-3 rounded-2xl border border-white/10">
+            <p className="text-xs text-muted italic max-w-md bg-surface px-4 py-3 rounded-xl border border-hairline shadow-plane-1">
               "{callTranscript}"
             </p>
 
             {/* Call Action Bar */}
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-5">
               <button
                 onClick={() => setIsMuted(!isMuted)}
-                className={`p-4 rounded-2xl border transition-all ${
-                  isMuted ? 'bg-rose-500 text-white border-rose-400' : 'bg-slate-900 text-slate-300 border-white/10'
+                aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+                className={`p-3.5 rounded-xl border transition-colors ${
+                  isMuted
+                    ? 'bg-status-dispute/10 text-status-dispute border-status-dispute/30'
+                    : 'bg-surface text-loam border-hairline hover:bg-oat'
                 }`}
               >
-                {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                {isMuted ? <MicOff className="w-5 h-5" strokeWidth={1.75} /> : <Mic className="w-5 h-5" strokeWidth={1.75} />}
               </button>
 
               <button
                 onClick={endCall}
-                className="p-5 bg-rose-600 hover:bg-rose-500 text-white rounded-full shadow-2xl hover:scale-110 transition-all"
+                aria-label="End call"
+                className="p-4 bg-status-dispute hover:bg-status-dispute/90 text-white rounded-full shadow-plane-2 transition-colors"
               >
-                <PhoneOff className="w-7 h-7" />
+                <PhoneOff className="w-6 h-6" strokeWidth={1.75} />
               </button>
 
               <button
                 onClick={() => setIsSpeakerOn(!isSpeakerOn)}
-                className={`p-4 rounded-2xl border transition-all ${
-                  isSpeakerOn ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-900 text-slate-300 border-white/10'
+                aria-label={isSpeakerOn ? 'Mute speaker' : 'Unmute speaker'}
+                className={`p-3.5 rounded-xl border transition-colors ${
+                  isSpeakerOn
+                    ? 'bg-canopy text-white border-canopy'
+                    : 'bg-surface text-loam border-hairline hover:bg-oat'
                 }`}
               >
-                {isSpeakerOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                {isSpeakerOn ? <Volume2 className="w-5 h-5" strokeWidth={1.75} /> : <VolumeX className="w-5 h-5" strokeWidth={1.75} />}
               </button>
             </div>
           </div>

@@ -1,305 +1,296 @@
-// ActiveOrders - Buyer's Order Tracking & Escrow Release Portal
+// Buyer Portal — Active Orders & Escrow Release Manager
 import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
-import { getCropImage } from '../../lib/cropImages'
-import { 
-  Loader2, Package, Truck, MapPin, Clock, CheckCircle, 
-  AlertCircle, Eye, User, Calendar, ShieldCheck, ArrowRight, 
-  ShoppingBag, ArrowLeft, Lock
-} from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
+import { StatusBadge, Modal } from '../../components/ui'
+import {
+  PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock
+} from 'lucide-react'
 
 const STATUS_STAGES = ['Pending', 'Accepted', 'Dispatched', 'Completed']
 
-export default function ActiveOrders() {
-  const { profile } = useAuth()
-  const { success: showSuccess } = useToast()
-  
+const DEMO_ORDERS = [
+  {
+    id: 'ORD-84210',
+    crop_type: 'Tomato',
+    qty: 120,
+    price_per_kg: 24,
+    total_amt: 2880,
+    status: 'Dispatched',
+    escrow_status: 'Locked',
+    district: 'Kolar',
+    farmer_name: 'Ramesh Gowda',
+    created_at: new Date(Date.now() - 86400000).toISOString()
+  },
+  {
+    id: 'ORD-84175',
+    crop_type: 'Onion',
+    qty: 200,
+    price_per_kg: 28,
+    total_amt: 5600,
+    status: 'Accepted',
+    escrow_status: 'Locked',
+    district: 'Nashik',
+    farmer_name: 'Suresh Patil',
+    created_at: new Date(Date.now() - 172800000).toISOString()
+  }
+]
+
+function ActiveOrders() {
+  const { user } = useAuth()
+  const toast = useToast()
+
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedOrder, setSelectedOrder] = useState(null)
 
   useEffect(() => {
     fetchOrders()
-  }, [profile])
+  }, [user?.id])
 
   const fetchOrders = async () => {
     setLoading(true)
-    let list = []
-
-    // Read local active orders with error handling
     try {
-      const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      if (Array.isArray(stored)) {
-        list = [...stored]
-      }
-    } catch (e) {
-      console.warn('Failed to read local orders:', e)
-      localStorage.setItem('agrimart_active_orders', '[]')
-    }
+      const localRaw = localStorage.getItem('agrimart_active_orders')
+      const localOrders = localRaw ? JSON.parse(localRaw) : []
 
-    // Try to fetch from Supabase with timeout
-    if (profile?.buyer_id) {
-      try {
-        const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 5000)
-
+      let remoteOrders = []
+      if (user?.id) {
         const { data, error } = await supabase
           .from('orders')
-          .select(`
-            *,
-            produce_listings(crop_type, price, farmers(full_name, district)),
-            buyers(full_name, buyer_type)
-          `)
-          .eq('buyer_id', profile.buyer_id)
+          .select('*, produce_listings(crop_type, price), farmers(full_name, district)')
+          .eq('buyer_id', user.id)
           .order('created_at', { ascending: false })
 
-        clearTimeout(timeoutId)
-
-        if (!error && data?.length) {
-          // Merge with local orders, prioritizing Supabase data
-          const localIds = new Set(list.map(o => o.id))
-          data.forEach(d => {
-            if (!localIds.has(d.id)) {
-              list.push({
-                ...d,
-                quantity: d.quantity || 50,
-                crop_type: d.produce_listings?.crop_type || 'Unknown',
-                farmer_name: d.produce_listings?.farmers?.full_name || 'Unknown'
-              })
-            }
-          })
-          localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
+        if (!error && data) {
+          remoteOrders = data.map(row => ({
+            id: row.id,
+            crop_type: row.produce_listings?.crop_type || 'Produce',
+            qty: row.qty,
+            price_per_kg: row.produce_listings?.price || Math.round(row.total_amt / (row.qty || 1)),
+            total_amt: row.total_amt,
+            status: row.status || 'Pending',
+            escrow_status: row.status === 'Completed' ? 'Released' : 'Locked',
+            district: row.farmers?.district || 'Karnataka',
+            farmer_name: row.farmers?.full_name || 'Verified Farmer',
+            created_at: row.created_at
+          }))
         }
-      } catch (err) {
-        console.warn('Failed to fetch remote orders (using local only):', err.message)
       }
-    }
 
-    // Default mock buyer orders if still empty
-    if (list.length === 0) {
-      list = [
-        {
-          id: 'ord-demo-101',
-          crop_type: 'Tomato (Grade A)',
-          quantity: 250,
-          total_cost: 7000,
-          status: 'Accepted',
-          farmer_name: 'Ramesh Gowda',
-          district: 'Bangalore Urban',
-          driver: 'Sunil Kumar',
-          plate_num: 'KA-04-E-8821',
-          created_at: new Date().toISOString()
-        },
-        {
-          id: 'ord-demo-102',
-          crop_type: 'Rice (Sona Masoori)',
-          quantity: 500,
-          total_cost: 22000,
-          status: 'Dispatched',
-          farmer_name: 'Mahesh Gowda',
-          district: 'Mandya',
-          driver: 'Ravi Teja',
-          plate_num: 'KA-05-M-4412',
-          created_at: new Date(Date.now() - 86400000).toISOString()
-        }
-      ]
-      localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
+      const combined = [...localOrders, ...remoteOrders]
+      setOrders(combined.length > 0 ? combined : DEMO_ORDERS)
+    } catch {
+      const localRaw = localStorage.getItem('agrimart_active_orders')
+      const localOrders = localRaw ? JSON.parse(localRaw) : []
+      setOrders(localOrders.length > 0 ? localOrders : DEMO_ORDERS)
+    } finally {
+      setLoading(false)
     }
-
-    setOrders(list)
-    setLoading(false)
   }
 
   const releaseEscrow = async (orderId) => {
-    const updated = orders.map(o => o.id === orderId ? { ...o, status: 'Completed' } : o)
-    setOrders(updated)
-    
-    try {
-      localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
-    } catch (e) {
-      console.error('Failed to save orders:', e)
-    }
-
-    // Try to sync with Supabase
-    if (profile?.buyer_id) {
-      try {
-        await supabase
-          .from('orders')
-          .update({ status: 'Completed', escrow_released: true })
-          .eq('id', orderId)
-      } catch (dbErr) {
-        console.warn('Order updated locally (backend sync failed):', dbErr.message)
-      }
-    }
-
-    showSuccess('🎉 Delivery approved & Escrow payment released to farmer!')
-    if (selectedOrder?.id === orderId) {
-      setSelectedOrder({ ...selectedOrder, status: 'Completed' })
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="animate-spin w-8 h-8 text-emerald-600" />
-      </div>
+    const updated = orders.map(ord =>
+      String(ord.id) === String(orderId)
+        ? { ...ord, status: 'Completed', escrow_status: 'Released' }
+        : ord
     )
+    setOrders(updated)
+    localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
+
+    try {
+      await supabase
+        .from('orders')
+        .update({ status: 'Completed' })
+        .eq('id', orderId)
+    } catch {
+      // Offline / local fallback handled above
+    }
+
+    toast.success('Delivery confirmed and escrow funds released to the farmer.')
+    if (selectedOrder && String(selectedOrder.id) === String(orderId)) {
+      setSelectedOrder({ ...selectedOrder, status: 'Completed', escrow_status: 'Released' })
+    }
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 pb-16">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">My Orders & Escrow Tracker</h1>
-          <p className="text-slate-500 text-sm">Track real-time transit status and release Escrow payments upon inspection</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Logistics & Escrow</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Active Orders</h1>
+          <p className="text-sm text-muted mt-1">
+            Monitor dispatch milestones and release locked escrow funds upon delivery inspection.
+          </p>
         </div>
-
-        <Link
-          to="/buyer/market"
-          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-2xl shadow-md transition-all flex items-center gap-1.5"
-        >
-          Browse Market →
+        <Link to="/buyer/market" className="btn-canopy text-sm">
+          Order More Produce
         </Link>
       </div>
 
-      {orders.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center space-y-4 shadow-sm">
-          <Package className="w-16 h-16 text-slate-300 mx-auto" />
-          <h3 className="text-lg font-bold text-slate-800">No active orders placed yet</h3>
-          <p className="text-slate-500 text-sm">Explore APMC benchmarked produce catalog to place your first order.</p>
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2].map(i => (
+            <div key={i} className="plane-1 h-40 animate-pulse bg-oat/50" />
+          ))}
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="plane-1 p-12 text-center space-y-3">
+          <PackageCheck className="w-10 h-10 text-muted mx-auto" strokeWidth={1.5} />
+          <h3 className="font-display text-xl font-semibold text-loam">No active orders yet</h3>
+          <p className="text-sm text-muted">Browse the marketplace to place your first escrow-protected order.</p>
+          <Link to="/buyer/market" className="btn-canopy text-sm inline-block mt-2">
+            Explore Catalogue
+          </Link>
         </div>
       ) : (
         <div className="space-y-4">
           {orders.map((order) => {
-            const crop = order.produce_listings?.crop_type || order.crop_type || 'Tomato (Grade A)'
-            const farmerName = order.produce_listings?.farmers?.full_name || order.farmer_name || 'Ramesh Gowda'
-            const cropImg = getCropImage(crop)
-            const stageIndex = STATUS_STAGES.indexOf(order.status)
-            const progressPct = ((stageIndex + 1) / STATUS_STAGES.length) * 100
-
+            const stageIdx = Math.max(0, STATUS_STAGES.indexOf(order.status || 'Pending'))
             return (
-              <div
-                key={order.id}
-                onClick={() => setSelectedOrder(order)}
-                className="bg-white border border-slate-200 hover:border-emerald-300 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all cursor-pointer space-y-4"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <img src={cropImg} alt={crop} className="w-16 h-16 rounded-2xl object-cover border border-slate-200" />
-                    <div>
-                      <h4 className="font-black text-slate-900 text-base">{crop}</h4>
-                      <p className="text-xs text-slate-500 font-medium">
-                        {order.quantity} kg • Farmer: <strong className="text-slate-800">{farmerName}</strong>
-                      </p>
-                      <p className="text-xs text-emerald-700 font-mono font-black mt-0.5">Total: ₹{order.total_cost?.toLocaleString()}</p>
-                    </div>
-                  </div>
-
-                  <span className={`px-3.5 py-1 rounded-full text-xs font-black ${
-                    order.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
-                    order.status === 'Dispatched' ? 'bg-purple-100 text-purple-800' :
-                    'bg-amber-100 text-amber-800'
-                  }`}>
-                    {order.status}
-                  </span>
-                </div>
-
-                {/* Progress Tracker Bar */}
-                <div className="space-y-1.5 pt-2">
-                  <div className="flex justify-between text-[11px] font-bold text-slate-400">
-                    {STATUS_STAGES.map((s, idx) => (
-                      <span key={s} className={idx <= stageIndex ? 'text-emerald-700 font-black' : ''}>
-                        {s}
+              <div key={order.id} className="plane-1 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="font-mono text-xs font-semibold text-muted num-tabular">
+                        #{order.id}
                       </span>
-                    ))}
-                  </div>
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Transport Driver Info if Dispatched */}
-                {order.status === 'Dispatched' && (
-                  <div className="p-3 bg-purple-50 rounded-2xl border border-purple-100 flex items-center justify-between gap-4 text-xs">
-                    <div className="flex items-center gap-2 text-purple-950 font-bold">
-                      <Truck className="w-4 h-4 text-purple-700" /> Transit Driver: {order.driver || 'Sunil Kumar'} ({order.plate_num || 'KA-04-E-8821'})
+                      <StatusBadge status={order.status || 'Pending'} />
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                        order.escrow_status === 'Released'
+                          ? 'bg-status-verified/10 text-status-verified border-status-verified/20'
+                          : 'bg-status-escrow/10 text-status-escrow border-status-escrow/20'
+                      }`}>
+                        {order.escrow_status === 'Released' ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        ) : (
+                          <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        )}
+                        Escrow {order.escrow_status || 'Locked'}
+                      </span>
                     </div>
 
+                    <h3 className="font-display text-xl font-semibold text-loam">
+                      {order.crop_type} — <span className="font-mono num-tabular">{order.qty} kg</span>
+                    </h3>
+                    <p className="text-xs text-muted flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                      {order.farmer_name} ({order.district})
+                    </p>
+                  </div>
+
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2">
+                    <p className="font-mono text-2xl font-bold text-loam num-tabular">
+                      ₹{Number(order.total_amt || 0).toLocaleString('en-IN')}
+                    </p>
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(order)}
+                        className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        Details
+                      </button>
                       <Link
                         to={`/buyer/orders/track/${order.id}`}
-                        onClick={(e) => e.stopPropagation()}
-                        className="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-lg border border-hairline bg-oat hover:bg-hairline/60 text-xs font-medium text-loam inline-flex items-center gap-1.5"
                       >
-                        <Eye className="w-3.5 h-3.5" /> Track Order
+                        <Truck className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                        Track
                       </Link>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); releaseEscrow(order.id) }}
-                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md transition-all"
-                      >
-                        Approve Delivery →
-                      </button>
+                      {order.status !== 'Completed' && (
+                        <button
+                          type="button"
+                          onClick={() => releaseEscrow(order.id)}
+                          className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          Confirm & Release
+                        </button>
+                      )}
                     </div>
                   </div>
-                )}
+                </div>
+
+                {/* Progress Stepper */}
+                <div className="grid grid-cols-4 gap-2 pt-3 border-t border-hairline">
+                  {STATUS_STAGES.map((stage, idx) => {
+                    const completed = idx <= stageIdx
+                    return (
+                      <div key={stage} className="space-y-1.5">
+                        <div className={`h-1.5 rounded-full transition-colors ${
+                          completed ? 'bg-canopy' : 'bg-oat'
+                        }`} />
+                        <p className={`text-[11px] font-medium ${
+                          completed ? 'text-loam' : 'text-muted'
+                        }`}>
+                          {stage}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             )
           })}
         </div>
       )}
 
-      {/* Modal View Details */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h3 className="font-black text-slate-900 text-base">Escrow Order Details</h3>
-              <button onClick={() => setSelectedOrder(null)} className="text-slate-400 hover:text-slate-600 font-bold">✕</button>
+        <Modal
+          isOpen={Boolean(selectedOrder)}
+          onClose={() => setSelectedOrder(null)}
+          title={`Order #${selectedOrder.id}`}
+          size="md"
+        >
+          <div className="space-y-4 text-sm">
+            <div className="p-4 rounded-xl bg-oat space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted">Crop Variety</span>
+                <span className="font-semibold text-loam">{selectedOrder.crop_type}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Quantity</span>
+                <span className="font-mono font-semibold text-loam num-tabular">{selectedOrder.qty} kg</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Unit Price</span>
+                <span className="font-mono text-loam num-tabular">₹{selectedOrder.price_per_kg || '-'}/kg</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-hairline">
+                <span className="font-semibold text-loam">Escrow Amount</span>
+                <span className="font-mono font-bold text-canopy num-tabular">
+                  ₹{Number(selectedOrder.total_amt || 0).toLocaleString('en-IN')}
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Order ID:</span>
-                <span className="font-mono font-bold text-slate-900">{selectedOrder.id}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Crop:</span>
-                <span className="font-bold text-slate-900">{selectedOrder.crop_type || selectedOrder.produce_listings?.crop_type}</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Quantity:</span>
-                <span className="font-mono font-bold text-slate-900">{selectedOrder.quantity} kg</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Escrow Total:</span>
-                <span className="font-mono font-black text-emerald-700 text-sm">₹{selectedOrder.total_cost?.toLocaleString()}</span>
-              </div>
-            </div>
-
-            {selectedOrder.status !== 'Completed' && (
+            <div className="flex justify-end gap-2">
               <button
-                onClick={() => releaseEscrow(selectedOrder.id)}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2"
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-loam hover:bg-oat"
               >
-                <ShieldCheck className="w-4 h-4" /> Approve Delivery & Release Escrow Payout
+                Close
               </button>
-            )}
-
-            <button
-              onClick={() => setSelectedOrder(null)}
-              className="w-full py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl"
-            >
-              Close
-            </button>
+              {selectedOrder.status !== 'Completed' && (
+                <button
+                  type="button"
+                  onClick={() => releaseEscrow(selectedOrder.id)}
+                  className="btn-canopy text-xs px-4 py-2"
+                >
+                  Confirm Delivery & Release Escrow
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
 }
+
+export default ActiveOrders

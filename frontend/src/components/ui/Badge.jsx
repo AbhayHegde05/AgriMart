@@ -1,34 +1,48 @@
+import {
+  Clock,
+  CheckCircle2,
+  Truck,
+  AlertTriangle,
+  CircleDot,
+  Circle,
+  Lock,
+  Unlock,
+  RotateCcw,
+  FolderOpen,
+  Package,
+  MapPin,
+} from 'lucide-react'
 import { cn } from '../../lib/utils'
 
 export function Badge({ children, variant = 'default', size = 'md', className = '', dot = false, icon }) {
   const variants = {
-    default: 'bg-gray-100 text-gray-700',
-    primary: 'bg-primary-100 text-primary-700',
-    success: 'bg-green-100 text-green-700',
-    warning: 'bg-yellow-100 text-yellow-700',
-    danger: 'bg-red-100 text-red-700',
-    info: 'bg-blue-100 text-blue-700',
-    farmer: 'bg-farmer-accent/20 text-farmer-text',
-    outline: 'bg-transparent border border-gray-300 text-gray-600',
+    default: 'bg-oat text-loam border border-hairline',
+    primary: 'bg-canopy-tint text-canopy border border-canopy/15',
+    success: 'bg-canopy-tint text-status-verified border border-status-verified/20',
+    warning: 'bg-terracotta-tint text-status-escrow border border-terracotta/25',
+    danger: 'bg-red-50 text-status-dispute border border-red-200',
+    info: 'bg-oat text-canopy border border-hairline',
+    farmer: 'bg-canopy-tint text-canopy border border-canopy/20',
+    outline: 'bg-transparent border border-hairline text-muted',
   }
 
   const sizes = {
-    sm: 'px-2 py-0.5 text-xs gap-1',
-    md: 'px-2.5 py-1 text-sm gap-1.5',
-    lg: 'px-3 py-1.5 text-base gap-2',
+    sm: 'px-2.5 py-0.5 text-xs gap-1',
+    md: 'px-3 py-1 text-xs gap-1.5',
+    lg: 'px-3.5 py-1.5 text-sm gap-2',
   }
 
   return (
     <span
       className={cn(
-        'inline-flex items-center font-medium rounded-full',
-        variants[variant],
-        sizes[size],
+        'inline-flex items-center font-semibold rounded-full',
+        variants[variant] || variants.default,
+        sizes[size] || sizes.md,
         className
       )}
     >
       {dot && <span className={cn('w-1.5 h-1.5 rounded-full', dot === true ? 'bg-current' : dot)} />}
-      {icon && <span className="w-3 h-3">{icon}</span>}
+      {icon && <span className="inline-flex items-center shrink-0">{icon}</span>}
       {children}
     </span>
   )
@@ -36,28 +50,32 @@ export function Badge({ children, variant = 'default', size = 'md', className = 
 
 export function StatusBadge({ status, size = 'md' }) {
   const statusConfig = {
-    pending: { label: 'Pending', variant: 'warning', icon: '⏳' },
-    accepted: { label: 'Accepted', variant: 'success', icon: '✅' },
-    dispatched: { label: 'Dispatched', variant: 'info', icon: '🚚' },
-    completed: { label: 'Completed', variant: 'success', icon: '✅' },
-    disputed: { label: 'Disputed', variant: 'danger', icon: '⚠️' },
-    active: { label: 'Active', variant: 'success', icon: '🟢' },
-    inactive: { label: 'Inactive', variant: 'default', icon: '⚪' },
-    locked: { label: 'Locked', variant: 'warning', icon: '🔒' },
-    released: { label: 'Released', variant: 'success', icon: '🔓' },
-    refunded: { label: 'Refunded', variant: 'danger', icon: '💸' },
-    open: { label: 'Open', variant: 'warning', icon: '📂' },
-    resolved: { label: 'Resolved', variant: 'success', icon: '✅' },
-    'picked up': { label: 'Picked Up', variant: 'info', icon: '📦' },
-    'in transit': { label: 'In Transit', variant: 'info', icon: '🚚' },
-    arrived: { label: 'Arrived', variant: 'success', icon: '📍' },
+    pending: { label: 'Pending', variant: 'warning', Icon: Clock },
+    accepted: { label: 'Accepted', variant: 'success', Icon: CheckCircle2 },
+    dispatched: { label: 'Dispatched', variant: 'info', Icon: Truck },
+    completed: { label: 'Completed', variant: 'success', Icon: CheckCircle2 },
+    disputed: { label: 'Disputed', variant: 'danger', Icon: AlertTriangle },
+    active: { label: 'Active', variant: 'success', Icon: CircleDot },
+    inactive: { label: 'Inactive', variant: 'default', Icon: Circle },
+    locked: { label: 'Locked', variant: 'warning', Icon: Lock },
+    released: { label: 'Released', variant: 'success', Icon: Unlock },
+    refunded: { label: 'Refunded', variant: 'danger', Icon: RotateCcw },
+    open: { label: 'Open', variant: 'warning', Icon: FolderOpen },
+    resolved: { label: 'Resolved', variant: 'success', Icon: CheckCircle2 },
+    'picked up': { label: 'Picked Up', variant: 'info', Icon: Package },
+    'in transit': { label: 'In Transit', variant: 'info', Icon: Truck },
+    arrived: { label: 'Arrived', variant: 'success', Icon: MapPin },
   }
 
   const config = statusConfig[status?.toLowerCase()] || { label: status, variant: 'default' }
-  
+  const IconComp = config.Icon
+
   return (
-    <Badge variant={config.variant} size={size}>
-      {config.icon && <span aria-hidden="true">{config.icon}</span>}
+    <Badge
+      variant={config.variant}
+      size={size}
+      icon={IconComp ? <IconComp className="w-3.5 h-3.5" strokeWidth={1.75} /> : null}
+    >
       {config.label}
     </Badge>
   )
@@ -65,5 +83,9 @@ export function StatusBadge({ status, size = 'md' }) {
 
 export function GradeBadge({ grade, size = 'md' }) {
   const variants = { A: 'success', B: 'warning', C: 'danger' }
-  return <Badge variant={variants[grade] || 'default'} size={size}>{grade}</Badge>
+  return (
+    <Badge variant={variants[grade] || 'default'} size={size}>
+      Grade {grade}
+    </Badge>
+  )
 }
