@@ -46,10 +46,14 @@ service-account*.json
 
 # Local AI assistant settings, caches and history
 .claude/
+/.claude/autoharness/
 .codex/
 .cursor/
 .continue/
 .aider*
+
+# GitHub Actions workflows
+/.github/workflows/
 
 # OS
 .DS_Store
