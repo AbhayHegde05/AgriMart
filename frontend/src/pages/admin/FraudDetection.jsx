@@ -1,13 +1,12 @@
 // Admin Portal — Fraud Risk Scoring & Anomaly Review Desk
 import { useState, useEffect } from 'react'
+import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { Badge } from '../../components/ui'
 import {
   ShieldAlert, Search, RefreshCw, ShieldCheck, AlertTriangle, Activity
 } from 'lucide-react'
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 const DEMO_ACCOUNTS = [
   {

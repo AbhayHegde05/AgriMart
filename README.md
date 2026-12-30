@@ -1,296 +1,38 @@
-# AgriMart - Direct B2B/B2C Agricultural Marketplace 🌾
+# AgriMart
 
-> **Professional, startup-ready platform connecting farmers directly with buyers**
+AgriMart connects farmers and buyers through a marketplace for produce listings, orders and dispatch. The React app includes farmer, buyer and admin portals. FastAPI handles voice, crop analysis, market queries and risk scoring. Supabase provides authentication and database access.
 
-[![Status](https://img.shields.io/badge/status-production--ready-brightgreen)]()
-[![License](https://img.shields.io/badge/license-MIT-blue)]()
+[Local setup](docs/START_HERE.md) | [Troubleshooting](docs/TROUBLESHOOTING.md) | [Historical changes](docs/FIXES_APPLIED.md)
 
-## 🚀 Quick Start
+## Repository map
 
-### Prerequisites
-- Node.js 18+ and npm
-- Python 3.9+ (for backend AI features)
-- Modern browser (Chrome/Edge recommended)
+| Location | What belongs here |
+| --- | --- |
+| [frontend](frontend/) | React, Vite and Tailwind. [App.jsx](frontend/src/App.jsx) defines routes. Role-specific screens live in `src/pages`, shared UI in `src/components`, and translations in `src/i18n`. |
+| [backend](backend/) | [FastAPI entry point](backend/app/main.py), `app/routers` for HTTP and WebSocket routes, `app/services` for business logic and `tests` for pytest. |
+| [backend/app/ai](backend/app/ai/README.md) | Gemini, crop analysis, speech parsing and the KisanVani voice pipeline. FastAPI calls these modules directly. |
+| [supabase](supabase/README.md) | Schema, functions, row-level security policies, migration history and repair SQL. |
+| [docs](docs/) | Setup, troubleshooting and historical notes. |
+| [scripts](scripts/) | [Local diagnostics](scripts/check-health.js) shared by the root npm commands. |
+| [Root package](package.json) | Development shortcuts and the Supabase CLI dependency. The frontend has its own manifest and lockfile. |
+| [Compose](docker-compose.yml) and [CI](.github/workflows/ci.yml) | Two application images, component-specific build contexts and checks. Supabase runs externally. |
 
-### Installation
+## Configuration boundaries
 
-1. **Clone & Install**
-   ```bash
-   git clone <repository-url>
-   cd agrimart
-   
-   # Install frontend
-   cd frontend
-   npm install
-   
-   # Install backend (optional, for AI features)
-   cd ../backend
-   python -m venv venv
-   source venv/bin/activate  # Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+- [Frontend example](frontend/.env.example) contains only public browser settings. The [Supabase client](frontend/src/lib/supabaseClient.js) uses the public anon or publishable key. [API configuration](frontend/src/lib/api.js) supplies a common base URL for HTTP and voice requests.
+- [Backend example](backend/.env.example) lists the server settings. [Settings](backend/app/core/config.py) reads `backend/.env` relative to the backend directory. Process variables take precedence. Keep the service role, JWT secret, payment credentials and provider keys here or in the server runtime environment.
+- The former combined root template has been split. Use the component templates and the [migration notes](docs/START_HERE.md). Never place private settings in `VITE_*` variables or frontend build arguments.
 
-2. **Environment Setup**
-   ```bash
-   # Frontend - copy and configure
-   cp frontend/.env.example frontend/.env
-   
-   # Backend - copy and configure
-   cp backend/.env.example backend/.env
-   ```
+## Development commands
 
-3. **Health Check**
-   ```bash
-   # Run diagnostics
-   node check-health.js
-   ```
+Run these from the repository root after setup.
 
-4. **Start Development**
-   ```bash
-   # Terminal 1: Frontend
-   cd frontend
-   npm run dev
-   
-   # Terminal 2: Backend (optional)
-   cd backend
-   python -m uvicorn app.main:app --reload
-   ```
+| Command | Purpose |
+| --- | --- |
+| `npm run dev:frontend` | Start Vite on port 5173 |
+| `npm run dev:backend` | Start Uvicorn on port 8000 with the active Python environment |
+| `npm run health` or `npm test` | Check local files, dependencies, DNS, Supabase reachability and API health |
+| `npm --prefix frontend run build` | Build the browser bundle in `frontend/dist` |
+| `python -m pytest backend/tests` | Run the Python tests separately |
 
-5. **Access Application**
-   - Frontend: http://localhost:5173
-   - Backend API: http://localhost:8000
-
-## ✨ Features Status
-
-| Feature | Status | Description |
-|---------|--------|-------------|
-| 🎯 Dashboard | ✅ Production | Professional farmer/buyer dashboards |
-| 🎤 KisanVani Voice | ✅ Working | Voice-based crop listing (Kannada/Hindi/English) |
-| 🤖 AgriGemini AI | ✅ Working | Voice assistant powered by Gemini 1.5 Flash |
-| 🏥 Crop Doctor | ✅ Working | AI disease diagnosis with Roboflow |
-| 📦 Inventory Manager | ✅ Working | Real-time crop listing management |
-| 🛒 Marketplace | ✅ Working | Live catalog with filters |
-| 💰 Escrow Payments | ✅ Working | Secure payment with Razorpay |
-| 🚚 Dispatch Tracking | ✅ Working | Real-time order tracking |
-| 👥 Group Buying | ✅ Working | Bulk order pooling for discounts |
-| 🌐 Multi-language | ✅ Working | English, Hindi, Kannada support |
-
-## 🏗️ Architecture
-
-```
-agrimart/
-├── frontend/                # React + Vite + Tailwind
-│   ├── src/
-│   │   ├── components/     # Reusable UI components
-│   │   ├── pages/          # Role-specific pages
-│   │   ├── hooks/          # Custom React hooks
-│   │   └── lib/            # Utilities & Supabase client
-│   └── .env               # Frontend config
-│
-├── backend/                # FastAPI + Python
-│   ├── app/
-│   │   ├── routers/       # API endpoints
-│   │   ├── services/      # Business logic
-│   │   └── adapters/      # External integrations
-│   └── .env               # Backend config
-│
-├── supabase/              # Database & auth
-│   └── migrations/        # SQL schema
-│
-├── check-health.js        # 🆕 Diagnostic tool
-└── TROUBLESHOOTING.md     # 🆕 Issue resolution guide
-```
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-#### ❌ ERR_NAME_NOT_RESOLVED (Supabase)
-```bash
-# Quick fixes:
-1. Flush DNS: ipconfig /flushdns (Windows)
-2. Change DNS to 8.8.8.8
-3. Check firewall settings
-4. Run: node check-health.js
-```
-
-#### ⏱️ Slow Loading
-- App automatically falls back to cached data
-- Look for amber warning banner
-- Check network with: `node check-health.js`
-
-#### 🎤 Voice Not Working
-- Use Chrome or Edge (required)
-- Allow microphone permissions
-- Test with sample buttons
-- Fallback: use text input
-
-#### 💬 "farmer.dashboard" showing
-**Status:** ✅ FIXED - Update to latest version
-
-See **[TROUBLESHOOTING.md](./TROUBLESHOOTING.md)** for detailed solutions.
-
-## 🎯 User Roles
-
-### 👨‍🌾 Farmer Portal
-- Voice-based crop listing (KisanVani)
-- AI crop disease diagnosis
-- Inventory management
-- Order tracking & dispatch
-- Escrow payment tracking
-- Trust score & verification
-
-### 🏢 Buyer Portal
-- Browse live marketplace
-- Group buying pools
-- Demand forecasting chatbot
-- Order management
-- Direct farmer communication
-- Secure escrow payments
-
-### 👨‍💼 Admin Portal
-- System metrics dashboard
-- User verification
-- Escrow management
-- Dispute resolution
-- Fraud detection
-- Kiosk registration
-
-## 🔐 Security
-
-- ✅ Supabase Authentication (Row Level Security)
-- ✅ JWT token-based API
-- ✅ Escrow payment system
-- ✅ Input validation & sanitization
-- ✅ Rate limiting
-- ✅ CORS configuration
-
-## 🌍 Internationalization
-
-Supports 3 languages:
-- 🇬🇧 English
-- 🇮🇳 Hindi (हिंदी)
-- 🇮🇳 Kannada (ಕನ್ನಡ)
-
-## 🧪 Testing
-
-```bash
-# Frontend tests
-cd frontend
-npm run test
-
-# Backend tests
-cd backend
-pytest
-
-# Health check
-node check-health.js
-```
-
-## 📦 Production Build
-
-```bash
-# Frontend
-cd frontend
-npm run build
-npm run preview
-
-# Backend
-cd backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-
-## 🚀 Deployment
-
-### Frontend (Vercel/Netlify)
-```bash
-cd frontend
-npm run build
-# Upload dist/ folder
-```
-
-### Backend (Railway/Render)
-```bash
-cd backend
-# Configure Python 3.9+
-# Set environment variables
-# Deploy with: uvicorn app.main:app
-```
-
-### Database (Supabase)
-- Already configured
-- Automatic backups
-- Row Level Security enabled
-
-## 📊 Environment Variables
-
-### Frontend (.env)
-```bash
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_anon_key
-VITE_API_URL=http://localhost:8000
-VITE_DEFAULT_COUNTRY_CODE=91
-```
-
-### Backend (.env)
-```bash
-SUPABASE_URL=your_supabase_url
-SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_KEY=your_service_key
-GEMINI_API_KEY=your_gemini_key
-RAZORPAY_KEY_ID=your_razorpay_key
-ROBOFLOW_API_KEY=your_roboflow_key
-WEATHER_API_KEY=your_weather_key
-```
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch: `git checkout -b feature/amazing-feature`
-3. Commit changes: `git commit -m 'Add amazing feature'`
-4. Push to branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
-
-## 📝 License
-
-MIT License - see LICENSE file for details
-
-## 🆘 Support
-
-- 📖 **Documentation:** [TROUBLESHOOTING.md](./TROUBLESHOOTING.md)
-- 🔧 **Health Check:** `node check-health.js`
-- 💬 **Issues:** GitHub Issues
-- 📧 **Email:** support@agrimart.com
-
-## 🎯 Roadmap
-
-- [x] Voice-based listing (KisanVani)
-- [x] AI crop doctor
-- [x] Escrow payments
-- [x] Multi-language support
-- [ ] Mobile app (React Native)
-- [ ] Blockchain integration
-- [ ] Weather forecasting
-- [ ] Market price predictions
-
-## 📈 Performance
-
-- ⚡ <2s page load (production)
-- 🎯 95+ Lighthouse score
-- 📱 Fully responsive design
-- ♿ WCAG 2.1 AA compliant
-- 🔄 Offline fallback support
-
-## 🙏 Acknowledgments
-
-- Supabase for backend infrastructure
-- Google Gemini for AI capabilities
-- Roboflow for computer vision
-- Razorpay for payments
-- Community contributors
-
----
-
-**Built with ❤️ for Indian farmers** 🇮🇳
-
-Last Updated: 2026-09-17
+The app includes local demo sessions, sample responses and development authentication fallbacks. A working dashboard alone does not establish that authentication, database policies or external integrations are ready for production.

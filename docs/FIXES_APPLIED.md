@@ -1,4 +1,8 @@
-# Fixes Applied - AgriMart Complete Overhaul
+# AgriMart change notes
+
+> Historical record from September 2026. The status claims and checklists below
+> describe that revision. For current setup, use the [project overview](../README.md)
+> and [local setup guide](START_HERE.md). Paths below start at the repository root.
 
 ## Date: 2026-09-17
 
@@ -21,13 +25,13 @@
    - Better error messaging
    - Connection test utility
 
-✅ Created `check-health.js`:
+✅ Created `scripts/check-health.js`:
    - Diagnoses DNS issues
    - Tests Supabase connectivity
    - Verifies environment variables
    - Provides actionable fix suggestions
 
-✅ Created `TROUBLESHOOTING.md`:
+✅ Created `docs/TROUBLESHOOTING.md`:
    - DNS flush instructions
    - Firewall configuration
    - VPN suggestions
@@ -35,8 +39,8 @@
 
 **Files Modified:**
 - `frontend/src/lib/supabaseClient.js` (enhanced error handling)
-- `check-health.js` (new diagnostic tool)
-- `TROUBLESHOOTING.md` (new troubleshooting guide)
+- `scripts/check-health.js` (new diagnostic tool)
+- `docs/TROUBLESHOOTING.md` (new troubleshooting guide)
 
 ---
 
@@ -138,19 +142,19 @@
    - Connection status indicator
    - Reusable across app
 
-2. **`check-health.js`**
+2. **`scripts/check-health.js`**
    - Automated diagnostic tool
    - Tests all connections
    - Provides fix suggestions
    - Color-coded output
 
-3. **`TROUBLESHOOTING.md`**
+3. **`docs/TROUBLESHOOTING.md`**
    - Comprehensive troubleshooting guide
    - Common issues & solutions
    - Step-by-step fixes
    - Support information
 
-4. **`FIXES_APPLIED.md`** (this file)
+4. **`docs/FIXES_APPLIED.md`** (this file)
    - Complete changelog
    - All fixes documented
    - Before/after comparisons
@@ -174,11 +178,11 @@
 
 ### Documentation
 6. ✅ `README.md` - Complete rewrite
-7. ✅ `TROUBLESHOOTING.md` - New guide
-8. ✅ `FIXES_APPLIED.md` - This file
+7. ✅ `docs/TROUBLESHOOTING.md` - New guide
+8. ✅ `docs/FIXES_APPLIED.md` - This file
 
 ### Tools
-9. ✅ `check-health.js` - New diagnostic tool
+9. ✅ `scripts/check-health.js` - New diagnostic tool
 
 ---
 
@@ -222,7 +226,7 @@
 
 ### Support
 - **Before:** No way to diagnose issues
-- **After:** `node check-health.js` provides instant diagnostics
+- **After:** `npm run health` provides instant diagnostics
 
 ---
 
@@ -232,7 +236,7 @@ Run these tests to verify all fixes:
 
 ### 1. Connection Test
 ```bash
-node check-health.js
+npm run health
 ```
 Should show:
 - ✅ All environment variables loaded
@@ -294,9 +298,9 @@ Should show:
 
 1. **Test Everything:**
    ```bash
-   node check-health.js
-   cd frontend && npm run dev
-   cd backend && python -m uvicorn app.main:app --reload
+   npm run health
+   npm run dev:frontend
+   npm run dev:backend
    ```
 
 2. **Verify UI:**
@@ -332,8 +336,8 @@ Your AgriMart application is now:
 ## 📞 Support
 
 If issues persist:
-1. Run `node check-health.js` and share output
-2. Check `TROUBLESHOOTING.md` for solutions
+1. Run `npm run health` and share output
+2. Check `docs/TROUBLESHOOTING.md` for solutions
 3. Open GitHub issue with diagnostic output
 
 ---

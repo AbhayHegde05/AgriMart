@@ -1,10 +1,12 @@
 # AgriMart Backend - Vision Router
-from fastapi import APIRouter, Depends, HTTPException, status, File, UploadFile, Form
-from pydantic import BaseModel, Field
-from typing import Optional, Dict, Any, List
 import base64
+from typing import Optional
 
-from app.adapters.image_adapter import grade_crop_image, diagnose_crop_image
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from pydantic import BaseModel, Field
+
+from app.ai.image_adapter import grade_crop_image, diagnose_crop_image
+from app.core.config import get_settings
 
 router = APIRouter()
 
@@ -87,8 +89,9 @@ async def diagnose_crop_base64(request: DiagnoseRequest):
 
 @router.get("/supported-crops")
 async def get_supported_crops():
-    from app.adapters.image_adapter import DISEASE_REMEDIES
+    from app.ai.image_adapter import DISEASE_REMEDIES
+    settings = get_settings()
     return {
         "diagnosis_crops": list(DISEASE_REMEDIES.keys()),
-        "roboflow_model": "plants-diseases-detection-and-classification:v12"
+        "roboflow_model": f"{settings.ROBOFLOW_MODEL_ID}:v{settings.ROBOFLOW_VERSION}"
     }

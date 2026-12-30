@@ -3,8 +3,7 @@
 // execution_status action cards, and plays streaming PCM audio with barge-in interruption.
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabaseClient'
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+import { API_BASE } from '../lib/api'
 
 const LANG_BCP47 = {
   en: 'en-IN',
@@ -13,10 +12,9 @@ const LANG_BCP47 = {
 }
 
 function toWebSocketUrl(httpBase) {
-  const clean = (httpBase || 'http://localhost:8000').replace(/\/+$/, '')
-  if (clean.startsWith('https://')) return clean.replace(/^https:\/\//, 'wss://')
-  if (clean.startsWith('http://')) return clean.replace(/^http:\/\//, 'ws://')
-  return clean
+  const url = new URL(httpBase, window.location.origin)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  return url.href.replace(/\/+$/, '')
 }
 
 function downsampleTo16kPCM(float32Array, inputSampleRate) {

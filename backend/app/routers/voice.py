@@ -3,7 +3,7 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from app.adapters.speech_adapter import parse_listing_from_speech, speech_adapter
+from app.ai.speech_adapter import parse_listing_from_speech, speech_adapter
 
 router = APIRouter()
 

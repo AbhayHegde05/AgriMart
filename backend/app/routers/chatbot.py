@@ -1,15 +1,56 @@
 # AgriMart Backend - Chatbot Router
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
 from typing import Optional
 
-from app.services.chatbot_service import ChatbotService, ChatQuery, ChatResponse
-from app.services.market_service import MarketService
-from app.core.config import get_settings
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
 from supabase import Client
+
+from app.ai.gemini_adapter import generate_answer
+from app.core.config import Settings, get_settings
+from app.services.chatbot_service import ChatbotService, ChatQuery
+from app.services.market_service import MarketService
 
 
 router = APIRouter()
+bearer = HTTPBearer(auto_error=False)
+
+
+class AssistantRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+
+
+class AssistantResponse(BaseModel):
+    answer: str
+
+
+def require_assistant_session(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+) -> None:
+    """Only verified Supabase sessions may spend provider quota."""
+    from app.main import get_supabase
+
+    if not credentials:
+        raise HTTPException(status_code=401, detail="Sign in to use the assistant")
+    client = get_supabase()
+    if client is None:
+        raise HTTPException(status_code=503, detail="Session verification unavailable")
+    try:
+        user = client.auth.get_user(credentials.credentials).user
+    except Exception:
+        user = None
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid session")
+
+
+@router.post("/assistant", dependencies=[Depends(require_assistant_session)])
+async def assistant(
+    request: AssistantRequest, settings: Settings = Depends(get_settings)
+) -> AssistantResponse:
+    answer = await generate_answer(request.query.strip(), settings)
+    if not answer:
+        raise HTTPException(status_code=503, detail="Assistant unavailable")
+    return AssistantResponse(answer=answer)
 
 
 class ChatRequest(BaseModel):

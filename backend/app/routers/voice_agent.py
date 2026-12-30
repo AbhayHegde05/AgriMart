@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query, WebSocket, status
 from jose import jwt
 
 from app.core.config import get_settings
-from app.services.voice_pipeline import run_voice_agent_session
+from app.ai.voice_pipeline import run_voice_agent_session
 
 router = APIRouter()
 settings = get_settings()

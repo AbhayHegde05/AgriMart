@@ -1,12 +1,11 @@
 // CropDoctor - Editorial Plant Disease Diagnosis powered by Roboflow & Weather Context
 import { useState, useRef } from 'react'
+import { API_BASE } from '../../lib/api'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Camera, Loader2, AlertCircle, CheckCircle2, RotateCcw,
   Stethoscope, CloudSun
 } from 'lucide-react'
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 const SUPPORTED_CROPS = [
   'Tomato', 'Potato', 'Onion', 'Rice', 'Chilli', 'Cabbage', 'Banana', 'Mango'

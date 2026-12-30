@@ -2,33 +2,78 @@
 node_modules
 .pnp
 .pnp.js
+.npm/
+.pnpm-store/
+.yarn/cache/
 
 # Build outputs
 dist
 build
 *.egg-info
+.vite/
+dist-ssr/
+*.tsbuildinfo
+.eslintcache
 
 # Environment
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+.envrc
+
+# Local credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+.aws/
+.secrets/
+/secrets/
+/backend/secrets/
+service-account*.json
+*-firebase-adminsdk-*.json
 
 # IDE
 .idea
 .vscode
 *.swp
 *.swo
+*.suo
+*.user
+.history/
+
+# Local AI assistant settings, caches and history
+.claude/
+.codex/
+.cursor/
+.continue/
+.aider*
 
 # OS
 .DS_Store
 Thumbs.db
+Desktop.ini
+~$*
 
 # Logs
 *.log
 npm-debug.log*
+logs/
+*.pid
+*.tmp
+*.bak
 
 # Test coverage
 coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.nyc_output/
+playwright-report/
+test-results/
 
 # Python
 __pycache__/
@@ -37,12 +82,45 @@ __pycache__/
 *.so
 .Python
 venv/
+.venv/
 env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints/
 pip-log.txt
 pip-delete-this-directory.txt
 
-# Docker
-.docker/
+# Backend runtime files and local AI downloads
+/backend/uploads/
+/backend/tmp/
+/backend/.cache/
+/backend/**/*.onnx
+/backend/**/voices*.bin
+/backend/*.wav
+*.sqlite
+*.sqlite3
+*.sqlite*-journal
+*.sqlite*-shm
+*.sqlite*-wal
 
-# Supabase
+# Docker and local deployment settings
+.docker/
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
+.vercel/
+.netlify/
+
+# Local Supabase state and database exports. Keep migrations and schema SQL.
 .supabase/
+/supabase/.temp/
+/supabase/.branches/
+/supabase/backups/
+/supabase/dumps/
+*.dump
+*.sql.gz

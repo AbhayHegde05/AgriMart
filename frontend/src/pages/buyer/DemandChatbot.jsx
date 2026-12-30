@@ -1,12 +1,11 @@
 // Buyer Portal — Demand Forecast & AgriMarket Intelligence Assistant
 import { useState, useRef, useEffect } from 'react'
+import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Send, TrendingUp, BarChart3, ArrowUpRight, Loader2, MessageSquare
 } from 'lucide-react'
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 const SAMPLE_QUERIES = [
   'Which crop has the steepest price advantage vs APMC this week?',

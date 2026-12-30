@@ -14,7 +14,7 @@ from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.services.llm_service import FunctionCallParams
 
-from app.adapters.speech_adapter import speech_adapter
+from app.ai.speech_adapter import speech_adapter
 from app.core.config import get_settings
 from app.services.fraud_service import FraudScore, FraudService
 from app.services.market_service import MarketService

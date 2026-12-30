@@ -1,10 +1,12 @@
 # AgriMart Backend - ONDC Protocol REST Endpoints
 # Open Network for Digital Commerce (ONDC) specification adapter
-from fastapi import APIRouter, Depends, HTTPException
-from typing import Dict, Any, List, Optional
+from typing import Optional
+
+from fastapi import APIRouter
 from pydantic import BaseModel
-import os
 from supabase import create_client
+
+from app.core.config import get_settings
 
 router = APIRouter(prefix="/ondc", tags=["ONDC Protocol Adapter"])
 
@@ -16,8 +18,9 @@ def get_supabase():
     except ImportError:
         pass
 
-    url = os.getenv("SUPABASE_URL")
-    key = os.getenv("SUPABASE_SERVICE_KEY")
+    settings = get_settings()
+    url = settings.SUPABASE_URL
+    key = settings.SUPABASE_SERVICE_KEY
     if url and key and not url.startswith("https://your-project") and not key.startswith("your-service"):
         try:
             return create_client(url, key)

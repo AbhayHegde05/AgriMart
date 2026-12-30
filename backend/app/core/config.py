@@ -1,54 +1,43 @@
-# AgriMart Backend - Configuration
-import os
+"""FastAPI settings. Process environment variables override backend/.env."""
+
 from functools import lru_cache
-from pydantic_settings import BaseSettings
+from pathlib import Path
 from typing import Optional
+
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    # App
     APP_NAME: str = "AgriMart API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
+    FRONTEND_URL: str = "http://localhost:5173"
 
-    # Supabase
+    # Supabase and JWT
     SUPABASE_URL: str
     SUPABASE_ANON_KEY: str
     SUPABASE_SERVICE_KEY: str
-
-    # JWT
     JWT_SECRET: str
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRY_HOURS: int = 24
 
-    # Razorpay
-    RAZORPAY_KEY_ID: str
-    RAZORPAY_KEY_SECRET: str
+    # Optional services
+    RAZORPAY_KEY_ID: Optional[str] = None
+    RAZORPAY_KEY_SECRET: Optional[str] = None
+    RESEND_API_KEY: Optional[str] = None
+    GEMINI_API_KEY: Optional[str] = None
+    GEMINI_MODEL: str = "gemini-1.5-flash"
+    WHISPER_API_KEY: Optional[str] = None
+    VISION_API_KEY: Optional[str] = None
+    CLOUDINARY_NAME: Optional[str] = None
+    CLOUDINARY_KEY: Optional[str] = None
+    CLOUDINARY_SECRET: Optional[str] = None
+    ROBOFLOW_API_KEY: Optional[str] = None
+    ROBOFLOW_MODEL_ID: str = "plants-diseases-detection-and-classification"
+    ROBOFLOW_VERSION: str = "12"
+    WEATHER_API_KEY: Optional[str] = None
 
-    # Resend
-    RESEND_API_KEY: str
-
-    # Gemini AI
-    GEMINI_API_KEY: Optional[str] = "AIzaSyAG0r0aQSeC8sHbxqpKMyvJNIAwCcMf7go"
-
-    # AI Services & Cloudinary
-    WHISPER_API_KEY: Optional[str] = "RKJfErHQiME4gxHJTCmVxBxcMYLxbztd0J07aY_8w7I"
-    VISION_API_KEY: Optional[str] = "AIzaSyARXb0OMeQgibcs8esjexK029TxsV3GnDg"
-
-    CLOUDINARY_NAME: Optional[str] = "dsvwvuqjk"
-    CLOUDINARY_KEY: Optional[str] = "922283499362645"
-    CLOUDINARY_SECRET: Optional[str] = "ZCs4n0C8K4nNdaRBi7yUcqUBPH8"
-
-    ROBOFLOW_API_KEY: Optional[str] = "zOzD8lxKH4QIia2yVHGY"
-    ROBOFLOW_MODEL_ID: Optional[str] = "plants-diseases-detection-and-classification"
-    ROBOFLOW_VERSION: Optional[str] = "12"
-
-    WEATHER_API_KEY: Optional[str] = "403d516f676c5d368b4969dc6ab51c3c"
-
-    # CORS
-    FRONTEND_URL: str = "http://localhost:5173"
-
-    # KisanVani Cascaded Voice Stack (Groq + Ollama + Kokoro/pyttsx3)
+    # KisanVani voice stack
     GROQ_API_KEY: Optional[str] = None
     GROQ_STT_MODEL: str = "whisper-large-v3"
     GROQ_LLM_MODEL: str = "llama-3.3-70b-versatile"
@@ -58,7 +47,8 @@ class Settings(BaseSettings):
     KOKORO_VOICE: str = "af_heart"
 
     model_config = {
-        "env_file": ".env",
+        "env_file": Path(__file__).resolve().parents[2] / ".env",
+        "env_file_encoding": "utf-8",
         "case_sensitive": True,
         "extra": "ignore",
     }

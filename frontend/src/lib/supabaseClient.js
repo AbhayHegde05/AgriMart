@@ -5,7 +5,7 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  console.error('Missing Supabase environment variables. Check .env file.')
+  console.error('Missing Supabase environment variables. Check frontend/.env or the Vite build settings.')
   console.error('Required: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY')
 }
 

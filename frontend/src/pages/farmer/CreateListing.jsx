@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { Camera, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react'
@@ -18,8 +19,6 @@ const DISTRICTS = [
   'Mangalore', 'Belgaum', 'Gulbarga', 'Bidar', 'Raichur', 'Koppal',
   'Bellary', 'Chitradurga', 'Davangere', 'Shimoga', 'Tumkur', 'Kolar'
 ]
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 export default function CreateListing() {
   const { t } = useTranslation('farmer')

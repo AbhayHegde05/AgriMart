@@ -1,13 +1,14 @@
 {
   "name": "agrimart",
+  "private": true,
   "version": "1.0.0",
   "description": "Direct B2B/B2C Agricultural Marketplace",
   "scripts": {
-    "health": "node check-health.js",
+    "health": "node scripts/check-health.js",
     "dev:frontend": "cd frontend && npm run dev",
     "dev:backend": "cd backend && python -m uvicorn app.main:app --reload",
     "install:all": "cd frontend && npm install && cd ../backend && pip install -r requirements.txt",
-    "test": "node check-health.js"
+    "test": "npm run health"
   },
   "dependencies": {
     "supabase": "^2.115.0"

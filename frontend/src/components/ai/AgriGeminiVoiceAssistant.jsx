@@ -1,35 +1,11 @@
-// AgriGeminiVoiceAssistant - Direct Voice AI Assistant with Auto-Send Voice Engine & Gemini 1.5 Flash
+// Speech recognition and local answers stay in the browser.
 import { useState, useEffect, useRef } from 'react'
+import { API_BASE } from '../../lib/api'
+import { supabase } from '../../lib/supabaseClient'
 import { 
   Sparkles, Mic, MicOff, Volume2, VolumeX, Bot, 
   Send, X, Loader2
 } from 'lucide-react'
-
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AIzaSyAG0r0aQSeC8sHbxqpKMyvJNIAwCcMf7go'
-
-const AGRIMART_KNOWLEDGE = `
-You are AgriGemini, the official AI assistant for AgriMart - India's direct B2B/B2C agricultural marketplace.
-Always answer questions specifically based on AgriMart's live marketplace data and platform features.
-
-Live AgriMart Produce & Farmers Catalog:
-1. Tomato (Grade A): ₹28/kg - Farmer: Ramesh Gowda (Bangalore Urban, 96% Trust Score).
-2. Potato (Hassan Premium): ₹22/kg (Cheapest produce) - Farmer: Manjunath H (Hassan, 89% Trust Score).
-3. Onion (Red Nashik): ₹32/kg - Farmer: Suresh Patil (Hubli, 94% Trust Score, Group Pool Enabled).
-4. Rice (Sona Masoori): ₹44/kg - Farmer: Mahesh Gowda (Mandya, 98% Trust Score, Group Pool Enabled).
-5. Ragi (Organic): ₹36/kg - Farmer: Venkatappa K (Kolar, 91% Trust Score).
-6. Chilli (Byadgi Grade 1): ₹84/kg - Farmer: Basavarajappa (Dharwad, 95% Trust Score).
-7. Mango (Alphonso / Badami): ₹95/kg - Farmer: Anjanappa K (Kolar, 97% Trust Score).
-8. Coconut (Tiptur Tender): ₹26/piece - Farmer: Siddaiah T (Tumkur, 92% Trust Score).
-
-Core Platform Features:
-- KisanVani: Voice-based crop listing generator supporting Kannada, Hindi, and English.
-- AI Crop Doctor: Roboflow computer vision leaf disease diagnosis integrated with live weather data.
-- Escrow Security: Buyers pay into locked escrow; payouts transfer instantly to farmer bank accounts upon delivery release.
-- Logistics Dispatch Manager: Tracks driver info, vehicle numbers (e.g. KA-04-E-8821), and transit stages (Picked Up, In Transit, Arrived).
-- Group Buying Pools: Buyers combine order volumes to unlock 8-15% wholesale discounts.
-
-Instruction: Answer the user's specific question directly in 2-3 concise sentences using AgriMart names, prices, farmers, and features.
-`
 
 export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -189,36 +165,26 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       return
     }
 
-    // Call Google Gemini REST API with complete context and timeout
+    // FastAPI owns the provider request. Demo sessions keep the local fallback.
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
     try {
-      const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 8000)
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
-      
-      const requestBody = {
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: `${AGRIMART_KNOWLEDGE}\n\nUser Question: ${query}` }]
-          }
-        ]
-      }
-
+      const { data: { session } } = await supabase.auth.getSession()
       let aiResponseText = ''
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-        signal: controller.signal
-      })
-
-      clearTimeout(timeoutId)
-
-      if (response.ok) {
-        const data = await response.json()
-        aiResponseText = data.candidates?.[0]?.content?.parts?.[0]?.text || ''
+      if (session?.access_token) {
+        const response = await fetch(`${API_BASE}/chatbot/assistant`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({ query }),
+          signal: controller.signal
+        })
+        if (response.ok) {
+          const data = await response.json()
+          aiResponseText = data.answer || ''
+        }
       }
 
       if (!aiResponseText || aiResponseText.length < 10) {
@@ -229,11 +195,12 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       setMessages(prev => [...prev, modelMsg])
       speakText(aiResponseText)
     } catch (err) {
-      console.warn('Gemini API error, using fallback:', err.message)
+      console.warn('Assistant unavailable, using fallback:', err.message)
       const fallbackText = `For "${query}", please check the AgriMart produce catalog where farmer Ramesh Gowda offers tomatoes at ₹28/kg and Suresh Patil offers onions at ₹32/kg.`
       setMessages(prev => [...prev, { role: 'model', text: fallbackText }])
       speakText(fallbackText)
     } finally {
+      clearTimeout(timeoutId)
       setLoading(false)
     }
   }

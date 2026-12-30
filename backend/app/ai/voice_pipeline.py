@@ -60,7 +60,7 @@ from pipecat.transports.websocket.fastapi import (
 )
 
 from app.core.config import get_settings
-from app.services.voice_tools import KISANVANI_TOOLS, VoiceToolExecutor
+from app.ai.voice_tools import KISANVANI_TOOLS, VoiceToolExecutor
 
 settings = get_settings()
 

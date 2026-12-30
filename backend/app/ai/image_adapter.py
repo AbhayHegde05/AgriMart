@@ -1,19 +1,17 @@
 # AgriMart Backend - Image & AI Vision Adapter with Roboflow & OpenWeatherMap
-import base64
-import io
-import os
 import json
-import urllib.request
+import logging
 import urllib.parse
-from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field
+import urllib.request
 from enum import Enum
-from PIL import Image
+from typing import Dict, Any, List, Optional
 
-ROBOFLOW_API_KEY = os.getenv("ROBOFLOW_API_KEY", "zOzD8lxKH4QIia2yVHGY")
-ROBOFLOW_MODEL_ID = os.getenv("ROBOFLOW_MODEL_ID", "plants-diseases-detection-and-classification")
-ROBOFLOW_VERSION = os.getenv("ROBOFLOW_VERSION", "12")
-WEATHER_API_KEY = os.getenv("WEATHER_API_KEY", "403d516f676c5d368b4969dc6ab51c3c")
+from pydantic import BaseModel
+
+from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+
 
 class Grade(str, Enum):
     A = "A"
@@ -78,10 +76,13 @@ DISEASE_REMEDIES = {
 
 def get_realtime_weather(district: str = "Bangalore") -> Dict[str, Any]:
     """Fetch live weather data using urllib (no third-party dependencies)"""
+    api_key = get_settings().WEATHER_API_KEY
+    if not api_key:
+        return _fallback_weather(district)
     try:
         clean_district = district.replace("Urban", "").replace("Rural", "").strip()
         encoded = urllib.parse.quote(clean_district)
-        url = f"https://api.openweathermap.org/data/2.5/weather?q={encoded},IN&appid={WEATHER_API_KEY}&units=metric"
+        url = f"https://api.openweathermap.org/data/2.5/weather?q={encoded},IN&appid={api_key}&units=metric"
         req = urllib.request.Request(url, headers={"User-Agent": "AgriMart/1.0"})
         with urllib.request.urlopen(req, timeout=4) as response:
             if response.status == 200:
@@ -95,11 +96,11 @@ def get_realtime_weather(district: str = "Bangalore") -> Dict[str, Any]:
                 cond = weather.get("main", "Clear")
                 desc = weather.get("description", "clear sky")
                 
-                humidity_warning = ""
+                advisory = ""
                 if humidity > 75:
-                    humidity_warning = f"⚠️ High atmospheric humidity ({humidity}%) increases fungal disease risks in {clean_district}. Apply preventive copper spray."
+                    advisory = f"⚠️ High atmospheric humidity ({humidity}%) increases fungal disease risks in {clean_district}. Apply preventive copper spray."
                 elif temp > 34:
-                    temp_warning = f"☀️ Elevated temperature ({temp}°C) may cause heat stress. Ensure morning drip irrigation."
+                    advisory = f"☀️ Elevated temperature ({temp}°C) may cause heat stress. Ensure morning drip irrigation."
 
                 return {
                     "district": clean_district,
@@ -108,11 +109,14 @@ def get_realtime_weather(district: str = "Bangalore") -> Dict[str, Any]:
                     "condition": cond,
                     "description": desc.capitalize(),
                     "wind_speed_kmh": wind.get("speed", 10),
-                    "advisory": humidity_warning or f"Weather in {clean_district} is favorable ({temp}°C, {humidity}% humidity)."
+                    "advisory": advisory or f"Weather in {clean_district} is favorable ({temp}°C, {humidity}% humidity)."
                 }
-    except Exception as e:
-        print(f"Weather API urllib note: {e}")
-    
+    except Exception:
+        logger.warning("Weather request failed, using fallback data")
+    return _fallback_weather(district)
+
+
+def _fallback_weather(district: str) -> Dict[str, Any]:
     return {
         "district": district,
         "temperature_c": 27.5,
@@ -131,8 +135,14 @@ class ImageAdapter:
 
     def _call_roboflow(self, base64_str: str) -> Optional[Dict[str, Any]]:
         """Call Roboflow Inference API using urllib"""
+        settings = get_settings()
+        if not settings.ROBOFLOW_API_KEY:
+            return None
         try:
-            url = f"https://detect.roboflow.com/{ROBOFLOW_MODEL_ID}/{ROBOFLOW_VERSION}?api_key={ROBOFLOW_API_KEY}"
+            url = (
+                f"https://detect.roboflow.com/{settings.ROBOFLOW_MODEL_ID}/"
+                f"{settings.ROBOFLOW_VERSION}?api_key={settings.ROBOFLOW_API_KEY}"
+            )
             body_bytes = base64_str.encode("utf-8")
             req = urllib.request.Request(
                 url,
@@ -143,8 +153,8 @@ class ImageAdapter:
             with urllib.request.urlopen(req, timeout=6) as resp:
                 if resp.status == 200:
                     return json.loads(resp.read().decode("utf-8"))
-        except Exception as e:
-            print(f"Roboflow urllib error: {e}")
+        except Exception:
+            logger.warning("Roboflow request failed, using fallback data")
         return None
 
     def grade_crop(self, image_data: str, crop_type: str) -> GradeResult:

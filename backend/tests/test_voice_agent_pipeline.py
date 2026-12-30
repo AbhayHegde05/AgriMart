@@ -28,12 +28,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.core.config import get_settings
 from app.main import app
-from app.services.voice_pipeline import (
+from app.ai.voice_pipeline import (
     KisanVaniFrameSerializer,
     TranscriptForwarder,
     create_kisanvani_pipecat_pipeline,
 )
-from app.services.voice_tools import VoiceToolExecutor, normalize_quantity_to_kg
+from app.ai.voice_tools import VoiceToolExecutor, normalize_quantity_to_kg
 
 
 def _make_jwt(user_id: str = "farmer-pipecat-001") -> str:
@@ -150,7 +150,7 @@ async def test_fraud_scoring_and_rls_jwt_insert():
         emitted.append(evt)
 
     farmer_jwt = "eyJ.farmer.only.jwt"
-    with patch("app.services.voice_tools.httpx.AsyncClient", MockAsyncClient), \
+    with patch("app.ai.voice_tools.httpx.AsyncClient", MockAsyncClient), \
          patch.object(settings, "SUPABASE_URL", "https://example.supabase.co"), \
          patch.object(settings, "SUPABASE_ANON_KEY", "public-anon-key"), \
          patch.object(settings, "SUPABASE_SERVICE_KEY", "never-use-service-key"):
@@ -246,9 +246,9 @@ async def test_pipecat_pipeline_frames_and_tts():
     )
     events_log = []
 
-    with patch("app.services.voice_pipeline._has_valid_groq_key", return_value=False), \
-         patch("app.services.voice_pipeline.settings.TTS_PROVIDER", "pyttsx3"), \
-         patch("app.services.voice_pipeline.Pyttsx3TTSService._synthesize_sync", return_value=(b"\x01\x02" * 512, 22050)):
+    with patch("app.ai.voice_pipeline._has_valid_groq_key", return_value=False), \
+         patch("app.ai.voice_pipeline.settings.TTS_PROVIDER", "pyttsx3"), \
+         patch("app.ai.voice_pipeline.Pyttsx3TTSService._synthesize_sync", return_value=(b"\x01\x02" * 512, 22050)):
         pipeline, _agg = create_kisanvani_pipecat_pipeline(
             transport=None,
             tool_executor=executor,
@@ -300,10 +300,10 @@ def test_websocket_auth_and_end_to_end_stream():
         assert farmer_jwt == token
         return {**row, "id": "lst_ws_42"}
 
-    with patch("app.services.voice_pipeline._has_valid_groq_key", return_value=False), \
-         patch("app.services.voice_pipeline.settings.TTS_PROVIDER", "pyttsx3"), \
-         patch("app.services.voice_pipeline.Pyttsx3TTSService._synthesize_sync", return_value=(b"\x05\x06" * 256, 22050)), \
-         patch("app.services.voice_tools.VoiceToolExecutor._insert_listing_rls", side_effect=mock_insert):
+    with patch("app.ai.voice_pipeline._has_valid_groq_key", return_value=False), \
+         patch("app.ai.voice_pipeline.settings.TTS_PROVIDER", "pyttsx3"), \
+         patch("app.ai.voice_pipeline.Pyttsx3TTSService._synthesize_sync", return_value=(b"\x05\x06" * 256, 22050)), \
+         patch("app.ai.voice_tools.VoiceToolExecutor._insert_listing_rls", side_effect=mock_insert):
         with client.websocket_connect(f"/voice/agent-stream?token={token}") as ws:
             ready = ws.receive_json()
             assert ready["type"] == "session_ready"

@@ -6,8 +6,8 @@ import os
 # Add backend to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from app.adapters.speech_adapter import speech_adapter, parse_listing_from_speech
-from app.adapters.image_adapter import image_adapter, grade_crop_image, diagnose_crop_image
+from app.ai.speech_adapter import speech_adapter, parse_listing_from_speech
+from app.ai.image_adapter import image_adapter, grade_crop_image, diagnose_crop_image
 from app.services.fraud_service import FraudService
 from app.services.market_service import MarketService
 
