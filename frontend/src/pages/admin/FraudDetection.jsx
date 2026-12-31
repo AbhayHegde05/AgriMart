@@ -111,9 +111,14 @@ function FraudDetection() {
   const runAccountScore = async (acc) => {
     setScoringId(acc.id)
     try {
+      const { data } = await supabase.auth.getSession().catch(() => ({ data: {} }))
+      const token = data?.session?.access_token
       const res = await fetch(`${API_BASE}/fraud/score-account`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           user_id: acc.id,
           role: acc.role,
@@ -129,7 +134,7 @@ function FraudDetection() {
               ? {
                   ...item,
                   risk_level: scored.risk_level || item.risk_level,
-                  risk_score: scored.risk_score ?? item.risk_score,
+                  risk_score: scored.score ?? scored.risk_score ?? item.risk_score,
                   reason_codes: scored.reason_codes || item.reason_codes
                 }
               : item

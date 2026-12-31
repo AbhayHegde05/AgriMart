@@ -88,7 +88,7 @@ class ChatbotService:
             unit = "piece" if found_crop == "coconut" else "kg"
 
             return ChatResponse(
-                answer=f"📊 **APMC Price Report for {found_crop.title()} in {rates[0].district}**:\n\n"
+                answer=f"📊 **APMC Price Report for {found_crop.title()} in {str(rates[0].district).title()}**:\n\n"
                        f"• **Modal Price**: ₹{avg_modal:.2f}/{unit}\n"
                        f"• **Price Range**: ₹{min_p:.2f} - ₹{max_p:.2f}/{unit}\n"
                        f"• **Reporting APMC Mandi**: {market_name}\n\n"
@@ -181,15 +181,17 @@ class ChatbotService:
         found_district = self._find_district(query) or "bangalore"
 
         arrivals = self.market_service.get_crop_arrivals(found_district, found_crop)
+        crop_label = str(arrivals.get("crop_type") or found_crop).title()
+        district_label = str(arrivals.get("district") or found_district).title()
         return ChatResponse(
-            answer=f"📦 **Arrival Report for {arrivals['crop_type']} ({arrivals['district']})**:\n\n"
+            answer=f"📦 **Arrival Report for {crop_label} ({district_label})**:\n\n"
                    f"• **Last 7 Days**: {arrivals['arrivals_7d']} quintals\n"
                    f"• **Last 30 Days**: {arrivals['arrivals_30d']} quintals\n"
                    f"• **Daily Average**: {arrivals['avg_daily_arrival']} quintals/day\n"
                    f"• **Reporting Mandis**: {arrivals['markets_reporting']} APMC centers",
             data=arrivals,
             suggestions=[
-                f"Best time to buy {arrivals['crop_type']} this month",
+                f"Best time to buy {crop_label} this month",
                 "Best time to place group pool order?",
                 "Show price forecast"
             ]
@@ -201,6 +203,13 @@ class ChatbotService:
 
         if found_crop or found_district:
             return await self._handle_price_query(query, user_id, user_role)
+
+        # Role-aware small-talk fallback: farmers get listing guidance, buyers
+        # get buying guidance, instead of the same generic greeting for all.
+        if user_role == "farmer":
+            return await self._handle_sell_query(query, user_id, user_role)
+        if user_role == "buyer":
+            return await self._handle_buy_query(query, user_id, user_role)
 
         return ChatResponse(
             answer="👋 Welcome to **AgriMart Demand Forecast Intelligence**!\n\n"

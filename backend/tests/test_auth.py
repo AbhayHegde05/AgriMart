@@ -15,7 +15,7 @@ headers = {"Authorization": "Bearer fixture-session"}
 
 @pytest.fixture
 def provider():
-    with patch("app.main.get_supabase") as get_client:
+    with patch("app.core.deps.get_supabase") as get_client:
         service = get_client.return_value
         service.auth.get_user.return_value.user = SimpleNamespace(
             id="account-id",
@@ -66,5 +66,5 @@ def test_me_fails_closed_on_outages(provider):
     assert "private" not in response.text
     provider.auth.get_user.side_effect = TimeoutError()
     assert client.get("/auth/me", headers=headers).status_code == 503
-    with patch("app.main.get_supabase", return_value=None):
+    with patch("app.core.deps.get_supabase", return_value=None):
         assert client.get("/auth/me", headers=headers).status_code == 503

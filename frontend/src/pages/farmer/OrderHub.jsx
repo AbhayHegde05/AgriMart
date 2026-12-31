@@ -8,6 +8,7 @@ import { Loader2, Package, Truck, ArrowRight } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui/Badge'
 import { translateCrop, formatLocalizedNumber } from '../../lib/i18nData'
+import { subscribeTable } from '../../lib/realtime'
 
 const TABS = [
   { key: 'All', labelKey: 'orders.tabs.all' },
@@ -30,6 +31,9 @@ export default function OrderHub() {
   useEffect(() => {
     fetchOrders()
   }, [profile, activeTab])
+
+  // Refresh the hub whenever Supabase reports an orders-table change.
+  useEffect(() => subscribeTable(supabase, { table: 'orders' }, () => { fetchOrders() }), [profile?.farmer_id])
 
   const fetchOrders = async () => {
     setLoading(true)

@@ -70,7 +70,9 @@
     "cancelled": "Cancelled",
     "pickedUp": "Picked Up",
     "inTransit": "In Transit",
-    "arrived": "Arrived"
+    "arrived": "Arrived",
+    "fulfilled": "Fulfilled",
+    "rejected": "Rejected"
   },
   "grade": "Grade {{grade}}",
   "messages": {
@@ -109,7 +111,9 @@
     "accountUnavailable": "Account unavailable",
     "tryAgain": "Try again",
     "signOut": "Sign out",
-    "googleRestart": "Please start Google sign-in again."
+    "googleRestart": "Please start Google sign-in again.",
+    "reloadPage": "Reload page",
+    "somethingWrong": "Something went wrong while loading this page."
   },
   "auth": {
     "signIn": "Sign In",
@@ -228,7 +232,13 @@
     "pending": "Pending",
     "roleFarmer": "Farmer",
     "roleBuyer": "Buyer",
-    "roleAdmin": "Admin"
+    "roleAdmin": "Admin",
+    "forwardBookings": "Forward Bookings",
+    "incomingBookings": "Incoming Bookings",
+    "groupPools": "Group Pools",
+    "notifications": "Notifications",
+    "analyticsOverview": "Analytics Overview",
+    "transportMarketplace": "Transport Marketplace"
   },
   "notifications": {
     "title": "Notifications",
@@ -279,9 +289,69 @@
     "escrowNote": "Protected by AgriMart multi-party escrow. Payment is released only after delivery verification.",
     "trackOrders": "Track Active Orders",
     "continueBrowsing": "Continue Browsing"
-  }
-,
+  },
   "select": {
     "placeholder": "Select..."
+  },
+  "notificationsPage": {
+    "eyebrow": "Marketplace Updates",
+    "title": "Notifications",
+    "subtitle": "Order, escrow, and booking updates across your AgriMart activity.",
+    "unreadCount": "{{count}} unread",
+    "markAllRead": "Mark all read",
+    "markRead": "Mark read",
+    "readLabel": "Read",
+    "loading": "Loading notifications...",
+    "emptyTitle": "No notifications yet",
+    "emptyDesc": "Order, escrow, and booking updates will appear here.",
+    "itemTitle": "Marketplace update",
+    "pushTitle": "Browser push alerts",
+    "pushDesc": "Get an instant alert on this device when an order, payout or shipment changes.",
+    "pushEnable": "Enable push on this device",
+    "pushEnabled": "Push enabled on this device",
+    "pushUnsupported": "Browser push is not available here, or permission was declined. In-app alerts still work.",
+    "pushFailed": "Could not enable push. Please try again.",
+    "preferencesTitle": "Alert preferences",
+    "pushToggle": "Push alerts",
+    "smsToggle": "SMS alerts",
+    "emailToggle": "Email alerts",
+    "phoneLabel": "Mobile number for SMS",
+    "savePreferences": "Save preferences",
+    "preferencesSaved": "Alert preferences saved"
+  },
+  "priceInsights": {
+    "title": "APMC Price Insights",
+    "median": "District median",
+    "range": "Observed range",
+    "band": "Suggested band",
+    "samples": "{{count}} recorded trades"
+  },
+  "credit": {
+    "title": "AgriMart credit score",
+    "recompute": "Recompute",
+    "limitLabel": "Indicative limit",
+    "factorsTitle": "Key factors",
+    "thinFile": "Thin file: complete a few orders or verify your profile to build a score history.",
+    "grades": {
+      "A": "Grade A",
+      "B": "Grade B",
+      "C": "Grade C",
+      "D": "Grade D",
+      "E": "Grade E",
+      "THIN": "Thin file"
+    },
+    "reasons": {
+      "STRONG_TRUST_HISTORY": "Strong trust history",
+      "LOW_TRUST_SCORE": "Low trust score",
+      "ESTABLISHED_COMPLETION_HISTORY": "Completed orders on record",
+      "SIGNIFICANT_TRADE_VOLUME": "Significant trade volume",
+      "ACCOUNT_OVER_ONE_YEAR": "Account over a year old",
+      "KYC_VERIFIED": "Identity verified (KYC)",
+      "KYC_NOT_VERIFIED": "Identity not verified",
+      "CANCELLED_ORDERS": "Past cancellations",
+      "DISPUTED_ORDERS": "Past disputes",
+      "FAILED_PAYMENTS": "Failed payments",
+      "THIN_FILE": "Thin file"
+    }
   }
 }

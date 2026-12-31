@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { Camera, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react'
 import { translateCrop, translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
+import { refreshPriceInsights } from '../../lib/marketApi'
 
 const CROPS = [
   'Tomato', 'Onion', 'Potato', 'Rice', 'Wheat', 'Maize', 'Ragi',
@@ -163,6 +164,10 @@ export default function CreateListing() {
       }
 
       if (dbError) throw dbError
+
+      // Best-effort: recompute the district price-insights cache through the
+      // backend (service-role RPC) so buyers see fresh medians.
+      refreshPriceInsights(payload.crop_type, payload.district)
 
       setSuccess(true)
       setTimeout(() => navigate('/farmer/inventory'), 1500)

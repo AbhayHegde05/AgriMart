@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui'
-import { translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 import {
-  Search, ShieldCheck, ShieldX, CheckCircle2, Clock, MapPin, UserCheck
+  fetchPendingKycDocuments, decideKycDocument,
+} from '../../lib/marketApi'
+import { translateDistrict, formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
+import {
+  Search, ShieldCheck, ShieldX, CheckCircle2, Clock, MapPin, UserCheck, FileText
 } from 'lucide-react'
 
 const DEMO_USERS = [
@@ -50,10 +53,42 @@ function UserVerification() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
+  const [kycDocs, setKycDocs] = useState([])
+  const [kycLoading, setKycLoading] = useState(true)
+  const [kycActingId, setKycActingId] = useState(null)
 
   useEffect(() => {
     fetchUsers()
+    loadKycDocuments()
   }, [])
+
+  // Marketplace KYC document queue. Request failures leave the panel in its
+  // empty state instead of breaking the verification page.
+  const loadKycDocuments = async () => {
+    setKycLoading(true)
+    try {
+      const rows = await fetchPendingKycDocuments()
+      setKycDocs(Array.isArray(rows) ? rows.filter((row) => row && (row.id ?? row.document_id) != null) : [])
+    } catch {
+      setKycDocs([])
+    } finally {
+      setKycLoading(false)
+    }
+  }
+
+  const handleKycDecision = async (doc, decision) => {
+    setKycActingId(doc.id)
+    try {
+      const result = await decideKycDocument(doc.id, decision)
+      if (!result) throw new Error('degraded')
+      await loadKycDocuments()
+      toast.success(decision === 'approve' ? t('kycPanel.approvedToast') : t('kycPanel.rejectedToast'))
+    } catch {
+      toast.error(t('kycPanel.failedToast'))
+    } finally {
+      setKycActingId(null)
+    }
+  }
 
   const fetchUsers = async () => {
     setLoading(true)
@@ -258,6 +293,75 @@ function UserVerification() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* KYC Document Review Panel */}
+      <div className="plane-1 p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-loam flex items-center gap-2">
+              <FileText className="w-4 h-4 text-canopy" strokeWidth={1.75} />
+              {t('kycPanel.title')}
+            </h2>
+            <p className="text-xs text-muted mt-0.5">{t('kycPanel.subtitle')}</p>
+          </div>
+          <span className="px-3 py-1.5 rounded-lg bg-oat border border-hairline text-xs font-semibold text-loam num-tabular">
+            {t('kycPanel.pendingCount', { count: formatLocalizedNumber(kycDocs.length, i18n.language) })}
+          </span>
+        </div>
+
+        {kycLoading ? (
+          <div className="py-8 text-center text-sm text-muted">{t('kycPanel.loading')}</div>
+        ) : kycDocs.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted">{t('kycPanel.empty')}</div>
+        ) : (
+          <div className="divide-y divide-hairline">
+            {kycDocs.map((doc) => (
+              <div
+                key={doc.id ?? doc.document_id}
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="text-sm font-semibold text-loam">
+                      {doc.document_type || t('kycPanel.documentType')}
+                    </span>
+                    <StatusBadge status={doc.status || 'Pending'} size="sm" />
+                  </div>
+                  <p className="text-xs text-muted font-mono num-tabular break-all">
+                    {t('kycPanel.reference', { reference: doc.reference ?? doc.document_reference ?? '—' })}
+                  </p>
+                  <p className="text-[11px] text-muted">
+                    {doc.submitted_by || doc.submitter_name || doc.farmer_name || doc.buyer_name || doc.user_email || t('common:defaults.user')}
+                    {doc.created_at || doc.submitted_at
+                      ? ` · ${formatLocalizedDate(doc.created_at || doc.submitted_at, i18n.language)}`
+                      : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleKycDecision(doc, 'approve')}
+                    disabled={kycActingId === doc.id}
+                    className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    {t('kycPanel.approve')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleKycDecision(doc, 'reject')}
+                    disabled={kycActingId === doc.id}
+                    className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-muted inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                  >
+                    <ShieldX className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    {t('kycPanel.reject')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center gap-4 text-xs text-muted">

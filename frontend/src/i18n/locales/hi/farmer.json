@@ -51,7 +51,13 @@
     "recentOrdersDesc": "आपकी लिस्टिंग से नवीनतम ऑर्डर",
     "noRecentOrders": "अभी कोई हालिया ऑर्डर नहीं",
     "viewAll": "सभी देखें",
-    "createFirstListing": "अपनी पहली लिस्टिंग बनाएं"
+    "createFirstListing": "अपनी पहली लिस्टिंग बनाएं",
+    "forecast": {
+      "title": "उपज पूर्वानुमान",
+      "expectedLabel": "अपेक्षित फसल",
+      "confidenceLabel": "पूर्वानुमान विश्वास",
+      "notesLabel": "सलाह:"
+    }
   },
   "kisanVani": {
     "title": "किसानवाणी - वॉइस लिस्टिंग",
@@ -288,7 +294,14 @@
       "escrowHold": "एस्क्रो होल्ड - {{crop}} ऑर्डर #{{id}}",
       "withdrawal": "{{bank}} खाते में निकासी, खाता संख्या अंत {{last4}}",
       "instantPayout": "{{bank}} को तत्काल भुगतान ({{last4}})"
-    }
+    },
+    "scheduledTitle": "निर्धारित भुगतान",
+    "scheduledFor": "निर्धारित तिथि",
+    "payoutDestination": "गंतव्य",
+    "cancelPayout": "भुगतान रद्द करें",
+    "payoutCancelled": "भुगतान रद्द हुआ",
+    "noScheduledPayouts": "अभी कोई भुगतान निर्धारित नहीं।",
+    "scheduledSuccess": "₹{{amount}} का भुगतान {{date}} के लिए निर्धारित है।"
   },
   "profile": {
     "title": "किसान प्रोफ़ाइल",
@@ -314,7 +327,28 @@
     "uploading": "अपलोड हो रहा है...",
     "fileTooLarge": "फ़ाइल का आकार 5MB से कम होना चाहिए",
     "kycUploadedSuccess": "KYC दस्तावेज़ सफलतापूर्वक अपलोड हो गया।",
-    "kycUploaded": "KYC दस्तावेज़ अपलोड हो गया"
+    "kycUploaded": "KYC दस्तावेज़ अपलोड हो गया",
+    "kyc": {
+      "sectionTitle": "बाज़ार KYC",
+      "subtitle": "अनुपालन समीक्षा के लिए दस्तावेज़ प्रकार और संदर्भ संख्या जमा करें।",
+      "documentType": "दस्तावेज़ प्रकार",
+      "documentTypePlaceholder": "जैसे आधार, पैन, भूमि अभिलेख",
+      "referenceLabel": "संदर्भ संख्या",
+      "referencePlaceholder": "दस्तावेज़ संदर्भ / आईडी",
+      "submit": "KYC दस्तावेज़ जमा करें",
+      "submitting": "जमा किया जा रहा है...",
+      "submittedToast": "KYC दस्तावेज़ समीक्षा हेतु जमा हुआ।",
+      "failedToast": "KYC दस्तावेज़ जमा नहीं हो सका। पुनः प्रयास करें।",
+      "formIncomplete": "दस्तावेज़ प्रकार और संदर्भ संख्या दोनों भरें।",
+      "statusTitle": "वर्तमान KYC स्थिति",
+      "status": {
+        "pending": "समीक्षा लंबित",
+        "submitted": "जमा",
+        "approved": "स्वीकृत",
+        "verified": "सत्यापित",
+        "rejected": "अस्वीकृत"
+      }
+    }
   },
   "farmMap": {
     "title": "खेत का स्थान (वैकल्पिक)",
@@ -376,5 +410,103 @@
     "noSampleTitle": "कोई पत्ती नमूना चयनित नहीं",
     "noSampleDesc": "निदान देखने के लिए फसल चुनें और पत्ती की फोटो अपलोड करें या बाईं ओर से नमूना चुनें।",
     "supportedCrops": "समर्थित फसलें: टमाटर, आलू, प्याज़, चावल, मिर्च और अन्य"
+  },
+  "bookings": {
+    "eyebrow": "पूर्व अनुबंध",
+    "title": "प्राप्त पूर्व बुकिंग",
+    "subtitle": "खरीदारों की अग्रिम फसल बुकिंग स्वीकारें और पूर्ण करें।",
+    "loading": "बुकिंग लोड हो रही हैं...",
+    "emptyTitle": "अभी कोई पूर्व बुकिंग नहीं",
+    "emptyDesc": "खरीदारों की अग्रिम बुकिंग स्वीकृति हेतु यहाँ दिखेंगी।",
+    "windowLabel": "आपूर्ति {{start}} – {{end}}",
+    "accept": "स्वीकार",
+    "reject": "अस्वीकार",
+    "fulfill": "पूर्ण चिह्नित करें",
+    "updatedToast": "बुकिंग अद्यतन हुई।",
+    "failedToast": "बुकिंग अद्यतन नहीं हो सकी।"
+  },
+  "pools": {
+    "eyebrow": "सामूहिक सौदेबाज़ी",
+    "title": "समूह पूल",
+    "subtitle": "नज़दीकी किसानों के साथ मात्रा जोड़कर थोक दरें पाएं।",
+    "createTitle": "पूल बनाएँ",
+    "crop": "फसल",
+    "cropPlaceholder": "जैसे टमाटर, प्याज़",
+    "quantity": "मात्रा",
+    "unit": "इकाई",
+    "targetPrice": "लक्ष्य मूल्य (₹/इकाई)",
+    "memberIds": "सदस्य किसान आईडी",
+    "memberIdsPlaceholder": "कॉमा से अलग किसान आईडी",
+    "submit": "पूल बनाएँ",
+    "submitting": "बनाया जा रहा है...",
+    "mineTitle": "मेरे पूल",
+    "loading": "पूल लोड हो रहे हैं...",
+    "emptyTitle": "अभी कोई पूल नहीं",
+    "emptyDesc": "सामूहिक सौदेबाज़ी हेतु पूल बनाएँ।",
+    "members": "{{count}} सदस्य",
+    "createdToast": "समूह पूल बन गया।",
+    "failedToast": "पूल नहीं बन सका।",
+    "formIncomplete": "फसल, मात्रा और लक्ष्य मूल्य भरें।"
+  },
+  "transportJobs": {
+    "eyebrow": "डिस्पैच बाज़ार",
+    "title": "परिवहन कार्य",
+    "subtitle": "डिस्पैच कार्य पोस्ट करें, ट्रांसपोर्टर ऑफ़र देखें, और वाहन को लाइव ट्रैक करें।",
+    "postJobTitle": "परिवहन कार्य पोस्ट करें",
+    "origin": "पिकअप (मूल)",
+    "destination": "डिलीवरी (गंतव्य)",
+    "vehicleType": "वाहन प्रकार",
+    "capacityKg": "क्षमता (kg)",
+    "scheduledFor": "निर्धारित तिथि",
+    "expectedPrice": "अपेक्षित मूल्य (₹)",
+    "orderIdOptional": "ऑर्डर ID (वैकल्पिक)",
+    "orderIdPlaceholder": "इस कार्य को ऑर्डर से जोड़ें",
+    "notes": "ट्रांसपोर्टरों के लिए नोट",
+    "postJob": "कार्य पोस्ट करें",
+    "jobPosted": "परिवहन कार्य पोस्ट हुआ",
+    "jobFailed": "कार्य पोस्ट नहीं हो सका। फ़ील्ड जाँचकर फिर प्रयास करें।",
+    "myJobsTitle": "मेरे कार्य",
+    "openJobsTitle": "आपके पास खुले कार्य",
+    "noJobs": "अभी कोई परिवहन कार्य नहीं। ऊपर एक पोस्ट करें या खुले कार्य पर बोली लगाएँ।",
+    "noOpenJobs": "अभी कोई खुला कार्य नहीं है।",
+    "offersTitle": "ऑफ़र",
+    "noOffers": "अभी कोई ऑफ़र नहीं।",
+    "pendingOffers": "{{count}} लंबित",
+    "acceptOffer": "स्वीकार करें",
+    "withdrawOffer": "वापस लें",
+    "offerSent": "ऑफ़र भेजा गया",
+    "offerAccepted": "ऑफ़र स्वीकृत। शुभ यात्रा!",
+    "offerWithdrawn": "ऑफ़र वापस लिया गया",
+    "offerFailed": "ऑफ़र नहीं भेजा जा सका। फिर प्रयास करें।",
+    "yourOfferPrice": "आपका मूल्य (₹)",
+    "driverName": "ड्राइवर का नाम",
+    "driverPhone": "ड्राइवर फोन",
+    "plateNumber": "वाहन संख्या",
+    "etaHours": "ETA (घंटे)",
+    "offerMessage": "संदेश",
+    "sendOffer": "ऑफ़र भेजें",
+    "statuses": {
+      "open": "खुला",
+      "assigned": "सौंपा गया",
+      "in_transit": "रास्ते में",
+      "delivered": "पहुँच गया",
+      "cancelled": "रद्द"
+    },
+    "offerStatuses": {
+      "pending": "लंबित",
+      "accepted": "स्वीकृत",
+      "rejected": "अस्वीकृत",
+      "withdrawn": "वापस लिया गया"
+    },
+    "trackingTitle": "लाइव ट्रैकिंग",
+    "lastPing": "अंतिम पिंग",
+    "shareLocation": "मेरा स्थान साझा करें",
+    "locationShared": "स्थान भेजने वाले के साथ साझा किया गया",
+    "locationFailed": "स्थान साझा नहीं हो सका। ब्राउज़र अनुमति जाँचें।",
+    "transporterProfileTitle": "ट्रांसपोर्टर प्रोफ़ाइल",
+    "serviceArea": "सेवा क्षेत्र",
+    "saveProfile": "ट्रांसपोर्टर प्रोफ़ाइल सहेजें",
+    "profileSaved": "ट्रांसपोर्टर प्रोफ़ाइल सहेजी गई",
+    "fromTo": "{{origin}} → {{destination}}"
   }
 }

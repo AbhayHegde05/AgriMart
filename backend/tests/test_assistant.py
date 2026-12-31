@@ -19,7 +19,7 @@ question = {"query": "How do I track a delivery?"}
 @pytest.fixture
 def providers():
     with (
-        patch("app.main.get_supabase") as supabase,
+        patch("app.core.deps.get_supabase") as supabase,
         patch("app.ai.gemini_adapter.httpx.AsyncClient.post") as post,
         patch.object(get_settings(), "GEMINI_API_KEY", "test-provider-value"),
     ):

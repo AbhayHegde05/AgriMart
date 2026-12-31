@@ -70,7 +70,9 @@
     "cancelled": "ರದ್ದುಗೊಂಡಿದೆ",
     "pickedUp": "ಪಿಕ್ ಅಪ್ ಆಗಿದೆ",
     "inTransit": "ಸಾಗಣೆಯಲ್ಲಿದೆ",
-    "arrived": "ತಲುಪಿದೆ"
+    "arrived": "ತಲುಪಿದೆ",
+    "fulfilled": "ಪೂರ್ಣಗೊಂಡಿದೆ",
+    "rejected": "ತಿರಸ್ಕೃತ"
   },
   "grade": "ಗ್ರೇಡ್ {{grade}}",
   "messages": {
@@ -109,7 +111,9 @@
     "accountUnavailable": "ಖಾತೆ ಲಭ್ಯವಿಲ್ಲ",
     "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     "signOut": "ಸೈನ್ ಔಟ್",
-    "googleRestart": "ದಯವಿಟ್ಟು Google ಸೈನ್-ಇನ್ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ."
+    "googleRestart": "ದಯವಿಟ್ಟು Google ಸೈನ್-ಇನ್ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ.",
+    "reloadPage": "ಪುಟ ಮರುಲೋಡ್ ಮಾಡಿ",
+    "somethingWrong": "ಈ ಪುಟವನ್ನು ಲೋಡ್ ಮಾಡುವಾಗ ಏನೋ ತಪ್ಪಾಗಿದೆ."
   },
   "auth": {
     "signIn": "ಸೈನ್ ಇನ್",
@@ -228,7 +232,13 @@
     "pending": "ಬಾಕಿ",
     "roleFarmer": "ರೈತ",
     "roleBuyer": "ಖರೀದಿದಾರ",
-    "roleAdmin": "ನಿರ್ವಾಹಕ"
+    "roleAdmin": "ನಿರ್ವಾಹಕ",
+    "forwardBookings": "ಮುಂಗಡ ಬುಕ್ಕಿಂಗ್",
+    "incomingBookings": "ಸ್ವೀಕೃತ ಬುಕ್ಕಿಂಗ್",
+    "groupPools": "ಗುಂಪು ಪೂಲ್",
+    "notifications": "ಅಧಿಸೂಚನೆಗಳು",
+    "analyticsOverview": "ವಿಶ್ಲೇಷಣೆ ಅವಲೋಕನ",
+    "transportMarketplace": "ಸಾರಿಗೆ ಮಾರುಕಟ್ಟೆ"
   },
   "notifications": {
     "title": "ಅಧಿಸೂಚನೆಗಳು",
@@ -279,9 +289,69 @@
     "escrowNote": "ಅಗ್ರಿಮಾರ್ಟ್ ಬಹು-ಪಕ್ಷ ಎಸ್ಕ್ರೋದಿಂದ ಸಂರಕ್ಷಿತ. ಡೆಲಿವರಿ ಪರಿಶೀಲನೆಯ ನಂತರವೇ ಪಾವತಿ ಬಿಡುಗಡೆಯಾಗುತ್ತದೆ.",
     "trackOrders": "ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ",
     "continueBrowsing": "ಬ್ರೌಸಿಂಗ್ ಮುಂದುವರಿಸಿ"
-  }
-,
+  },
   "select": {
     "placeholder": "ಆಯ್ಕೆ ಮಾಡಿ..."
+  },
+  "notificationsPage": {
+    "eyebrow": "ಮಾರುಕಟ್ಟೆ ನವೀಕರಣಗಳು",
+    "title": "ಅಧಿಸೂಚನೆಗಳು",
+    "subtitle": "ನಿಮ್ಮ AgriMart ಚಟುವಟಿಕೆಯ ಆರ್ಡರ್, ಎಸ್ಕ್ರೋ ಮತ್ತು ಬುಕ್ಕಿಂಗ್ ನವೀಕರಣಗಳು.",
+    "unreadCount": "{{count}} ಓದದ",
+    "markAllRead": "ಎಲ್ಲವನ್ನೂ ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ",
+    "markRead": "ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ",
+    "readLabel": "ಓದಿದೆ",
+    "loading": "ಅಧಿಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+    "emptyTitle": "ಇನ್ನೂ ಅಧಿಸೂಚನೆಗಳಿಲ್ಲ",
+    "emptyDesc": "ಆರ್ಡರ್, ಎಸ್ಕ್ರೋ ಮತ್ತು ಬುಕ್ಕಿಂಗ್ ನವೀಕರಣಗಳು ಇಲ್ಲಿ ಕಾಣಿಸಿಕೊಳ್ಳುತ್ತವೆ.",
+    "itemTitle": "ಮಾರುಕಟ್ಟೆ ನವೀಕರಣ",
+    "pushTitle": "ಬ್ರೌಸರ್ ಪುಶ್ ಎಚ್ಚರಿಕೆಗಳು",
+    "pushDesc": "ಆರ್ದೇಶ, ಪಾವತಿ ಅಥವಾ ಸರಕು ಬದಲಾದಾಗ ಈ ಸಾಧನದಲ್ಲಿ ತಕ್ಷಣ ಎಚ್ಚರಿಕೆ ಪಡೆಯಿರಿ.",
+    "pushEnable": "ಈ ಸಾಧನದಲ್ಲಿ ಪುಶ್ ಸಕ್ರಿಯಗೊಳಿಸಿ",
+    "pushEnabled": "ಈ ಸಾಧನದಲ್ಲಿ ಪುಶ್ ಸಕ್ರಿಯವಾಗಿದೆ",
+    "pushUnsupported": "ಇಲ್ಲಿ ಬ್ರೌಸರ್ ಪುಶ್ ಲಭ್ಯವಿಲ್ಲ, ಅಥವಾ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಇನ್-ಆ್ಯಪ್ ಎಚ್ಚರಿಕೆಗಳು ಮುಂದುವರಿಯುತ್ತವೆ.",
+    "pushFailed": "ಪುಶ್ ಸಕ್ರಿಯಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "preferencesTitle": "ಎಚ್ಚರಿಕೆ ಆದ್ಯತೆಗಳು",
+    "pushToggle": "ಪುಶ್ ಎಚ್ಚರಿಕೆಗಳು",
+    "smsToggle": "SMS ಎಚ್ಚರಿಕೆಗಳು",
+    "emailToggle": "ಇಮೇಲ್ ಎಚ್ಚರಿಕೆಗಳು",
+    "phoneLabel": "SMS ಗಾಗಿ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+    "savePreferences": "ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಿ",
+    "preferencesSaved": "ಎಚ್ಚರಿಕೆ ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ"
+  },
+  "priceInsights": {
+    "title": "APMC ಬೆಲೆ ಒಳನೋಟ",
+    "median": "ಜಿಲ್ಲೆ ಮಧ್ಯಮ",
+    "range": "ಗಮನಿಸಿದ ವ್ಯಾಪ್ತಿ",
+    "band": "ಸೂಚಿಸಿದ ವ್ಯಾಪ್ತಿ",
+    "samples": "{{count}} ದಾಖಲಾದ ವ್ಯವಹಾರಗಳು"
+  },
+  "credit": {
+    "title": "AgriMart ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್",
+    "recompute": "ಮರು ಲೆಕ್ಕಿಸಿ",
+    "limitLabel": "ಸೂಚಕ ಮಿತಿ",
+    "factorsTitle": "ಪ್ರಮುಖ ಅಂಶಗಳು",
+    "thinFile": "ತೆಳುವಾದ ಕಡತ: ಸ್ಕೋರ್ ಇತಿಹಾಸ ನಿರ್ಮಿಸಲು ಕೆಲವು ಆರ್ದೇಶಗಳನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ ಅಥವಾ ಪ್ರೊಫೈಲ್ ಪರಿಶೀಲಿಸಿ.",
+    "grades": {
+      "A": "ಗ್ರೇಡ್ A",
+      "B": "ಗ್ರೇಡ್ B",
+      "C": "ಗ್ರೇಡ್ C",
+      "D": "ಗ್ರೇಡ್ D",
+      "E": "ಗ್ರೇಡ್ E",
+      "THIN": "ತೆಳುವಾದ ಕಡತ"
+    },
+    "reasons": {
+      "STRONG_TRUST_HISTORY": "ಬಲವಾದ ಟ್ರಸ್ಟ್ ಇತಿಹಾಸ",
+      "LOW_TRUST_SCORE": "ಕಡಿಮೆ ಟ್ರಸ್ಟ್ ಸ್ಕೋರ್",
+      "ESTABLISHED_COMPLETION_HISTORY": "ಪೂರ್ಣಗೊಂಡ ಆರ್ದೇಶಗಳ ದಾಖಲೆ",
+      "SIGNIFICANT_TRADE_VOLUME": "ಗಣನೀಯ ವ್ಯಾಪಾರ ಪರಿಮಾಣ",
+      "ACCOUNT_OVER_ONE_YEAR": "ಒಂದು ವರ್ಷಕ್ಕಿಂತ ಹಳೆಯ ಖಾತೆ",
+      "KYC_VERIFIED": "ಗುರುತು ಪರಿಶೀಲವಾಗಿದೆ (KYC)",
+      "KYC_NOT_VERIFIED": "ಗುರುತು ಪರಿಶೀಲವಾಗಿಲ್ಲ",
+      "CANCELLED_ORDERS": "ಹಿಂದಿನ ರದ್ದತಿಗಳು",
+      "DISPUTED_ORDERS": "ಹಿಂದಿನ ವಿವಾದಗಳು",
+      "FAILED_PAYMENTS": "ವಿಫಲ ಪಾವತಿಗಳು",
+      "THIN_FILE": "ತೆಳುವಾದ ಕಡತ"
+    }
   }
 }

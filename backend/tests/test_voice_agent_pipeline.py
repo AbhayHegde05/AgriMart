@@ -37,12 +37,9 @@ from app.ai.voice_tools import VoiceToolExecutor, normalize_quantity_to_kg
 
 
 def _make_jwt(user_id: str = "farmer-pipecat-001") -> str:
-    settings = get_settings()
-    return jwt.encode(
-        {"sub": user_id, "role": "farmer", "user_metadata": {"role": "farmer", "district": "Bangalore Urban"}},
-        settings.JWT_SECRET,
-        algorithm=settings.JWT_ALGORITHM,
-    )
+    # Sessions are verified through Supabase only (no local JWT fallback), so
+    # the WebSocket test mocks the Supabase verifier; the token is opaque here.
+    return f"verified-session-for-{user_id}"
 
 
 # ===== Unit Tests: Unit Normalization & Two-Pass Function Calling =====
@@ -300,10 +297,21 @@ def test_websocket_auth_and_end_to_end_stream():
         assert farmer_jwt == token
         return {**row, "id": "lst_ws_42"}
 
+    mock_supabase = MagicMock()
+    mock_supabase.auth.get_user.return_value.user = SimpleNamespace(
+        id="farmer-ws-1",
+        email="farmer@example.invalid",
+        user_metadata={"role": "farmer", "district": "Bangalore Urban"},
+    )
+    mock_supabase.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = [
+        {"role": "farmer", "district": "Bangalore Urban"}
+    ]
+
     with patch("app.ai.voice_pipeline._has_valid_groq_key", return_value=False), \
          patch("app.ai.voice_pipeline.settings.TTS_PROVIDER", "pyttsx3"), \
          patch("app.ai.voice_pipeline.Pyttsx3TTSService._synthesize_sync", return_value=(b"\x05\x06" * 256, 22050)), \
-         patch("app.ai.voice_tools.VoiceToolExecutor._insert_listing_rls", side_effect=mock_insert):
+         patch("app.ai.voice_tools.VoiceToolExecutor._insert_listing_rls", side_effect=mock_insert), \
+         patch("app.core.deps.get_supabase", return_value=mock_supabase):
         with client.websocket_connect(f"/voice/agent-stream?token={token}") as ws:
             ready = ws.receive_json()
             assert ready["type"] == "session_ready"

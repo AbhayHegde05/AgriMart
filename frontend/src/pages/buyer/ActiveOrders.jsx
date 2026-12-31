@@ -7,14 +7,18 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge, Modal } from '../../components/ui'
+import { fetchInvoice } from '../../lib/marketApi'
+import { normalizeInvoice, downloadInvoice, printInvoice, formatMoney } from '../../lib/invoiceFormat'
 import {
   translateCrop,
   translateDistrict,
   formatLocalizedNumber,
 } from '../../lib/i18nData'
 import {
-  PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock
+  PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock, FileText, Printer, Download, CreditCard, Loader2
 } from 'lucide-react'
+import { fetchPaymentConfig } from '../../lib/paymentsApi'
+import { payOrderWithRazorpay } from '../../lib/razorpayCheckout'
 
 const STATUS_STAGES = ['Pending', 'Accepted', 'Dispatched', 'Completed']
 
@@ -57,10 +61,37 @@ function ActiveOrders() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedOrder, setSelectedOrder] = useState(null)
+  const [invoice, setInvoice] = useState(null)
+  const [invoiceLoading, setInvoiceLoading] = useState(false)
+  const [paymentsEnabled, setPaymentsEnabled] = useState(false)
+  const [payingOrderId, setPayingOrderId] = useState(null)
 
   useEffect(() => {
     fetchOrders()
   }, [user?.id])
+
+  useEffect(() => {
+    let active = true
+    fetchPaymentConfig().then((config) => {
+      if (active) setPaymentsEnabled(Boolean(config?.enabled))
+    })
+    return () => { active = false }
+  }, [])
+
+  const handlePayWithRazorpay = async (order) => {
+    setPayingOrderId(order.id)
+    try {
+      const result = await payOrderWithRazorpay(order, { prefill: { email: user?.email || '' } })
+      if (result?.status === 'paid') {
+        toast.success(t('orders.paymentSuccess'))
+        await fetchOrders()
+      } else if (result?.status !== 'dismissed') {
+        toast.error(t('orders.paymentFailed'))
+      }
+    } finally {
+      setPayingOrderId(null)
+    }
+  }
 
   const fetchOrders = async () => {
     setLoading(true)
@@ -141,6 +172,21 @@ function ActiveOrders() {
     toast.success(t('orders.releaseToast'))
     if (selectedOrder && String(selectedOrder.id) === String(orderId)) {
       setSelectedOrder({ ...selectedOrder, status: 'Completed', escrow_status: 'Released' })
+    }
+  }
+
+  const handleOpenInvoice = async (order) => {
+    setInvoiceLoading(true)
+    setInvoice(null)
+    try {
+      const raw = await fetchInvoice(order.id)
+      const shaped = normalizeInvoice(raw)
+      if (!shaped) throw new Error('degraded')
+      setInvoice(shaped)
+    } catch {
+      toast.error(t('invoice.failed'))
+    } finally {
+      setInvoiceLoading(false)
     }
   }
 
@@ -230,6 +276,19 @@ function ActiveOrders() {
                         <Truck className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
                         {t('orders.track')}
                       </Link>
+                      {paymentsEnabled && order.status !== 'Completed' && (
+                        <button
+                          type="button"
+                          disabled={payingOrderId === order.id}
+                          onClick={() => handlePayWithRazorpay(order)}
+                          className="px-3 py-1.5 rounded-lg border border-hairline bg-oat hover:bg-hairline/60 text-xs font-medium text-loam inline-flex items-center gap-1.5 disabled:opacity-60"
+                        >
+                          {payingOrderId === order.id
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                            : <CreditCard className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                          {t('orders.payWithRazorpay')}
+                        </button>
+                      )}
                       {order.status !== 'Completed' && (
                         <button
                           type="button"
@@ -238,6 +297,16 @@ function ActiveOrders() {
                         >
                           <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                           {t('orders.confirmRelease')}
+                        </button>
+                      )}
+                      {order.status === 'Completed' && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenInvoice(order)}
+                          className="px-3 py-1.5 rounded-lg border border-hairline bg-oat hover:bg-hairline/60 text-xs font-medium text-loam inline-flex items-center gap-1.5"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                          {invoiceLoading ? t('invoice.loading') : t('invoice.download')}
                         </button>
                       )}
                     </div>
@@ -314,6 +383,83 @@ function ActiveOrders() {
                   {t('orders.confirmDeliveryRelease')}
                 </button>
               )}
+            </div>
+          </div>
+        </Modal>
+      )}
+      {invoice && (
+        <Modal
+          isOpen={Boolean(invoice)}
+          onClose={() => setInvoice(null)}
+          title={t('invoice.modalTitle', { id: invoice.invoice_number })}
+          size="md"
+        >
+          <div className="space-y-4 text-sm">
+            <div className="p-4 rounded-xl bg-oat space-y-2">
+              <div className="flex justify-between">
+                <span className="text-muted">{t('invoice.orderLabel')}</span>
+                <span className="font-mono font-semibold text-loam">{invoice.order_id}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">{t('invoice.buyerLabel')}</span>
+                <span className="font-semibold text-loam">{invoice.buyer_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">{t('invoice.farmerLabel')}</span>
+                <span className="font-semibold text-loam">{invoice.farmer_name}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              {invoice.line_items.map((item, idx) => (
+                <div key={`${item.description}-${idx}`} className="flex justify-between text-xs">
+                  <span className="text-loam">{item.description} — {item.qty} {item.unit} × {formatMoney(item.price, invoice.currency)}</span>
+                  <span className="font-mono text-loam num-tabular">{formatMoney(item.amount, invoice.currency)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 rounded-xl bg-canvas border border-hairline space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <span className="text-muted">{t('invoice.subtotal')}</span>
+                <span className="font-mono text-loam num-tabular">{formatMoney(invoice.subtotal, invoice.currency)}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span className="text-muted">{t('invoice.taxes')}</span>
+                <span className="font-mono text-loam num-tabular">{formatMoney(invoice.taxes, invoice.currency)}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-hairline">
+                <span className="font-semibold text-loam">{t('invoice.total')}</span>
+                <span className="font-mono text-lg font-bold text-canopy num-tabular">
+                  {formatMoney(invoice.total, invoice.currency)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setInvoice(null)}
+                className="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-loam hover:bg-oat"
+              >
+                {t('common:actions.close')}
+              </button>
+              <button
+                type="button"
+                onClick={() => printInvoice(invoice)}
+                className="px-4 py-2 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                {t('invoice.print')}
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadInvoice(invoice)}
+                className="btn-canopy text-xs px-4 py-2 inline-flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                {t('invoice.download')}
+              </button>
             </div>
           </div>
         </Modal>

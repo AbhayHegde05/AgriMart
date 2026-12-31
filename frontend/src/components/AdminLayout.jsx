@@ -3,19 +3,23 @@ import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, User, BarChart2, Users, Shield,
-  AlertTriangle, Building2, Search, Sprout, ChevronLeft, ChevronRight
+  AlertTriangle, Building2, Search, Sprout, ChevronLeft, ChevronRight,
+  LineChart, Bell
 } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import LanguageSwitcher from './ui/LanguageSwitcher'
+import Notifications from './ui/Notifications'
 
 const navigation = [
   { name: 'metrics', href: '/admin/metrics', icon: BarChart2, labelKey: 'layout.systemMetrics' },
+  { name: 'analytics', href: '/admin/analytics', icon: LineChart, labelKey: 'layout.analyticsOverview' },
   { name: 'verification', href: '/admin/verification', icon: Users, labelKey: 'layout.userVerification' },
   { name: 'escrow', href: '/admin/escrow', icon: Shield, labelKey: 'layout.escrowManager' },
   { name: 'disputes', href: '/admin/disputes', icon: AlertTriangle, labelKey: 'layout.disputeResolution' },
   { name: 'kiosks', href: '/admin/kiosks', icon: Building2, labelKey: 'layout.kioskRegistration' },
   { name: 'fraud', href: '/admin/fraud', icon: Search, labelKey: 'layout.fraudDetection' },
+  { name: 'notifications', href: '/notifications', icon: Bell, labelKey: 'layout.notifications' },
 ]
 
 export default function AdminLayout() {
@@ -134,6 +138,7 @@ export default function AdminLayout() {
 
             <div className="flex items-center gap-3">
               <LanguageSwitcher />
+              <Notifications />
               <div className="relative">
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}

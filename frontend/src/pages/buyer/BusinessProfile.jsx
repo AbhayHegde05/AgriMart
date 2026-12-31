@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { Building2, ShieldCheck, Save, CheckCircle2, MapPin } from 'lucide-react'
+import CreditScoreCard from '../../components/credit/CreditScoreCard'
 
 const BUYER_TYPES = ['Consumer', 'Retailer', 'Wholesaler']
 
@@ -165,6 +166,8 @@ function BusinessProfile() {
           </button>
         </div>
       </form>
+
+      <CreditScoreCard />
     </div>
   )
 }

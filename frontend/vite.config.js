@@ -4,18 +4,17 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'node:url'
 
 const localLandingMedia = fileURLToPath(new URL('./src/pages/auth/landingMedia.js', import.meta.url))
-const emptyLandingMedia = fileURLToPath(new URL('./src/pages/auth/landingMedia.empty.js', import.meta.url))
+const productionLandingMedia = fileURLToPath(new URL('./src/pages/auth/landingMedia.production.js', import.meta.url))
 
 export default defineConfig(({ command, mode }) => {
-  // Local reference footage is for design review only. Dev and the local-review
-  // preview load it; production builds resolve the empty module instead.
+  // Keep the additional review-only illustration out of production.
   const useLocalLandingMedia = command === 'serve' || mode === 'local-review'
 
   return {
     plugins: [react()],
     resolve: {
       alias: {
-        '@landing-media': useLocalLandingMedia ? localLandingMedia : emptyLandingMedia,
+        '@landing-media': useLocalLandingMedia ? localLandingMedia : productionLandingMedia,
       },
     },
     server: {

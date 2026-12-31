@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, User, Home, Mic, Package, Truck, CreditCard,
   Settings, Stethoscope, Sprout, ChevronLeft, ChevronRight, ChevronRight as BreadcrumbSep,
-  CheckCircle2, Clock
+  CheckCircle2, Clock, CalendarClock, Users, Bell
 } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
@@ -20,6 +20,10 @@ const navigation = [
   { name: 'dispatch', href: '/farmer/dispatch', icon: Truck, labelKey: 'layout.dispatch' },
   { name: 'wallet', href: '/farmer/wallet', icon: CreditCard, labelKey: 'layout.wallet' },
   { name: 'cropDoctor', href: '/farmer/crop-doctor', icon: Stethoscope, labelKey: 'layout.cropDoctor' },
+  { name: 'bookings', href: '/farmer/bookings', icon: CalendarClock, labelKey: 'layout.incomingBookings' },
+  { name: 'pools', href: '/farmer/pools', icon: Users, labelKey: 'layout.groupPools' },
+  { name: 'transport', href: '/farmer/transport', icon: Truck, labelKey: 'layout.transportMarketplace' },
+  { name: 'notifications', href: '/notifications', icon: Bell, labelKey: 'layout.notifications' },
   { name: 'profile', href: '/farmer/profile', icon: User, labelKey: 'nav.profile' },
 ]
 

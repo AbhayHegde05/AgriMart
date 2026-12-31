@@ -8,8 +8,8 @@ from app.ai.speech_adapter import parse_listing_from_speech, speech_adapter
 router = APIRouter()
 
 class VoiceParseRequest(BaseModel):
-    text: str = Field(..., description="Raw transcript from Whisper/STT")
-    language: str = Field(default="en", description="Language code: en, hi, kn")
+    text: str = Field(..., max_length=2000, description="Raw transcript from Whisper/STT")
+    language: str = Field(default="en", pattern=r"^(en|hi|kn)$", description="Language code: en, hi, kn")
 
 class VoiceParseResponse(BaseModel):
     crop_type: str

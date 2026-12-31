@@ -86,7 +86,10 @@
     "quantity": "Quantity",
     "unitPrice": "Unit Price",
     "escrowAmount": "Escrow Amount",
-    "confirmDeliveryRelease": "Confirm Delivery & Release Escrow"
+    "confirmDeliveryRelease": "Confirm Delivery & Release Escrow",
+    "payWithRazorpay": "Pay with Razorpay",
+    "paymentSuccess": "Payment verified. Escrow locked.",
+    "paymentFailed": "Payment could not be verified."
   },
   "tracking": {
     "steps": {
@@ -122,7 +125,13 @@
     "verifiedSupplier": "Verified Supplier",
     "districtLabel": "{{district}} District",
     "escrowLedger": "Escrow Ledger",
-    "escrowStatus": "Status: {{status}}"
+    "escrowStatus": "Status: {{status}}",
+    "liveTitle": "Live shipment",
+    "liveDriver": "Driver",
+    "liveVehicle": "Vehicle",
+    "liveUpdated": "Last location update",
+    "liveCoordinates": "Current coordinates",
+    "liveMapLabel": "Live vehicle map"
   },
   "profile": {
     "eyebrow": "Account Settings",
@@ -268,5 +277,60 @@
       "general": "Regarding \"{{query}}\", you can view live APMC mandi benchmarks and connect directly with verified farmers like Ramesh Gowda on the AgriMart Catalog.",
       "offline": "For \"{{query}}\", please check the AgriMart produce catalog where farmer Ramesh Gowda offers tomatoes at ₹28/kg and Suresh Patil offers onions at ₹32/kg."
     }
+  },
+  "savedSearches": {
+    "title": "Saved searches",
+    "save": "Save current search",
+    "empty": "No saved searches yet",
+    "remove": "Remove saved search",
+    "minPrice": "Min price",
+    "minPricePlaceholder": "₹"
+  },
+  "negotiation": {
+    "offerLabel": "Your offer (₹/kg)",
+    "suggest": "Suggest counter",
+    "suggested": "Suggested counter: {{price}}",
+    "marketMedian": "Market median: {{price}}",
+    "failed": "Suggestion unavailable offline."
+  },
+  "invoice": {
+    "loading": "Preparing invoice...",
+    "download": "Download invoice",
+    "print": "Print",
+    "failed": "Invoice unavailable right now.",
+    "modalTitle": "Invoice {{id}}",
+    "orderLabel": "Order",
+    "buyerLabel": "Buyer",
+    "farmerLabel": "Farmer",
+    "subtotal": "Subtotal",
+    "taxes": "Taxes",
+    "total": "Total"
+  },
+  "bookings": {
+    "eyebrow": "Advance Contracts",
+    "title": "Forward Bookings",
+    "subtitle": "Lock future harvest supply at today's benchmarked prices.",
+    "createTitle": "Create a forward booking",
+    "crop": "Crop",
+    "cropPlaceholder": "e.g. Tomato, Onion",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "pricePerUnit": "Price per unit (₹)",
+    "windowStart": "Delivery window start",
+    "windowEnd": "Delivery window end",
+    "notes": "Notes for the farmer",
+    "notesPlaceholder": "Grade, packing, or dispatch preferences",
+    "submit": "Create booking",
+    "submitting": "Creating...",
+    "mineTitle": "My forward bookings",
+    "loading": "Loading bookings...",
+    "emptyTitle": "No forward bookings yet",
+    "emptyDesc": "Create an advance contract to secure future harvest lots.",
+    "cancel": "Cancel",
+    "cancelledToast": "Booking cancelled.",
+    "createdToast": "Forward booking created.",
+    "failedToast": "Could not save the booking.",
+    "formIncomplete": "Fill crop, quantity, and price per unit.",
+    "windowLabel": "Delivery {{start}} – {{end}}"
   }
 }

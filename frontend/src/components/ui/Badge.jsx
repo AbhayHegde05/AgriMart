@@ -66,6 +66,8 @@ export function StatusBadge({ status, size = 'md' }) {
     resolved: { labelKey: 'status.resolved', variant: 'success', Icon: CheckCircle2 },
     verified: { labelKey: 'status.verified', variant: 'success', Icon: CheckCircle2 },
     cancelled: { labelKey: 'status.cancelled', variant: 'default', Icon: Circle },
+    fulfilled: { labelKey: 'status.fulfilled', variant: 'success', Icon: CheckCircle2 },
+    rejected: { labelKey: 'status.rejected', variant: 'danger', Icon: AlertTriangle },
     'picked up': { labelKey: 'status.pickedUp', variant: 'info', Icon: Package },
     'in transit': { labelKey: 'status.inTransit', variant: 'info', Icon: Truck },
     arrived: { labelKey: 'status.arrived', variant: 'success', Icon: MapPin },

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { LoadingSkeleton } from '../../components/ui/LoadingScreen'
 import AgriGeminiVoiceAssistant from '../../components/ai/AgriGeminiVoiceAssistant'
+import { fetchYieldForecast } from '../../lib/marketApi'
 import { translateCrop, translateDistrict, translateBuyerType, formatLocalizedNumber } from '../../lib/i18nData'
 
 // Structured so prices and trends format with the active locale
@@ -36,6 +37,7 @@ export default function FarmerDashboard() {
   const [recentOrders, setRecentOrders] = useState([])
   const [loading, setLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
+  const [forecast, setForecast] = useState(null)
 
   useEffect(() => {
     fetchDashboardData()
@@ -75,6 +77,7 @@ export default function FarmerDashboard() {
 
     setLoading(true)
     setHasError(false)
+    setForecast(null)
 
     try {
       const listingsPromise = supabase
@@ -82,6 +85,13 @@ export default function FarmerDashboard() {
         .select('id', { count: 'exact' })
         .eq('farmer_id', profile.farmer_id)
         .eq('is_active', true)
+
+      const latestCropPromise = supabase
+        .from('produce_listings')
+        .select('crop_type')
+        .eq('farmer_id', profile.farmer_id)
+        .order('created_at', { ascending: false })
+        .limit(1)
 
       const ordersPromise = supabase
         .from('orders')
@@ -98,8 +108,8 @@ export default function FarmerDashboard() {
         setTimeout(() => reject(new Error('Request timeout')), 5000)
       )
 
-      const [listingsResult, ordersResult] = await Promise.race([
-        Promise.all([listingsPromise, ordersPromise]),
+      const [listingsResult, ordersResult, latestCropResult] = await Promise.race([
+        Promise.all([listingsPromise, ordersPromise, latestCropPromise]),
         timeout,
       ])
 
@@ -121,6 +131,28 @@ export default function FarmerDashboard() {
           pendingOrders: pending,
           totalEarnings: earnings,
         }))
+      }
+
+      // Yield forecast for the farmer's latest listed crop. Any failure here is
+      // silent: the card simply stays hidden and the dashboard keeps working.
+      try {
+        const crop = latestCropResult?.data?.[0]?.crop_type
+        if (crop) {
+          const raw = await fetchYieldForecast(profile.farmer_id, crop)
+          const expected = Number(raw?.expected_yield ?? raw?.expectedYield)
+          const confidence = Number(raw?.confidence)
+          if (Number.isFinite(expected) && expected > 0) {
+            setForecast({
+              crop,
+              expected_yield: expected,
+              unit: String(raw?.unit || tc('units.kg')),
+              confidence: Number.isFinite(confidence) && confidence >= 0 ? confidence : null,
+              notes: String(raw?.notes || '').trim(),
+            })
+          }
+        }
+      } catch {
+        setForecast(null)
       }
     } catch (err) {
       console.warn('Dashboard fetch warning:', err.message)
@@ -378,6 +410,42 @@ export default function FarmerDashboard() {
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted" strokeWidth={1.75} />
                 </Link>
+
+                {forecast && (
+                  <div className="plane-1 p-4 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-canopy-tint text-canopy rounded-xl flex items-center justify-center shrink-0">
+                        <TrendingUp className="w-5 h-5" strokeWidth={1.75} />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-sm text-loam">{t('dashboard.forecast.title')}</p>
+                        <p className="text-xs font-semibold text-canopy">
+                          {translateCrop(td, forecast.crop)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div>
+                        <p className="text-2xl font-bold text-loam num-tabular">
+                          {formatLocalizedNumber(forecast.expected_yield, i18n.language)}
+                          <span className="text-xs font-semibold text-muted ml-1">{forecast.unit}</span>
+                        </p>
+                        <p className="text-[11px] text-muted mt-0.5">{t('dashboard.forecast.expectedLabel')}</p>
+                      </div>
+                      {forecast.confidence !== null && (
+                        <div>
+                          <p className="text-xl font-bold text-canopy num-tabular">
+                            {formatLocalizedNumber(forecast.confidence, i18n.language)}%
+                          </p>
+                          <p className="text-[11px] text-muted mt-0.5">{t('dashboard.forecast.confidenceLabel')}</p>
+                        </div>
+                      )}
+                    </div>
+                    {forecast.notes && (
+                      <p className="text-xs text-muted leading-relaxed">{t('dashboard.forecast.notesLabel')} {forecast.notes}</p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

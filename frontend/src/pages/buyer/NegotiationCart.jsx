@@ -7,6 +7,8 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { CropImage, GradeBadge } from '../../components/ui'
+import { fetchNegotiationSuggestion } from '../../lib/marketApi'
+import { negotiationDisplay } from '../../lib/negotiation'
 import {
   translateCrop,
   translateDistrict,
@@ -14,7 +16,7 @@ import {
 } from '../../lib/i18nData'
 import {
   ShoppingBag, Lock, Trash2, Plus, Minus, ShieldCheck,
-  CheckCircle2, ArrowRight, Loader2
+  CheckCircle2, ArrowRight, Loader2, Sparkles
 } from 'lucide-react'
 
 function NegotiationCart() {
@@ -28,6 +30,7 @@ function NegotiationCart() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [escrowDone, setEscrowDone] = useState(false)
+  const [negotiations, setNegotiations] = useState({})
 
   useEffect(() => {
     loadCart()
@@ -97,6 +100,46 @@ function NegotiationCart() {
   const subtotal = cartItems.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0)
   const platformFee = Math.round(subtotal * 0.015)
   const total = subtotal + platformFee
+
+  const ensureNegotiationState = (item) => {
+    const key = String(item.id)
+    if (!negotiations[key]) {
+      return {
+        offer: String(Math.max(1, Math.round(Number(item.price) * 0.9))),
+        loading: false,
+        display: null,
+        failed: false,
+      }
+    }
+    return negotiations[key]
+  }
+
+  const setNegotiationState = (item, patch) => {
+    const key = String(item.id)
+    setNegotiations(prev => ({
+      ...prev,
+      [key]: { ...ensureNegotiationState(item), ...patch }
+    }))
+  }
+
+  const handleSuggestCounter = async (item) => {
+    const current = ensureNegotiationState(item)
+    setNegotiationState(item, { loading: true, failed: false, display: null })
+    try {
+      const raw = await fetchNegotiationSuggestion({
+        listing_id: item.listing_id ?? item.id,
+        asking_price: Number(item.price),
+        buyer_offer: Number(current.offer),
+        district: item.district,
+        crop_type: item.crop_type,
+      })
+      const display = negotiationDisplay(raw, Number(item.price), Number(current.offer))
+      if (!display) throw new Error('degraded')
+      setNegotiationState(item, { loading: false, display })
+    } catch {
+      setNegotiationState(item, { loading: false, failed: true })
+    }
+  }
 
   const handleLockEscrow = async () => {
     if (cartItems.length === 0) {
@@ -264,6 +307,58 @@ function NegotiationCart() {
                   <p className="text-xs font-mono text-canopy num-tabular">
                     ₹{formatLocalizedNumber(item.price, i18n.language)} / {t('common:cart.kg')}
                   </p>
+
+                  {(() => {
+                    const state = ensureNegotiationState(item)
+                    return (
+                      <div className="pt-2 space-y-2 border-t border-hairline">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                            {t('negotiation.offerLabel')}
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            step="0.5"
+                            value={state.offer}
+                            onChange={(e) => setNegotiationState(item, { offer: e.target.value, display: null, failed: false })}
+                            className="w-24 px-2.5 py-1.5 rounded-lg bg-canvas border border-hairline text-xs text-loam num-tabular focus:outline-none focus:border-canopy"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSuggestCounter(item)}
+                            disabled={state.loading}
+                            className="px-3 py-1.5 rounded-lg border border-canopy/25 bg-canopy-tint text-canopy text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60"
+                          >
+                            {state.loading ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                            ) : (
+                              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            )}
+                            {t('negotiation.suggest')}
+                          </button>
+                        </div>
+                        {state.display && (
+                          <div className="p-3 rounded-xl bg-oat border border-hairline space-y-1">
+                            <p className="text-xs font-semibold text-canopy num-tabular">
+                              {t('negotiation.suggested', { price: state.display.counter_label })}
+                            </p>
+                            {state.display.median_label && (
+                              <p className="text-[11px] text-muted num-tabular">
+                                {t('negotiation.marketMedian', { price: state.display.median_label })}
+                              </p>
+                            )}
+                            {state.display.rationale && (
+                              <p className="text-xs text-loam">{state.display.rationale}</p>
+                            )}
+                          </div>
+                        )}
+                        {state.failed && (
+                          <p className="text-[11px] text-muted">{t('negotiation.failed')}</p>
+                        )}
+                      </div>
+                    )
+                  })()}
                 </div>
 
                 <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">

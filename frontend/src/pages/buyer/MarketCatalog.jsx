@@ -16,9 +16,14 @@ import {
 } from '../../lib/i18nData'
 import FarmerConnectModal from '../../components/farmer/FarmerConnectModal'
 import AgriGeminiVoiceAssistant from '../../components/ai/AgriGeminiVoiceAssistant'
+import PriceInsightsPanel from '../../components/market/PriceInsightsPanel'
+import {
+  readSavedSearches, saveSearch, removeSavedSearch, applySavedSearch, savedSearchLabel,
+} from '../../lib/savedSearches'
 import {
   Search, Mic, MicOff, SlidersHorizontal, MapPin, ShieldCheck,
-  Users, Building2, ShoppingBag, MessageSquare, ArrowUpRight, X, TrendingDown
+  Users, Building2, ShoppingBag, MessageSquare, ArrowUpRight, X, TrendingDown,
+  Bookmark, BookmarkCheck
 } from 'lucide-react'
 
 // Normalizes Devanagari and Kannada digit glyphs to ASCII digits so spoken
@@ -125,6 +130,7 @@ function MarketCatalog() {
   const [showFilters, setShowFilters] = useState(false)
   const [isListening, setIsListening] = useState(false)
   const [connectListing, setConnectListing] = useState(null)
+  const [savedSearchList, setSavedSearchList] = useState(() => readSavedSearches())
 
   const [filters, setFilters] = useState({
     crop: '',
@@ -248,6 +254,23 @@ function MarketCatalog() {
       pooling: false,
       sortBy: 'recommended'
     })
+  }
+
+  const handleSaveCurrentSearch = () => {
+    setSavedSearchList(saveSearch(null, {
+      crop: filters.crop,
+      district: filters.district,
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+    }))
+  }
+
+  const handleApplySavedSearch = (entry) => {
+    setFilters(prev => ({ ...prev, ...applySavedSearch(entry) }))
+  }
+
+  const handleRemoveSavedSearch = (signature) => {
+    setSavedSearchList(removeSavedSearch(null, signature))
   }
 
   const filteredListings = useMemo(() => {
@@ -417,6 +440,52 @@ function MarketCatalog() {
           })}
         </div>
 
+        {/* Saved Searches */}
+        <div className="pt-3 border-t border-hairline space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <Bookmark className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+              {t('savedSearches.title')}
+            </span>
+            <button
+              type="button"
+              onClick={handleSaveCurrentSearch}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-hairline bg-oat text-xs font-medium text-loam hover:bg-surface transition-colors"
+            >
+              <BookmarkCheck className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+              {t('savedSearches.save')}
+            </button>
+          </div>
+          {savedSearchList.length === 0 ? (
+            <p className="text-xs text-muted">{t('savedSearches.empty')}</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {savedSearchList.map((entry) => (
+                <div
+                  key={entry.signature}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-hairline text-xs text-loam"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleApplySavedSearch(entry)}
+                    className="font-medium hover:text-canopy"
+                  >
+                    {savedSearchLabel(entry)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveSavedSearch(entry.signature)}
+                    aria-label={t('savedSearches.remove')}
+                    className="text-muted hover:text-status-dispute"
+                  >
+                    <X className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Collapsible Filter Bar */}
         {showFilters && (
           <div className="pt-3 border-t border-hairline grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -445,15 +514,27 @@ function MarketCatalog() {
               </select>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('market.maxPrice', { unit: t('common:units.kg') })}</label>
-              <input
-                type="number"
-                value={filters.maxPrice}
-                onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-                placeholder={t('market.maxPricePlaceholder')}
-                className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam num-tabular focus:outline-none focus:border-canopy"
-              />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('savedSearches.minPrice')}</label>
+                <input
+                  type="number"
+                  value={filters.minPrice}
+                  onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
+                  placeholder={t('savedSearches.minPricePlaceholder')}
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam num-tabular focus:outline-none focus:border-canopy"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('market.maxPrice', { unit: t('common:units.kg') })}</label>
+                <input
+                  type="number"
+                  value={filters.maxPrice}
+                  onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
+                  placeholder={t('market.maxPricePlaceholder')}
+                  className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam num-tabular focus:outline-none focus:border-canopy"
+                />
+              </div>
             </div>
 
             <div>
@@ -482,6 +563,11 @@ function MarketCatalog() {
           </div>
         )}
       </div>
+
+      {/* Price Discovery Panel */}
+      {(filters.crop || filters.district) && (
+        <PriceInsightsPanel cropType={filters.crop} district={filters.district} />
+      )}
 
       {/* Catalogue Grid */}
       {loading ? (

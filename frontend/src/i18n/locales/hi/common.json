@@ -70,7 +70,9 @@
     "cancelled": "रद्द",
     "pickedUp": "पिक अप किया गया",
     "inTransit": "पारगमन में",
-    "arrived": "पहुंच गया"
+    "arrived": "पहुंच गया",
+    "fulfilled": "पूर्ण",
+    "rejected": "अस्वीकृत"
   },
   "grade": "ग्रेड {{grade}}",
   "messages": {
@@ -109,7 +111,9 @@
     "accountUnavailable": "खाता उपलब्ध नहीं है",
     "tryAgain": "पुनः प्रयास करें",
     "signOut": "साइन आउट करें",
-    "googleRestart": "कृपया Google साइन-इन फिर से शुरू करें।"
+    "googleRestart": "कृपया Google साइन-इन फिर से शुरू करें।",
+    "reloadPage": "पेज पुनः लोड करें",
+    "somethingWrong": "यह पेज लोड करते समय कुछ गड़बड़ हुई।"
   },
   "auth": {
     "signIn": "साइन इन करें",
@@ -228,7 +232,13 @@
     "pending": "लंबित",
     "roleFarmer": "किसान",
     "roleBuyer": "खरीदार",
-    "roleAdmin": "व्यवस्थापक"
+    "roleAdmin": "व्यवस्थापक",
+    "forwardBookings": "पूर्व बुकिंग",
+    "incomingBookings": "प्राप्त बुकिंग",
+    "groupPools": "समूह पूल",
+    "notifications": "सूचनाएँ",
+    "analyticsOverview": "विश्लेषण अवलोकन",
+    "transportMarketplace": "परिवहन बाज़ार"
   },
   "notifications": {
     "title": "सूचनाएं",
@@ -279,9 +289,69 @@
     "escrowNote": "एग्रीमार्ट मल्टी-पार्टी एस्क्रो द्वारा सुरक्षित। डिलीवरी सत्यापन के बाद ही भुगतान जारी किया जाता है।",
     "trackOrders": "सक्रिय ऑर्डर ट्रैक करें",
     "continueBrowsing": "ब्राउज़िंग जारी रखें"
-  }
-,
+  },
   "select": {
     "placeholder": "चुनें..."
+  },
+  "notificationsPage": {
+    "eyebrow": "बाज़ार अपडेट",
+    "title": "सूचनाएँ",
+    "subtitle": "आपकी AgriMart गतिविधि की ऑर्डर, एस्क्रो और बुकिंग अपडेट।",
+    "unreadCount": "{{count}} अपठित",
+    "markAllRead": "सभी पढ़ा हुआ चिह्नित करें",
+    "markRead": "पढ़ा हुआ चिह्नित करें",
+    "readLabel": "पढ़ा गया",
+    "loading": "सूचनाएँ लोड हो रही हैं...",
+    "emptyTitle": "अभी कोई सूचना नहीं",
+    "emptyDesc": "ऑर्डर, एस्क्रो और बुकिंग अपडेट यहाँ दिखेंगे।",
+    "itemTitle": "बाज़ार अपडेट",
+    "pushTitle": "ब्राउज़र पुश अलर्ट",
+    "pushDesc": "जब ऑर्डर, भुगतान या शिपमेंट बदले तो इस डिवाइस पर तुरंत अलर्ट पाएँ।",
+    "pushEnable": "इस डिवाइस पर पुश चालू करें",
+    "pushEnabled": "इस डिवाइस पर पुश चालू है",
+    "pushUnsupported": "यहाँ ब्राउज़र पुश उपलब्ध नहीं है, या अनुमति अस्वीकार हुई। इन-ऐप अलर्ट काम करते रहेंगे।",
+    "pushFailed": "पुश चालू नहीं हो सका। कृपया फिर प्रयास करें।",
+    "preferencesTitle": "अलर्ट प्राथमिकताएँ",
+    "pushToggle": "पुश अलर्ट",
+    "smsToggle": "SMS अलर्ट",
+    "emailToggle": "ईमेल अलर्ट",
+    "phoneLabel": "SMS के लिए मोबाइल नंबर",
+    "savePreferences": "प्राथमिकताएँ सहेजें",
+    "preferencesSaved": "अलर्ट प्राथमिकताएँ सहेजी गईं"
+  },
+  "priceInsights": {
+    "title": "APMC मूल्य अंतर्दृष्टि",
+    "median": "ज़िला मध्यम",
+    "range": "देखी गई सीमा",
+    "band": "सुझाई गई सीमा",
+    "samples": "{{count}} दर्ज सौदे"
+  },
+  "credit": {
+    "title": "AgriMart क्रेडिट स्कोर",
+    "recompute": "पुनः गणना करें",
+    "limitLabel": "संभावित सीमा",
+    "factorsTitle": "मुख्य कारक",
+    "thinFile": "पतली फ़ाइल: स्कोर इतिहास बनाने के लिए कुछ ऑर्डर पूरे करें या प्रोफ़ाइल सत्यापित करें।",
+    "grades": {
+      "A": "ग्रेड A",
+      "B": "ग्रेड B",
+      "C": "ग्रेड C",
+      "D": "ग्रेड D",
+      "E": "ग्रेड E",
+      "THIN": "पतली फ़ाइल"
+    },
+    "reasons": {
+      "STRONG_TRUST_HISTORY": "मज़बूत ट्रस्ट इतिहास",
+      "LOW_TRUST_SCORE": "कम ट्रस्ट स्कोर",
+      "ESTABLISHED_COMPLETION_HISTORY": "पूरे ऑर्डर का रिकॉर्ड",
+      "SIGNIFICANT_TRADE_VOLUME": "काफ़ी व्यापार मात्रा",
+      "ACCOUNT_OVER_ONE_YEAR": "एक साल से पुराना खाता",
+      "KYC_VERIFIED": "पहचान सत्यापित (KYC)",
+      "KYC_NOT_VERIFIED": "पहचान सत्यापित नहीं",
+      "CANCELLED_ORDERS": "पिछले रद्दीकरण",
+      "DISPUTED_ORDERS": "पिछले विवाद",
+      "FAILED_PAYMENTS": "विफल भुगतान",
+      "THIN_FILE": "पतली फ़ाइल"
+    }
   }
 }

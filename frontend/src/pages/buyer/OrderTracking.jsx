@@ -4,7 +4,13 @@ import { useParams, Link } from 'react-router-dom'
 import { normalizeOrder, readOrderCache } from '../../lib/orderData'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
-import { StatusBadge } from '../../components/ui'
+import { StatusBadge, Modal } from '../../components/ui'
+import { fetchInvoice } from '../../lib/marketApi'
+import { fetchTransportByOrder } from '../../lib/transportApi'
+import { formatCoordinate } from '../../lib/transport'
+import { subscribeToOrder } from '../../lib/realtime'
+import LiveTransportMap from '../../components/transport/LiveTransportMap'
+import { normalizeInvoice, downloadInvoice, printInvoice, formatMoney } from '../../lib/invoiceFormat'
 import {
   translateCrop,
   translateDistrict,
@@ -13,7 +19,8 @@ import {
   formatLocalizedNumber,
 } from '../../lib/i18nData'
 import {
-  ArrowLeft, CheckCircle2, Truck, Lock, MapPin, Phone, ShieldCheck, Clock
+  ArrowLeft, CheckCircle2, Truck, Lock, MapPin, Phone, ShieldCheck, Clock,
+  FileText, Printer, Download
 } from 'lucide-react'
 
 const TIMELINE_STEPS = ['Pending', 'Accepted', 'Dispatched', 'Completed']
@@ -23,13 +30,46 @@ function OrderTracking() {
   const { t, i18n } = useTranslation(['buyer', 'common'])
   const { t: td } = useTranslation('data')
   const [order, setOrder] = useState(null)
+  const [transport, setTransport] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [invoice, setInvoice] = useState(null)
+  const [invoiceLoading, setInvoiceLoading] = useState(false)
 
   const translateStatus = (status) => t(`common:status.${String(status || '').toLowerCase()}`, { defaultValue: status })
 
   useEffect(() => {
     loadOrder()
   }, [orderId])
+
+  const loadTransport = async () => {
+    const row = await fetchTransportByOrder(orderId)
+    if (row) setTransport(row)
+  }
+
+  useEffect(() => { loadTransport() }, [orderId])
+
+  // Refresh order + transport whenever Supabase reports a change to either.
+  // Channel failures degrade silently via the shared realtime helper.
+  useEffect(() => subscribeToOrder(supabase, orderId, () => {
+    loadOrder()
+    loadTransport()
+  }), [orderId])
+
+  const handleOpenInvoice = async () => {
+    if (!order?.id) return
+    setInvoiceLoading(true)
+    setInvoice(null)
+    try {
+      const raw = await fetchInvoice(order.id)
+      const shaped = normalizeInvoice(raw)
+      if (!shaped) throw new Error('degraded')
+      setInvoice(shaped)
+    } catch {
+      setInvoice(null)
+    } finally {
+      setInvoiceLoading(false)
+    }
+  }
 
   const loadOrder = async () => {
     setLoading(true)
@@ -114,7 +154,19 @@ function OrderTracking() {
             })}
           </p>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex items-center gap-2.5">
+          {order.status === 'Completed' && (
+            <button
+              type="button"
+              onClick={handleOpenInvoice}
+              className="px-3 py-1.5 rounded-lg border border-hairline bg-oat hover:bg-hairline/60 text-xs font-medium text-loam inline-flex items-center gap-1.5"
+            >
+              <FileText className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+              {invoiceLoading ? t('invoice.loading') : t('invoice.download')}
+            </button>
+          )}
+          <StatusBadge status={order.status} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -161,7 +213,43 @@ function OrderTracking() {
 
         {/* Right Info Cards */}
         <div className="lg:col-span-5 space-y-5">
-          {order.status === 'Dispatched' && (
+          {transport?.id && (
+            <div className="plane-1 p-6 space-y-4">
+              <div className="flex items-center gap-2.5 text-canopy">
+                <Truck className="w-5 h-5" strokeWidth={1.75} />
+                <h2 className="font-display text-lg font-semibold text-loam">{t('tracking.liveTitle')}</h2>
+                <StatusBadge status={transport.dispatch} size="sm" />
+              </div>
+              <LiveTransportMap latestLocation={transport.latest_location} locations={transport.locations} />
+              <div className="space-y-2.5 text-sm">
+                {(transport.driver || transport.plate_num) && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">{t('tracking.liveDriver')}</span>
+                    <span className="font-medium text-loam">{transport.driver}{transport.plate_num ? ` · ${transport.plate_num}` : ''}</span>
+                  </div>
+                )}
+                {transport.latest_location && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">{t('tracking.liveCoordinates')}</span>
+                    <span className="font-mono text-loam num-tabular">
+                      {formatCoordinate(transport.latest_location.lat)}, {formatCoordinate(transport.latest_location.lng)}
+                    </span>
+                  </div>
+                )}
+                {transport.last_location_at && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">{t('tracking.liveUpdated')}</span>
+                    <span className="font-medium text-loam flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                      {translateHarvestDate(td, new Date(transport.last_location_at).toLocaleString())}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {order.status === 'Dispatched' && !transport?.id && (
             <div className="plane-1 p-6 space-y-4">
               <div className="flex items-center gap-2.5 text-canopy">
                 <Truck className="w-5 h-5" strokeWidth={1.75} />

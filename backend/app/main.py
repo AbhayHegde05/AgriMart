@@ -1,33 +1,49 @@
 # AgriMart Backend - Main Application
 from contextlib import asynccontextmanager
-from typing import Optional
-from fastapi import FastAPI, Depends, HTTPException, status
+
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from supabase import create_client, Client
+from supabase import create_client
 
-from app.core.config import get_settings, Settings
-from app.routers import voice, vision, fraud, chatbot, market
+from app.core import deps
+from app.core.config import get_settings
+from app.core.rate_limit import RateLimitMiddleware
+from app.core.sentry import init_sentry
+from app.routers import (
+    analytics,
+    chatbot,
+    credit,
+    fraud,
+    kyc,
+    market,
+    notifications,
+    ondc,
+    payments,
+    transport,
+    vision,
+    voice,
+    voice_agent,
+)
 
-
-# Global Supabase client (service role for backend operations)
-supabase: Client = None
+# Shared dependencies (kept importable from app.main for backwards compatibility).
+from app.core.deps import get_current_user, get_supabase  # noqa: F401
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global supabase
     settings = get_settings()
-    # Only create Supabase client if valid credentials provided
-    if (settings.SUPABASE_URL and settings.SUPABASE_SERVICE_KEY and 
-        not settings.SUPABASE_URL.startswith("https://your-project") and
-        not settings.SUPABASE_SERVICE_KEY.startswith("your-service")):
+    client = None
+    # Only create the Supabase client when valid credentials are provided
+    if (settings.SUPABASE_URL and settings.SUPABASE_SERVICE_KEY
+            and not settings.SUPABASE_URL.startswith("https://your-project")
+            and not settings.SUPABASE_SERVICE_KEY.startswith("your-service")):
         try:
-            supabase = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_KEY)
+            client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_KEY)
         except Exception:
-            supabase = None
+            client = None
+    deps.set_supabase(client)
     yield
-    # Cleanup if needed
+    deps.reset_supabase()
 
 
 app = FastAPI(
@@ -37,62 +53,22 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS
 settings = get_settings()
+
+# Error tracking: active only when SENTRY_DSN is configured.
+init_sentry(settings)
+
+# CORS: settings-driven allowlist only (frontend origin plus CORS_EXTRA_ORIGINS).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.FRONTEND_URL, 
-        "http://localhost:3000", 
-        "http://localhost:5173", 
-        "http://127.0.0.1:5173",
-        "http://localhost:8000",
-        "*"
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Security
-security = HTTPBearer(auto_error=False)
-
-
-def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> dict:
-    """Resolve a Supabase session and its saved AgriMart role for any provider."""
-    if not credentials or not credentials.credentials:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in required")
-    client = get_supabase()
-    if client is None:
-        raise HTTPException(status_code=503, detail="Session verification unavailable")
-
-    try:
-        result = client.auth.get_user(credentials.credentials)
-    except Exception as exc:
-        if getattr(exc, "status", None) in (400, 401, 403, 404):
-            raise HTTPException(status_code=401, detail="Invalid session") from None
-        raise HTTPException(status_code=503, detail="Session verification unavailable") from None
-    if not result or not result.user:
-        raise HTTPException(status_code=401, detail="Invalid session")
-
-    user = result.user
-    try:
-        rows = client.table("users").select("role").eq("id", user.id).limit(1).execute().data
-    except Exception:
-        raise HTTPException(status_code=503, detail="Account lookup unavailable") from None
-    return {
-        "id": user.id,
-        "email": user.email,
-        "phone": user.phone,
-        "role": rows[0]["role"] if rows else None,
-    }
-
-
-def get_supabase() -> Client:
-    return supabase
-
-
-from app.routers import voice, voice_agent, vision, fraud, chatbot, market, ondc
+# Per-process in-memory rate limiting for provider-backed AI routes.
+app.add_middleware(RateLimitMiddleware, prefixes=settings.rate_limit_prefixes)
 
 # Include routers
 app.include_router(voice.router, prefix="/voice", tags=["Voice"])
@@ -102,13 +78,27 @@ app.include_router(fraud.router, prefix="/fraud", tags=["Fraud"])
 app.include_router(chatbot.router, prefix="/chatbot", tags=["Chatbot"])
 app.include_router(market.router, prefix="/market", tags=["Market"])
 app.include_router(ondc.router, prefix="/api/v1", tags=["ONDC Protocol Adapter"])
+app.include_router(notifications.router, tags=["Notifications"])
+app.include_router(kyc.router, tags=["KYC"])
+app.include_router(analytics.router, tags=["Analytics"])
+app.include_router(payments.router, tags=["Payments"])
+app.include_router(transport.router, tags=["Transport"])
+app.include_router(credit.router, tags=["Credit"])
 
 
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy", "service": "agrimart-api"}
+    return {
+        "status": "healthy",
+        "service": "agrimart-api",
+        "features": {
+            "payments": settings.razorpay_enabled,
+            "push": settings.push_enabled,
+            "sentry": bool(settings.SENTRY_DSN),
+        },
+    }
 
 
 @app.get("/auth/me")
-async def get_me(current_user: dict = Depends(get_current_user)):
+async def get_me(current_user: dict = Depends(deps.get_current_user)):
     return current_user

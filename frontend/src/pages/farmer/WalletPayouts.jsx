@@ -14,6 +14,10 @@ import {
   formatLocalizedDate,
   formatLocalizedNumber,
 } from '../../lib/i18nData'
+import { cancelPayout, fetchMyPayouts, schedulePayout } from '../../lib/paymentsApi'
+import { buildPayoutPayload, validatePayoutForm } from '../../lib/payments'
+import { subscribeToPayouts } from '../../lib/realtime'
+import { supabase } from '../../lib/supabaseClient'
 
 const TXN_TYPE_KEYS = {
   Credit: 'wallet.types.credit',
@@ -73,6 +77,7 @@ export default function WalletPayouts() {
   const [showPayoutModal, setShowPayoutModal] = useState(false)
   const [payoutAmount, setPayoutAmount] = useState('')
   const [processingPayout, setProcessingPayout] = useState(false)
+  const [serverPayouts, setServerPayouts] = useState([])
 
   const [bankDetails, setBankDetails] = useState({
     account_holder: 'Ramesh Gowda',
@@ -85,6 +90,15 @@ export default function WalletPayouts() {
   useEffect(() => {
     fetchWallet()
   }, [profile])
+
+  const loadServerPayouts = async () => {
+    setServerPayouts(await fetchMyPayouts())
+  }
+
+  useEffect(() => { loadServerPayouts() }, [profile?.farmer_id])
+
+  // Scheduled/processed payouts appear live via the realtime helper.
+  useEffect(() => subscribeToPayouts(supabase, profile?.farmer_id, () => { loadServerPayouts() }), [profile?.farmer_id])
 
   const fetchWallet = async () => {
     setLoading(true)
@@ -153,7 +167,15 @@ export default function WalletPayouts() {
     setShowBankForm(false)
   }
 
-  const handleRequestPayout = () => {
+  const handleCancelServerPayout = async (payout) => {
+    const cancelled = await cancelPayout(payout.id)
+    if (cancelled) {
+      showSuccess(t('wallet.payoutCancelled'))
+      await loadServerPayouts()
+    }
+  }
+
+  const handleRequestPayout = async () => {
     const amt = Number(payoutAmount)
     if (!amt || amt <= 0) {
       showError(t('wallet.invalidPayout'))
@@ -164,6 +186,45 @@ export default function WalletPayouts() {
         balance: formatLocalizedNumber(wallet.balance, i18n.language),
       }))
       return
+    }
+
+    // Real RazorpayX scheduling when the backend + released escrow allow it;
+    // any failure falls through to the local demo ledger below.
+    const formCheck = validatePayoutForm({
+      amount: amt,
+      mode: 'bank',
+      accountNumber: bankDetails.account_number,
+      ifsc: bankDetails.ifsc,
+    })
+    if (formCheck.valid) {
+      const scheduled = await schedulePayout(buildPayoutPayload({
+        amount: amt,
+        mode: 'bank',
+        accountHolder: bankDetails.account_holder,
+        accountNumber: bankDetails.account_number,
+        ifsc: bankDetails.ifsc,
+        bankName: bankDetails.bank_name,
+      }))
+      if (scheduled?.id) {
+        const newTxn = {
+          id: scheduled.id,
+          created_at: scheduled.created_at || new Date().toISOString(),
+          description: t('wallet.scheduledTitle'),
+          amount: amt,
+          type: 'Bank Payout',
+          status: scheduled.status || 'scheduled',
+        }
+        setTransactions((prev) => [newTxn, ...prev])
+        setWallet((prev) => ({ ...prev, balance: prev.balance - amt }))
+        setServerPayouts((prev) => [scheduled, ...prev])
+        setShowPayoutModal(false)
+        setPayoutAmount('')
+        showSuccess(t('wallet.scheduledSuccess', {
+          amount: formatLocalizedNumber(amt, i18n.language),
+          date: scheduled.scheduled_for || '',
+        }))
+        return
+      }
     }
 
     setProcessingPayout(true)
@@ -345,6 +406,36 @@ export default function WalletPayouts() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Backend-scheduled payouts (RazorpayX) */}
+      <div className="plane-1 p-6 space-y-3">
+        <h3 className="font-semibold text-loam text-base">{t('wallet.scheduledTitle')}</h3>
+        {serverPayouts.length === 0 ? (
+          <p className="text-xs text-muted">{t('wallet.noScheduledPayouts')}</p>
+        ) : (
+          <ul className="divide-y divide-hairline">
+            {serverPayouts.map((payout) => (
+              <li key={payout.id} className="py-3 flex flex-wrap items-center gap-3 justify-between text-sm">
+                <div>
+                  <p className="font-semibold text-loam num-tabular">₹{formatLocalizedNumber(payout.amount, i18n.language)}</p>
+                  <p className="text-xs text-muted num-tabular">
+                    {t('wallet.scheduledFor')}: {payout.scheduled_for ? formatLocalizedDate(payout.scheduled_for, i18n.language) : ''}
+                    {payout.destination_label ? ` · ${t('wallet.payoutDestination')}: ${payout.destination_label}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusBadge status={payout.status} size="sm" />
+                  {payout.status === 'scheduled' && (
+                    <button type="button" onClick={() => handleCancelServerPayout(payout)} className="text-xs font-semibold text-terracotta hover:underline">
+                      {t('wallet.cancelPayout')}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Bank Form Modal */}

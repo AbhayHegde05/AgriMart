@@ -181,5 +181,37 @@
       "INCOMPLETE_BUYER_PROFILE": "Buyer profile is missing business type or address",
       "LOW_TRUST_SCORE": "Trust score below 20"
     }
+  },
+  "analytics": {
+    "eyebrow": "Marketplace Intelligence",
+    "title": "Analytics Overview",
+    "subtitle": "GMV, order flow, and dispute health across the marketplace.",
+    "seriesTitle": "Trend series",
+    "empty": "No analytics available right now.",
+    "generatedAt": "Snapshot generated.",
+    "metric": {
+      "gmv": "GMV",
+      "total_orders": "Total orders",
+      "active_users": "Active users",
+      "disputes": "Disputes",
+      "escrow_locked": "Escrow locked",
+      "verified_farmers": "Verified farmers",
+      "registered_buyers": "Registered buyers",
+      "active_listings": "Active listings"
+    }
+  },
+  "kycPanel": {
+    "title": "KYC document queue",
+    "subtitle": "Verify or reject submitted compliance documents.",
+    "pendingCount": "{{count}} pending",
+    "loading": "Loading KYC documents...",
+    "empty": "No pending KYC documents.",
+    "documentType": "KYC document",
+    "reference": "Ref: {{reference}}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approvedToast": "KYC document approved.",
+    "rejectedToast": "KYC document rejected.",
+    "failedToast": "Could not record the decision."
   }
 }

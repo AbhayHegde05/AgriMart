@@ -2,18 +2,17 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-from supabase import Client
 
 from app.ai.gemini_adapter import generate_answer
 from app.core.config import Settings, get_settings
+from app.core.deps import get_current_user, get_supabase
 from app.services.chatbot_service import ChatbotService, ChatQuery
 from app.services.market_service import MarketService
+from app.services.price_reference import heuristic_median_price, normalize_crop, suggest_counter_price
 
 
 router = APIRouter()
-bearer = HTTPBearer(auto_error=False)
 
 
 class AssistantRequest(BaseModel):
@@ -24,26 +23,7 @@ class AssistantResponse(BaseModel):
     answer: str
 
 
-def require_assistant_session(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
-) -> None:
-    """Only verified Supabase sessions may spend provider quota."""
-    from app.main import get_supabase
-
-    if not credentials:
-        raise HTTPException(status_code=401, detail="Sign in to use the assistant")
-    client = get_supabase()
-    if client is None:
-        raise HTTPException(status_code=503, detail="Session verification unavailable")
-    try:
-        user = client.auth.get_user(credentials.credentials).user
-    except Exception:
-        user = None
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid session")
-
-
-@router.post("/assistant", dependencies=[Depends(require_assistant_session)])
+@router.post("/assistant", dependencies=[Depends(get_current_user)])
 async def assistant(
     request: AssistantRequest, settings: Settings = Depends(get_settings)
 ) -> AssistantResponse:
@@ -67,10 +47,58 @@ class ChatResponseModel(BaseModel):
 
 
 # Dependency
-async def get_chatbot_service(supabase: Client = Depends(lambda: None)) -> ChatbotService:
-    from app.main import supabase as global_supabase
-    market_service = MarketService(global_supabase)
-    return ChatbotService(global_supabase, market_service)
+def get_chatbot_service(supabase_client=Depends(get_supabase)) -> ChatbotService:
+    market_service = MarketService(supabase_client)
+    return ChatbotService(supabase_client, market_service)
+
+
+class NegotiationSuggestRequest(BaseModel):
+    listing_id: Optional[str] = None
+    asking_price: float = Field(gt=0, le=1_000_000)
+    buyer_offer: float = Field(gt=0, le=1_000_000)
+    district: Optional[str] = Field(default=None, max_length=100)
+    crop_type: Optional[str] = Field(default=None, max_length=100)
+
+
+class NegotiationSuggestResponse(BaseModel):
+    suggested_counter: float
+    rationale: str
+    market_median: float
+
+
+@router.post(
+    "/negotiation-suggest",
+    response_model=NegotiationSuggestResponse,
+    dependencies=[Depends(get_current_user)],
+)
+async def negotiation_suggest(request: NegotiationSuggestRequest):
+    """Deterministic counter-offer suggestion anchored to the district median.
+
+    No provider call: the suggestion is computed from the shared price
+    reference table (same medians fraud scoring uses), so it is cheap,
+    testable, and identical for identical inputs.
+    """
+    median = heuristic_median_price(request.district or "", normalize_crop(request.crop_type or ""))
+    try:
+        counter = suggest_counter_price(request.asking_price, request.buyer_offer, median)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Prices must be positive") from None
+    if request.buyer_offer >= request.asking_price:
+        rationale = "Your offer already meets the asking price; no counter needed."
+    elif counter >= request.asking_price:
+        rationale = "The asking price is at or below the district median, so little room to negotiate."
+    elif counter <= request.buyer_offer:
+        rationale = "The asking price is well above the district median; your offer is already competitive."
+    else:
+        rationale = (
+            f"Midpoint between your offer and the asking price, adjusted toward "
+            f"the district median of {median:.2f}."
+        )
+    return NegotiationSuggestResponse(
+        suggested_counter=counter,
+        rationale=rationale,
+        market_median=round(median, 2),
+    )
 
 
 @router.post("/demand-forecast", response_model=ChatResponseModel)
@@ -95,11 +123,13 @@ async def demand_forecast(
             data=result.data,
             suggestions=result.suggestions
         )
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Chatbot error: {str(e)}"
-        )
+            detail="Chatbot error",
+        ) from None
 
 
 @router.get("/sample-queries")

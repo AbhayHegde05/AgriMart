@@ -10,8 +10,11 @@ coverage
 dist
 build
 
-# Local reference media for design review. Supply licensed frames before release.
-/src/pages/auth/local-sequence/
+# Publish only the numbered tomato frames.
+/src/pages/auth/local-sequence/*
+!/src/pages/auth/local-sequence/[0-9].avif
+!/src/pages/auth/local-sequence/[1-7][0-9].avif
+!/src/pages/auth/local-sequence/8[01].avif
 
 # Misc
 .DS_Store

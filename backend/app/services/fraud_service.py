@@ -1,8 +1,10 @@
 # AgriMart Backend - Fraud Detection Service
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
-import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+
+from app.services.price_reference import DISTRICT_MEDIANS, district_median_price
 
 
 class FraudScore(BaseModel):
@@ -16,16 +18,12 @@ class FraudService:
     """
     Fraud anomaly detection for listings and accounts.
     Checks: price anomalies, duplicate registrations, velocity checks.
+    District medians live in app.services.price_reference (shared table).
     """
 
-    # Mock district median prices (per kg)
-    DISTRICT_MEDIANS = {
-        "Bangalore Urban": {"Tomato": 28, "Onion": 32, "Potato": 22, "Rice": 48},
-        "Mysore": {"Tomato": 26, "Onion": 30, "Potato": 20, "Ragi": 34},
-        "Hubli": {"Tomato": 24, "Onion": 28, "Potato": 18, "Maize": 21},
-        "Mangalore": {"Tomato": 30, "Onion": 35, "Potato": 24, "Coconut": 20},
-        "Belgaum": {"Tomato": 23, "Onion": 27, "Potato": 19, "Sugarcane": 3.2},
-    }
+    # Kept as a class attribute so existing callers/tests keep working.
+    DISTRICT_MEDIANS = DISTRICT_MEDIANS
+
 
     def __init__(self, supabase_client):
         self.supabase = supabase_client
@@ -43,8 +41,8 @@ class FraudService:
         crop = listing_data.get("crop_type", "")
         price = listing_data.get("price", 0)
 
-        median_price = self.DISTRICT_MEDIANS.get(district, {}).get(crop, 0)
-        if median_price > 0 and price > 0:
+        median_price = district_median_price(district, crop)
+        if median_price:
             deviation = (median_price - price) / median_price * 100
             details["price_deviation_pct"] = round(deviation, 1)
             details["district_median"] = median_price
@@ -75,7 +73,7 @@ class FraudService:
         farmer_id = listing_data.get("farmer_id")
         if farmer_id:
             account_age = await self._get_account_age(farmer_id)
-            if account_age and account_age < 7 and price * qty > 50000:
+            if account_age is not None and account_age < 7 and price * qty > 50000:
                 reason_codes.append("NEW_ACCOUNT_HIGH_VALUE")
                 score += 20
                 details["account_age_days"] = account_age
@@ -139,22 +137,66 @@ class FraudService:
             details=details
         )
 
-    async def _check_duplicate_listing(self, listing_data: Dict) -> str:
-        """Mock: check for similar recent listing by same farmer"""
-        # In production: query produce_listings table
-        # SELECT id FROM produce_listings WHERE farmer_id = X AND crop_type = Y
-        # AND ABS(price - Z) < 5 AND created_at > NOW() - INTERVAL '24 hours'
-        return None  # Mock: no duplicates found
+    def _rows(self, query) -> List[Dict[str, Any]]:
+        """Execute a Supabase query defensively; DB errors mean 'no signal'."""
+        try:
+            result = query.execute()
+            data = getattr(result, "data", None)
+            return list(data) if isinstance(data, list) else []
+        except Exception:
+            return []
 
-    async def _get_account_age(self, farmer_id: str) -> int:
-        """Mock: get account age in days"""
-        # In production: query users.created_at
-        return random.randint(1, 365)
+    async def _check_duplicate_listing(self, listing_data: Dict) -> Optional[str]:
+        """Same farmer + crop at a similar price within the last 24h."""
+        if self.supabase is None or not hasattr(self.supabase, "table"):
+            return None
+        farmer_id = listing_data.get("farmer_id")
+        crop = listing_data.get("crop_type", "")
+        price = float(listing_data.get("price") or 0)
+        if not farmer_id or not crop:
+            return None
+        since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+        rows = self._rows(
+            self.supabase.table("produce_listings")
+            .select("id, price, created_at")
+            .eq("farmer_id", farmer_id)
+            .eq("crop_type", crop)
+            .gte("created_at", since)
+        )
+        for row in rows:
+            try:
+                if abs(float(row.get("price") or 0) - price) <= max(5.0, price * 0.1):
+                    return str(row.get("id"))
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    async def _get_account_age(self, farmer_id: str) -> Optional[int]:
+        """Account age in days from users.created_at, or None when unknown."""
+        if self.supabase is None or not hasattr(self.supabase, "table"):
+            return None
+        rows = self._rows(
+            self.supabase.table("users").select("created_at").eq("id", farmer_id).limit(1)
+        )
+        if not rows or not rows[0].get("created_at"):
+            return None
+        try:
+            created = datetime.fromisoformat(str(rows[0]["created_at"]).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        return max(0, (datetime.now(timezone.utc) - created).days)
 
     async def _count_recent_registrations(self, device_id: str, ip: str) -> int:
-        """Mock: count registrations from same device/IP in 24h"""
-        # In production: query users table with device fingerprint
-        return random.randint(0, 2)
+        """Registrations sharing a device/IP in 24h.
+
+        There is no device-fingerprint registry table in the current schema,
+        so this returns 0 (no signal) instead of inventing a count. Add a
+        `registrations` ledger keyed by device/IP and this becomes a lookup;
+        until then the MULTIPLE_ACCOUNTS_24H check cannot fire from here.
+        """
+        return 0
 
     def _is_suspicious_phone_pattern(self, phone: str) -> bool:
         """Check for suspicious phone patterns"""

@@ -1,5 +1,7 @@
 // Main App with Routing
+import { useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { setSentryUser } from './lib/sentry'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from './hooks/useAuth'
 import { dashboardFor } from './lib/authProfile'
@@ -26,6 +28,8 @@ import DispatchManager from './pages/farmer/DispatchManager'
 import WalletPayouts from './pages/farmer/WalletPayouts'
 import FarmerProfile from './pages/farmer/FarmerProfile'
 import CropDoctor from './pages/farmer/CropDoctor'
+import IncomingBookings from './pages/farmer/IncomingBookings'
+import PooledListings from './pages/farmer/PooledListings'
 
 // Buyer Pages
 import MarketCatalog from './pages/buyer/MarketCatalog'
@@ -35,6 +39,7 @@ import ActiveOrders from './pages/buyer/ActiveOrders'
 import OrderTracking from './pages/buyer/OrderTracking'
 import BusinessProfile from './pages/buyer/BusinessProfile'
 import DemandChatbot from './pages/buyer/DemandChatbot'
+import ForwardBookings from './pages/buyer/ForwardBookings'
 
 // Admin Pages
 import SystemMetrics from './pages/admin/SystemMetrics'
@@ -43,6 +48,11 @@ import EscrowManager from './pages/admin/EscrowManager'
 import DisputeResolution from './pages/admin/DisputeResolution'
 import KioskRegistration from './pages/admin/KioskRegistration'
 import FraudDetection from './pages/admin/FraudDetection'
+import AnalyticsOverview from './pages/admin/AnalyticsOverview'
+
+// Shared authenticated pages
+import NotificationsPage from './pages/shared/NotificationsPage'
+import TransportMarketplace from './pages/shared/TransportMarketplace'
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { t } = useTranslation('common')
@@ -69,6 +79,17 @@ function RootRedirect() {
   return user ? <Navigate to={dashboardFor(profile?.role)} replace /> : <LandingPage />
 }
 
+// The shared notifications page keeps each portal's layout chrome by picking
+// the layout that matches the signed-in profile's role.
+function NotificationsRoute() {
+  const { profile } = useAuth()
+  const Layout =
+    profile?.role === 'farmer' ? FarmerLayout :
+    profile?.role === 'buyer' ? BuyerLayout :
+    AdminLayout
+  return <Layout />
+}
+
 function GoogleCallback() {
   const { t } = useTranslation('common')
   const { user, callbackError, loading } = useAuth()
@@ -81,7 +102,10 @@ function GoogleCallback() {
 
 function App() {
   const { t } = useTranslation('common')
-  const { profileError, retryProfile, signOut } = useAuth()
+  const { user, profileError, retryProfile, signOut } = useAuth()
+
+  // Correlate crashes with the signed-in account id only (no PII).
+  useEffect(() => { setSentryUser(user?.id) }, [user?.id])
 
   if (profileError) {
     return (
@@ -124,6 +148,9 @@ function App() {
         <Route path="/farmer/wallet" element={<WalletPayouts />} />
         <Route path="/farmer/profile" element={<FarmerProfile />} />
         <Route path="/farmer/crop-doctor" element={<CropDoctor />} />
+        <Route path="/farmer/bookings" element={<IncomingBookings />} />
+        <Route path="/farmer/pools" element={<PooledListings />} />
+        <Route path="/farmer/transport" element={<TransportMarketplace />} />
       </Route>
       
       {/* Buyer Routes */}
@@ -139,6 +166,8 @@ function App() {
         <Route path="/buyer/orders/track/:orderId" element={<OrderTracking />} />
         <Route path="/buyer/profile" element={<BusinessProfile />} />
         <Route path="/buyer/chatbot" element={<DemandChatbot />} />
+        <Route path="/buyer/bookings" element={<ForwardBookings />} />
+        <Route path="/buyer/transport" element={<TransportMarketplace />} />
       </Route>
       
       {/* Admin Routes */}
@@ -153,8 +182,21 @@ function App() {
         <Route path="/admin/disputes" element={<DisputeResolution />} />
         <Route path="/admin/kiosks" element={<KioskRegistration />} />
         <Route path="/admin/fraud" element={<FraudDetection />} />
+        <Route path="/admin/analytics" element={<AnalyticsOverview />} />
       </Route>
-      
+
+      {/* Shared authenticated notifications route */}
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute allowedRoles={['farmer', 'buyer', 'admin']}>
+            <NotificationsRoute />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<NotificationsPage />} />
+      </Route>
+
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

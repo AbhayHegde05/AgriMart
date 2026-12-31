@@ -2,13 +2,11 @@
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Query, WebSocket, status
-from jose import jwt
 
-from app.core.config import get_settings
+from app.core import deps
 from app.ai.voice_pipeline import run_voice_agent_session
 
 router = APIRouter()
-settings = get_settings()
 
 
 def _extract_bearer_token(websocket: WebSocket, token_param: Optional[str]) -> Optional[str]:
@@ -22,48 +20,59 @@ def _extract_bearer_token(websocket: WebSocket, token_param: Optional[str]) -> O
 
 async def authenticate_websocket_user(token: str) -> Optional[Dict[str, Any]]:
     """
-    Validate farmer Supabase JWT via `supabase.auth.get_user(token)` with dev JWT fallback.
+    Validate a Supabase session via `supabase.auth.get_user(token)`.
+
+    There is no local/JWT fallback: tokens that Supabase does not verify are
+    rejected, and when no Supabase client is configured nobody is let in.
     Returns user info dict (`id`, `district`, `role`) or None if unauthenticated.
     """
     if not token:
         return None
 
-    from app.main import supabase as global_supabase
-
-    if global_supabase is not None:
-        try:
-            user_response = global_supabase.auth.get_user(token)
-            if user_response and user_response.user:
-                meta = user_response.user.user_metadata or {}
-                return {
-                    "id": user_response.user.id,
-                    "email": user_response.user.email,
-                    "role": meta.get("role", "farmer"),
-                    "district": meta.get("district", "Bangalore Urban"),
-                }
-        except Exception:
-            pass
-
-    # Dev / offline JWT fallback (must still carry a valid `sub` claim)
+    client = deps.get_supabase()
+    if client is None:
+        return None
     try:
-        decoded = jwt.decode(
-            token,
-            settings.JWT_SECRET,
-            algorithms=[settings.JWT_ALGORITHM],
-            options={"verify_signature": False},
-        )
-        sub = decoded.get("sub")
-        if not sub:
-            return None
-        meta = decoded.get("user_metadata") or {}
-        return {
-            "id": sub,
-            "email": decoded.get("email"),
-            "role": meta.get("role") or decoded.get("role", "farmer"),
-            "district": meta.get("district", "Bangalore Urban"),
-        }
+        user_response = client.auth.get_user(token)
     except Exception:
         return None
+    user = getattr(user_response, "user", None)
+    if not user:
+        return None
+
+    # Role comes from the saved users row; user_metadata is only a fallback
+    # for accounts whose profile row has not been written yet. Both sources
+    # are read from the server-verified Supabase user/record, never from the
+    # token payload itself.
+    role = None
+    try:
+        rows = client.table("users").select("role").eq("id", user.id).limit(1).execute().data
+        if rows:
+            role = rows[0].get("role")
+    except Exception:
+        role = None
+    meta = getattr(user, "user_metadata", None) or {}
+    if not role:
+        role = meta.get("role")
+    if role is not None and role != "farmer":
+        return None
+
+    district = meta.get("district") or "Bangalore Urban"
+    try:
+        farmer_rows = (
+            client.table("farmers").select("district").eq("farmer_id", user.id).limit(1).execute().data
+        )
+        if farmer_rows and farmer_rows[0].get("district"):
+            district = farmer_rows[0]["district"]
+    except Exception:
+        pass
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "role": role or "farmer",
+        "district": district,
+    }
 
 
 @router.websocket("/agent-stream")

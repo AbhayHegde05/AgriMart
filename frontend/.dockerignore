@@ -5,6 +5,9 @@
 .npmrc
 node_modules/
 dist/
-src/pages/auth/local-sequence/
+src/pages/auth/local-sequence/*
+!src/pages/auth/local-sequence/[0-9].avif
+!src/pages/auth/local-sequence/[1-7][0-9].avif
+!src/pages/auth/local-sequence/8[01].avif
 coverage/
 *.log

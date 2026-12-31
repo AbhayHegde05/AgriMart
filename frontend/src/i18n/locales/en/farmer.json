@@ -51,7 +51,13 @@
     "recentOrdersDesc": "Latest orders from your listings",
     "noRecentOrders": "No recent orders yet",
     "viewAll": "View All",
-    "createFirstListing": "Create Your First Listing"
+    "createFirstListing": "Create Your First Listing",
+    "forecast": {
+      "title": "Yield Forecast",
+      "expectedLabel": "Expected harvest",
+      "confidenceLabel": "Forecast confidence",
+      "notesLabel": "Advisory:"
+    }
   },
   "kisanVani": {
     "title": "KisanVani - Voice Listing",
@@ -288,7 +294,14 @@
       "escrowHold": "Escrow Hold - {{crop}} Order #{{id}}",
       "withdrawal": "Withdrawal to {{bank}} A/C ending {{last4}}",
       "instantPayout": "Instant Payout to {{bank}} ({{last4}})"
-    }
+    },
+    "scheduledTitle": "Scheduled payouts",
+    "scheduledFor": "Scheduled for",
+    "payoutDestination": "Destination",
+    "cancelPayout": "Cancel payout",
+    "payoutCancelled": "Payout cancelled",
+    "noScheduledPayouts": "No payouts scheduled yet.",
+    "scheduledSuccess": "Payout of ₹{{amount}} scheduled for {{date}}."
   },
   "profile": {
     "title": "Farmer Profile",
@@ -314,7 +327,28 @@
     "uploading": "Uploading...",
     "fileTooLarge": "File size must be less than 5MB",
     "kycUploadedSuccess": "KYC document uploaded successfully.",
-    "kycUploaded": "KYC document uploaded"
+    "kycUploaded": "KYC document uploaded",
+    "kyc": {
+      "sectionTitle": "Marketplace KYC",
+      "subtitle": "Submit a document type and reference number for compliance review.",
+      "documentType": "Document type",
+      "documentTypePlaceholder": "e.g. Aadhaar, PAN, land record",
+      "referenceLabel": "Reference number",
+      "referencePlaceholder": "Document reference / ID",
+      "submit": "Submit KYC Document",
+      "submitting": "Submitting...",
+      "submittedToast": "KYC document submitted for review.",
+      "failedToast": "Could not submit the KYC document. Try again.",
+      "formIncomplete": "Enter both document type and reference number.",
+      "statusTitle": "Current KYC status",
+      "status": {
+        "pending": "Pending review",
+        "submitted": "Submitted",
+        "approved": "Approved",
+        "verified": "Verified",
+        "rejected": "Rejected"
+      }
+    }
   },
   "farmMap": {
     "title": "Farm location (optional)",
@@ -376,5 +410,103 @@
     "noSampleTitle": "No Leaf Sample Selected",
     "noSampleDesc": "Select a crop and upload a leaf photograph or pick a sample on the left to view diagnostics.",
     "supportedCrops": "Supported crops: Tomato, Potato, Onion, Rice, Chilli, and more"
+  },
+  "bookings": {
+    "eyebrow": "Advance Contracts",
+    "title": "Incoming Forward Bookings",
+    "subtitle": "Accept, dispatch, and fulfil buyer advance harvest contracts.",
+    "loading": "Loading bookings...",
+    "emptyTitle": "No forward bookings yet",
+    "emptyDesc": "Buyer advance contracts will appear here for acceptance.",
+    "windowLabel": "Delivery {{start}} – {{end}}",
+    "accept": "Accept",
+    "reject": "Reject",
+    "fulfill": "Mark Fulfilled",
+    "updatedToast": "Booking updated.",
+    "failedToast": "Could not update the booking."
+  },
+  "pools": {
+    "eyebrow": "Collective Bargaining",
+    "title": "Group Pools",
+    "subtitle": "Combine harvest volumes with nearby farmers to unlock wholesale rates.",
+    "createTitle": "Create a Pool",
+    "crop": "Crop",
+    "cropPlaceholder": "e.g. Tomato, Onion",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "targetPrice": "Target price (₹/unit)",
+    "memberIds": "Member farmer IDs",
+    "memberIdsPlaceholder": "Comma-separated farmer IDs",
+    "submit": "Create Pool",
+    "submitting": "Creating...",
+    "mineTitle": "My Pools",
+    "loading": "Loading pools...",
+    "emptyTitle": "No pools yet",
+    "emptyDesc": "Create a group pool to bargain collectively.",
+    "members": "{{count}} members",
+    "createdToast": "Group pool created.",
+    "failedToast": "Could not create the pool.",
+    "formIncomplete": "Fill crop, quantity, and target price."
+  },
+  "transportJobs": {
+    "eyebrow": "Dispatch marketplace",
+    "title": "Transport jobs",
+    "subtitle": "Post a dispatch job, compare transporter offers, and follow the vehicle live.",
+    "postJobTitle": "Post a transport job",
+    "origin": "Pickup (origin)",
+    "destination": "Delivery (destination)",
+    "vehicleType": "Vehicle type",
+    "capacityKg": "Capacity (kg)",
+    "scheduledFor": "Scheduled date",
+    "expectedPrice": "Expected price (₹)",
+    "orderIdOptional": "Order ID (optional)",
+    "orderIdPlaceholder": "Link this job to an order",
+    "notes": "Notes for transporters",
+    "postJob": "Post job",
+    "jobPosted": "Transport job posted",
+    "jobFailed": "Could not post the job. Check the fields and try again.",
+    "myJobsTitle": "My jobs",
+    "openJobsTitle": "Open jobs near you",
+    "noJobs": "No transport jobs yet. Post one above or bid on an open job.",
+    "noOpenJobs": "No open jobs right now.",
+    "offersTitle": "Offers",
+    "noOffers": "No offers yet.",
+    "pendingOffers": "{{count}} pending",
+    "acceptOffer": "Accept",
+    "withdrawOffer": "Withdraw",
+    "offerSent": "Offer sent",
+    "offerAccepted": "Offer accepted. Happy dispatch!",
+    "offerWithdrawn": "Offer withdrawn",
+    "offerFailed": "Could not send that offer. Try again.",
+    "yourOfferPrice": "Your price (₹)",
+    "driverName": "Driver name",
+    "driverPhone": "Driver phone",
+    "plateNumber": "Vehicle number",
+    "etaHours": "ETA (hours)",
+    "offerMessage": "Message",
+    "sendOffer": "Send offer",
+    "statuses": {
+      "open": "Open",
+      "assigned": "Assigned",
+      "in_transit": "In transit",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "offerStatuses": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "trackingTitle": "Live tracking",
+    "lastPing": "Last ping",
+    "shareLocation": "Share my location",
+    "locationShared": "Location shared with the shipper",
+    "locationFailed": "Could not share location. Check browser permission.",
+    "transporterProfileTitle": "Transporter profile",
+    "serviceArea": "Service area",
+    "saveProfile": "Save transporter profile",
+    "profileSaved": "Transporter profile saved",
+    "fromTo": "{{origin}} → {{destination}}"
   }
 }

@@ -3,16 +3,46 @@ import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bell, X, AlertTriangle, Package, Truck, IndianRupee, Shield } from 'lucide-react'
 import { formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
+import { useAuth } from '../../hooks/useAuth'
+import { fetchNotifications, markNotificationRead } from '../../lib/marketApi'
+import { subscribeToNotifications } from '../../lib/realtime'
+import { supabase } from '../../lib/supabaseClient'
 
 const DEMO_KEYS = { 'notif-1': 'order', 'notif-2': 'escrow', 'notif-3': 'alert' }
 
 export default function Notifications() {
   const { t, i18n } = useTranslation('common')
+  const { user } = useAuth()
   const [notifications, setNotifications] = useState([])
   const [isOpen, setIsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
 
+  // Signed-in users see real backend notifications (live via realtime);
+  // local demo sessions keep the localStorage demo drawer below.
   useEffect(() => {
+    if (!user?.id) return undefined
+    let active = true
+    const loadRemote = async () => {
+      const rows = await fetchNotifications()
+      if (!active || !Array.isArray(rows) || rows.length === 0) return
+      const mapped = rows.map((row) => ({
+        id: row.id,
+        type: row.type || 'order',
+        title: row.title,
+        message: row.body || row.message || '',
+        time: row.created_at,
+        read: Boolean(row.read),
+      }))
+      setNotifications(mapped)
+      setUnreadCount(mapped.filter((n) => !n.read).length)
+    }
+    loadRemote()
+    const unsubscribe = subscribeToNotifications(supabase, user.id, loadRemote)
+    return () => { active = false; unsubscribe() }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (user?.id) return undefined
     const loadNotifications = () => {
       try {
         const stored = JSON.parse(localStorage.getItem('agrimart_notifications') || '[]')
@@ -65,20 +95,23 @@ export default function Notifications() {
 
     const interval = setInterval(loadNotifications, 30000)
     return () => clearInterval(interval)
-  }, [])
+  }, [user?.id])
 
   const markAsRead = (id) => {
     const updated = notifications.map((n) => (n.id === id ? { ...n, read: true } : n))
     setNotifications(updated)
     setUnreadCount(updated.filter((n) => !n.read).length)
-    localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
+    if (user?.id) markNotificationRead(id)
+    else localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
   }
 
   const markAllAsRead = () => {
+    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id)
     const updated = notifications.map((n) => ({ ...n, read: true }))
     setNotifications(updated)
     setUnreadCount(0)
-    localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
+    if (user?.id) unreadIds.forEach((id) => markNotificationRead(id))
+    else localStorage.setItem('agrimart_notifications', JSON.stringify(updated))
   }
 
   const clearNotification = (id) => {

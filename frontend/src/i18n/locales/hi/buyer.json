@@ -26,7 +26,7 @@
     "gradeA": "ग्रेड A",
     "gradeB": "ग्रेड B",
     "maxPrice": "अधिकतम मूल्य (₹/{{unit}})",
-    "maxPricePlaceholder": "उदा. 40",
+    "maxPricePlaceholder": "जैसे 40",
     "sortBy": "क्रमबद्ध करें",
     "sortRecommended": "अनुशंसित",
     "sortPriceAsc": "मूल्य: कम से अधिक",
@@ -86,7 +86,10 @@
     "quantity": "मात्रा",
     "unitPrice": "इकाई मूल्य",
     "escrowAmount": "एस्क्रो राशि",
-    "confirmDeliveryRelease": "डिलीवरी की पुष्टि करें और एस्क्रो जारी करें"
+    "confirmDeliveryRelease": "डिलीवरी की पुष्टि करें और एस्क्रो जारी करें",
+    "payWithRazorpay": "Razorpay से भुगतान करें",
+    "paymentSuccess": "भुगतान सत्यापित। एस्क्रो लॉक।",
+    "paymentFailed": "भुगतान सत्यापित नहीं हो सका।"
   },
   "tracking": {
     "steps": {
@@ -122,7 +125,13 @@
     "verifiedSupplier": "सत्यापित आपूर्तिकर्ता",
     "districtLabel": "{{district}} ज़िला",
     "escrowLedger": "एस्क्रो खाता",
-    "escrowStatus": "स्थिति: {{status}}"
+    "escrowStatus": "स्थिति: {{status}}",
+    "liveTitle": "लाइव शिपमेंट",
+    "liveDriver": "ड्राइवर",
+    "liveVehicle": "वाहन",
+    "liveUpdated": "अंतिम स्थान अपडेट",
+    "liveCoordinates": "वर्तमान निर्देशांक",
+    "liveMapLabel": "लाइव वाहन मानचित्र"
   },
   "profile": {
     "eyebrow": "खाता सेटिंग्स",
@@ -268,5 +277,60 @@
       "general": "\"{{query}}\" के संबंध में, आप AgriMart कैटलॉग पर लाइव APMC मंडी बेंचमार्क देख सकते हैं और रमेश गौड़ा जैसे सत्यापित किसानों से सीधे जुड़ सकते हैं।",
       "offline": "\"{{query}}\" के लिए, कृपया AgriMart उपज कैटलॉग देखें जहाँ किसान रमेश गौड़ा ₹28/किग्रा पर टमाटर और सुरेश पाटिल ₹32/किग्रा पर प्याज़ देते हैं।"
     }
+  },
+  "savedSearches": {
+    "title": "सहेजी गई खोजें",
+    "save": "वर्तमान खोज सहेजें",
+    "empty": "अभी कोई सहेजी खोज नहीं",
+    "remove": "सहेजी खोज हटाएँ",
+    "minPrice": "न्यूनतम मूल्य",
+    "minPricePlaceholder": "₹"
+  },
+  "negotiation": {
+    "offerLabel": "आपका प्रस्ताव (₹/किग्रा)",
+    "suggest": "प्रतिप्रस्ताव सुझाएँ",
+    "suggested": "सुझाया गया प्रतिप्रस्ताव: {{price}}",
+    "marketMedian": "बाज़ार मध्यम: {{price}}",
+    "failed": "सुझाव ऑफ़लाइन उपलब्ध नहीं है।"
+  },
+  "invoice": {
+    "loading": "इनवॉइस तैयार हो रहा है...",
+    "download": "इनवॉइस डाउनलोड करें",
+    "print": "प्रिंट",
+    "failed": "इनवॉइस अभी उपलब्ध नहीं है।",
+    "modalTitle": "इनवॉइस {{id}}",
+    "orderLabel": "ऑर्डर",
+    "buyerLabel": "खरीदार",
+    "farmerLabel": "किसान",
+    "subtotal": "उपयोग",
+    "taxes": "कर",
+    "total": "कुल"
+  },
+  "bookings": {
+    "eyebrow": "पूर्व अनुबंध",
+    "title": "पूर्व बुकिंग",
+    "subtitle": "आज की बेंचमार्क कीमतों पर भविष्य की फसल सुरक्षित करें।",
+    "createTitle": "पूर्व बुकिंग बनाएँ",
+    "crop": "फसल",
+    "cropPlaceholder": "जैसे टमाटर, प्याज़",
+    "quantity": "मात्रा",
+    "unit": "इकाई",
+    "pricePerUnit": "प्रति इकाई मूल्य (₹)",
+    "windowStart": "आपूर्ति विंडो प्रारंभ",
+    "windowEnd": "आपूर्ति विंडो समाप्त",
+    "notes": "किसान हेतु टिप्पणियाँ",
+    "notesPlaceholder": "ग्रेड, पैकिंग, या डिस्पैच प्राथमिकताएँ",
+    "submit": "बुकिंग बनाएँ",
+    "submitting": "बनाई जा रही है...",
+    "mineTitle": "मेरी पूर्व बुकिंग",
+    "loading": "बुकिंग लोड हो रही हैं...",
+    "emptyTitle": "अभी कोई पूर्व बुकिंग नहीं",
+    "emptyDesc": "भविष्य की फसल सुरक्षित करने हेतु अग्रिम अनुबंध बनाएँ।",
+    "cancel": "रद्द करें",
+    "cancelledToast": "बुकिंग रद्द हुई।",
+    "createdToast": "पूर्व बुकिंग बन गई।",
+    "failedToast": "बुकिंग सहेजी नहीं जा सकी।",
+    "formIncomplete": "फसल, मात्रा और प्रति इकाई मूल्य भरें।",
+    "windowLabel": "आपूर्ति {{start}} – {{end}}"
   }
 }

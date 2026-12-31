@@ -3,7 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, User, Store, ShoppingCart, Truck,
-  MessageSquare, Sprout, ChevronLeft, ChevronRight, Settings
+  MessageSquare, Sprout, ChevronLeft, ChevronRight, Settings, CalendarClock, Bell
 } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
@@ -14,6 +14,9 @@ const navigation = [
   { name: 'market', href: '/buyer/market', icon: Store, labelKey: 'layout.marketCatalog' },
   { name: 'cart', href: '/buyer/cart', icon: ShoppingCart, labelKey: 'layout.cartPools' },
   { name: 'orders', href: '/buyer/orders', icon: Truck, labelKey: 'layout.activeOrders' },
+  { name: 'bookings', href: '/buyer/bookings', icon: CalendarClock, labelKey: 'layout.forwardBookings' },
+  { name: 'transport', href: '/buyer/transport', icon: Truck, labelKey: 'layout.transportMarketplace' },
+  { name: 'notifications', href: '/notifications', icon: Bell, labelKey: 'layout.notifications' },
   { name: 'chatbot', href: '/buyer/chatbot', icon: MessageSquare, labelKey: 'layout.demandForecast' },
   { name: 'profile', href: '/buyer/profile', icon: User, labelKey: 'layout.businessProfile' },
 ]

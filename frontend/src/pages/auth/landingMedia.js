@@ -1,6 +1,4 @@
-// Local design-review media only. vite.config.js aliases this module to the
-// empty fallback for production builds, so these reference frames are never
-// emitted into a release bundle.
+// Local review also includes the maize illustration.
 const media = import.meta.glob('./local-sequence/*.{avif,svg}', {
   eager: true,
   query: '?inline',

@@ -3,10 +3,13 @@ import { useState, useEffect } from 'react'
 import { normalizeOrder } from '../../lib/orderData'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
-import { Loader2, Truck, MapPin, CheckCircle2 } from 'lucide-react'
+import { Loader2, Truck, MapPin, CheckCircle2, Navigation } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui/Badge'
 import { translateCrop, translateDataValue, formatLocalizedNumber } from '../../lib/i18nData'
+import { fetchTransportByOrder, recordTransportLocation, updateTransportStatus } from '../../lib/transportApi'
+import { subscribeTable } from '../../lib/realtime'
+import { supabase } from '../../lib/supabaseClient'
 
 const DISPATCH_STATUSES = [
   { key: 'Picked Up', labelKey: 'dispatch.statuses.pickedUpLogistics' },
@@ -19,7 +22,7 @@ export default function DispatchManager() {
   const { t: tc } = useTranslation('common')
   const { t: td } = useTranslation('data')
   const { profile } = useAuth()
-  const { success: showSuccess } = useToast()
+  const { success: showSuccess, error: showError } = useToast()
 
   const [dispatches, setDispatches] = useState([])
   const [loading, setLoading] = useState(true)
@@ -27,6 +30,8 @@ export default function DispatchManager() {
   useEffect(() => {
     fetchDispatches()
   }, [profile])
+
+  useEffect(() => subscribeTable(supabase, { table: 'transports' }, () => { fetchDispatches() }), [profile?.farmer_id])
 
   const fetchDispatches = async () => {
     setLoading(true)
@@ -69,11 +74,20 @@ export default function DispatchManager() {
       localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
     }
 
-    setDispatches(list)
+    // Attach real transport rows when the backend has them (marketplace jobs).
+    const enriched = await Promise.all(list.map(async (item) => {
+      const transport = await fetchTransportByOrder(item.id)
+      return transport?.id
+        ? { ...item, transport_id: transport.id, dispatch_status: transport.dispatch || item.dispatch_status }
+        : item
+    }))
+
+    setDispatches(enriched)
     setLoading(false)
   }
 
-  const handleUpdateDispatch = (orderId, updates) => {
+  const handleUpdateDispatch = async (orderId, updates) => {
+    const current = dispatches.find((item) => item.id === orderId)
     const updated = dispatches.map((item) => {
       if (item.id === orderId) {
         const newObj = { ...item, ...updates }
@@ -87,7 +101,35 @@ export default function DispatchManager() {
 
     setDispatches(updated)
     localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
+
+    // Persist status to the backend transport row when one exists; the
+    // backend also advances the linked order/job states.
+    if (current?.transport_id && updates.dispatch_status) {
+      await updateTransportStatus(current.transport_id, updates.dispatch_status)
+    }
     showSuccess(t('dispatch.dispatchUpdated'))
+  }
+
+  const handleShareLocation = async (item) => {
+    let transportId = item.transport_id
+    if (!transportId) {
+      const transport = await fetchTransportByOrder(item.id)
+      transportId = transport?.id
+    }
+    if (!transportId || !navigator.geolocation) {
+      showError(t('transportJobs.locationFailed'))
+      return
+    }
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const saved = await recordTransportLocation(transportId, {
+        lat: Number(pos.coords.latitude.toFixed(6)),
+        lng: Number(pos.coords.longitude.toFixed(6)),
+        speed_kmh: pos.coords.speed != null ? Number(pos.coords.speed.toFixed(1)) : null,
+        source: 'browser',
+      })
+      if (saved) showSuccess(t('transportJobs.locationShared'))
+      else showError(t('transportJobs.locationFailed'))
+    }, () => showError(t('transportJobs.locationFailed')), { enableHighAccuracy: true, timeout: 15000 })
   }
 
   if (loading) {
@@ -189,6 +231,14 @@ export default function DispatchManager() {
                     </select>
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={() => handleShareLocation(dispatch)}
+                    className="px-3 py-2 bg-oat hover:bg-canopy-tint border border-hairline text-loam font-semibold text-xs rounded-xl inline-flex items-center gap-1.5"
+                  >
+                    <Navigation className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    {t('transportJobs.shareLocation')}
+                  </button>
                   {currentTransit === 'Arrived' && (
                     <span className="text-xs font-semibold text-status-verified flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> {t('dispatch.payoutUnlocked')}
