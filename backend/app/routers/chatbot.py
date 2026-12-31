@@ -17,6 +17,7 @@ router = APIRouter()
 
 class AssistantRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000, pattern=r"\S")
+    language: Optional[str] = Field(default=None, pattern="^(en|hi|kn)$")
 
 
 class AssistantResponse(BaseModel):
@@ -27,7 +28,7 @@ class AssistantResponse(BaseModel):
 async def assistant(
     request: AssistantRequest, settings: Settings = Depends(get_settings)
 ) -> AssistantResponse:
-    answer = await generate_answer(request.query.strip(), settings)
+    answer = await generate_answer(request.query.strip(), settings, language=request.language)
     if not answer:
         raise HTTPException(status_code=503, detail="Assistant unavailable")
     return AssistantResponse(answer=answer)

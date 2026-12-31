@@ -79,6 +79,7 @@ async def authenticate_websocket_user(token: str) -> Optional[Dict[str, Any]]:
 async def voice_agent_stream(
     websocket: WebSocket,
     token: Optional[str] = Query(default=None),
+    language: Optional[str] = Query(default=None, pattern="^(en|hi|kn)$"),
 ):
     """
     Real-time Pipecat WebSocket endpoint: `WS /voice/agent-stream`.
@@ -97,4 +98,5 @@ async def voice_agent_stream(
         farmer_id=user["id"],
         farmer_jwt=jwt_token,
         farmer_district=user.get("district", "Bangalore Urban"),
+        language=language,
     )

@@ -3,7 +3,7 @@ import { hasGoogleIdentity, isMarketplaceRole } from './googleAuth.js'
 export const dashboardFor = role => ({
   farmer: '/farmer/dashboard',
   buyer: '/buyer/market',
-  admin: '/admin/metrics'
+  admin: '/admin'
 })[role] || '/role-select'
 
 async function storedRole(client, id) {

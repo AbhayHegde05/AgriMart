@@ -1,46 +1,15 @@
 // Admin Portal — Escrow Ledger & Settlement Release Manager
+// Ledger rows and settlements go through the FastAPI admin router
+// (GET /admin/escrow, POST /admin/escrow/{id}/release|refund).
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui'
 import { translateCrop, formatLocalizedNumber } from '../../lib/i18nData'
+import { fetchAdminEscrow, releaseEscrow, refundEscrow } from '../../lib/adminApi'
 import {
   Search, Lock, CheckCircle2, RotateCcw, ShieldCheck
 } from 'lucide-react'
-
-const DEMO_TRANSACTIONS = [
-  {
-    id: 'TXN-9021',
-    order_id: 'ORD-84210',
-    amount: 2880,
-    escrow_status: 'Locked',
-    crop_type: 'Tomato',
-    qty: 120,
-    listing_id: 'cat-1',
-    created_at: new Date(Date.now() - 86400000).toISOString()
-  },
-  {
-    id: 'TXN-9018',
-    order_id: 'ORD-84175',
-    amount: 5600,
-    escrow_status: 'Locked',
-    crop_type: 'Onion',
-    qty: 200,
-    listing_id: 'cat-2',
-    created_at: new Date(Date.now() - 172800000).toISOString()
-  },
-  {
-    id: 'TXN-8994',
-    order_id: 'ORD-84012',
-    amount: 11000,
-    escrow_status: 'Released',
-    crop_type: 'Rice',
-    qty: 250,
-    listing_id: 'cat-5',
-    created_at: new Date(Date.now() - 345600000).toISOString()
-  }
-]
 
 function EscrowManager() {
   const { t, i18n } = useTranslation(['admin', 'common'])
@@ -48,6 +17,8 @@ function EscrowManager() {
   const toast = useToast()
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [actingId, setActingId] = useState(null)
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
 
@@ -57,68 +28,48 @@ function EscrowManager() {
 
   const fetchEscrows = async () => {
     setLoading(true)
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+    setFailed(false)
     try {
-      const query = supabase
-        .from('transactions')
-        .select('*, orders(id, qty, listing_id, status, produce_listings(crop_type))')
-        .order('created_at', { ascending: false })
-
-      const { data, error } = await Promise.race([query, timeout])
-      if (error || !data || data.length === 0) {
-        setTransactions(DEMO_TRANSACTIONS)
-      } else {
-        setTransactions(
-          data.map(row => ({
-            id: row.id,
-            order_id: row.order_id,
-            amount: Number(row.amount || 0),
-            escrow_status: row.status || 'Locked',
-            crop_type: row.orders?.produce_listings?.crop_type || t('common:defaults.produce'),
-            qty: row.orders?.qty || 0,
-            listing_id: row.orders?.listing_id || null,
-            created_at: row.created_at
-          }))
-        )
-      }
+      const rows = await fetchAdminEscrow()
+      setTransactions(Array.isArray(rows) ? rows : [])
     } catch {
-      setTransactions(DEMO_TRANSACTIONS)
+      setTransactions([])
+      setFailed(true)
     } finally {
       setLoading(false)
     }
   }
 
   const handleRelease = async (txn) => {
-    setTransactions(prev =>
-      prev.map(t => (t.id === txn.id ? { ...t, escrow_status: 'Released' } : t))
-    )
+    setActingId(txn.id)
     try {
-      await supabase.from('transactions').update({ status: 'Released' }).eq('id', txn.id)
-      if (txn.order_id) {
-        await supabase.from('orders').update({ status: 'Completed' }).eq('id', txn.order_id)
-      }
+      await releaseEscrow(txn.id)
+      setTransactions(prev =>
+        prev.map(t => (t.id === txn.id ? { ...t, escrow_status: 'Released', order_status: 'Completed' } : t))
+      )
+      toast.success(t('escrow.releaseToast', { amount: formatLocalizedNumber(txn.amount, i18n.language) }))
     } catch {
-      // Demo fallback
+      toast.error(t('escrow.actionFailed'))
+      await fetchEscrows()
+    } finally {
+      setActingId(null)
     }
-    toast.success(t('escrow.releaseToast', { amount: formatLocalizedNumber(txn.amount, i18n.language) }))
   }
 
   const handleRefund = async (txn) => {
-    setTransactions(prev =>
-      prev.map(t => (t.id === txn.id ? { ...t, escrow_status: 'Refunded' } : t))
-    )
+    setActingId(txn.id)
     try {
-      await supabase.from('transactions').update({ status: 'Refunded' }).eq('id', txn.id)
-      if (txn.order_id) {
-        await supabase.from('orders').update({ status: 'Cancelled' }).eq('id', txn.order_id)
-      }
-      if (txn.listing_id && txn.qty) {
-        await supabase.rpc('release_stock', { p_listing_id: txn.listing_id, p_qty: txn.qty })
-      }
+      await refundEscrow(txn.id)
+      setTransactions(prev =>
+        prev.map(t => (t.id === txn.id ? { ...t, escrow_status: 'Refunded', order_status: 'Cancelled' } : t))
+      )
+      toast.info(t('escrow.refundToast', { amount: formatLocalizedNumber(txn.amount, i18n.language) }))
     } catch {
-      // Demo fallback
+      toast.error(t('escrow.actionFailed'))
+      await fetchEscrows()
+    } finally {
+      setActingId(null)
     }
-    toast.info(t('escrow.refundToast', { amount: formatLocalizedNumber(txn.amount, i18n.language) }))
   }
 
   const filtered = transactions.filter(t => {
@@ -168,6 +119,15 @@ function EscrowManager() {
           </div>
         </div>
       </div>
+
+      {failed && (
+        <div role="alert" className="plane-1 p-5 bg-status-dispute/5 border-status-dispute/20 flex items-center justify-between gap-3">
+          <p className="text-sm text-status-dispute">{t('escrow.loadError')}</p>
+          <button type="button" onClick={fetchEscrows} className="px-3 py-1.5 rounded-lg border border-status-dispute/30 bg-surface text-xs font-medium text-status-dispute shrink-0">
+            {t('common:actions.refresh')}
+          </button>
+        </div>
+      )}
 
       {/* Filters & Search */}
       <div className="plane-1 p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
@@ -250,7 +210,8 @@ function EscrowManager() {
                           <button
                             type="button"
                             onClick={() => handleRelease(txn)}
-                            className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
+                            disabled={actingId === txn.id}
+                            className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-50"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                             {t('escrow.release')}
@@ -258,7 +219,8 @@ function EscrowManager() {
                           <button
                             type="button"
                             onClick={() => handleRefund(txn)}
-                            className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-loam inline-flex items-center gap-1.5 transition-colors"
+                            disabled={actingId === txn.id}
+                            className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-loam inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
                           >
                             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
                             {t('escrow.refund')}

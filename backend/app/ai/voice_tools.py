@@ -437,7 +437,7 @@ class VoiceToolExecutor:
         Deterministic SpeechAdapter fallback when Groq/Ollama are unavailable.
         Parses text, executes listing or clarify tool, and returns short spoken reply text.
         """
-        cleaned = (text or "").strip()
+        cleaned = re.sub(r"(?<=\d),(?=\d{3}\b)", "", (text or "").strip())
         lower = cleaned.lower()
 
         crop = speech_adapter._extract_crop(cleaned)
@@ -446,6 +446,10 @@ class VoiceToolExecutor:
         if any(kw in lower for kw in ("market price", "apmc", "rate today", "मंडी भाव", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ")) and crop:
             res = await self.execute_tool("check_market_price", {"crop_type": crop, "district": district})
             modal = res.get("modal_price")
+            if language == "hi":
+                return f"आज मंडी भाव {modal:g} रुपये प्रति किलो है।" if modal is not None else "मंडी भाव की जाँच की गई।"
+            if language == "kn":
+                return f"ಇಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಪ್ರತಿ ಕಿಲೋಗೆ {modal:g} ರೂಪಾಯಿ." if modal is not None else "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿದೆ."
             if modal is not None:
                 return f"Today's APMC modal price for {crop} in {district} is {modal:g} rupees per kg."
             return f"Checked APMC market rates for {crop} in {district}."
@@ -463,7 +467,12 @@ class VoiceToolExecutor:
                 unit = "kg"
             qty = normalize_quantity_to_kg(float(qty_match.group(1)), unit)
 
-        price = speech_adapter._extract_price(cleaned)
+        remaining = cleaned.replace(qty_match.group(0), " ", 1) if qty_match else cleaned
+        price = speech_adapter._extract_price(remaining)
+        if price is None:
+            match = re.search(r"(?:₹|rs\.?|रुपये|ರೂಪಾಯಿ)\s*(\d+(?:\.\d+)?)", remaining, re.I)
+            if match:
+                price = float(match.group(1))
 
         missing = []
         if not crop:
@@ -475,8 +484,8 @@ class VoiceToolExecutor:
 
         if missing:
             reply_map = {
-                "kn": f"ದಯವಿಟ್ಟು {', '.join(missing)} ವಿವರಗಳನ್ನು ತಿಳಿಸಿ.",
-                "hi": f"कृपया {', '.join(missing)} की जानकारी बताएं।",
+                "kn": "ದಯವಿಟ್ಟು ಬೆಳೆ, ಅದರ ಪ್ರಮಾಣ ಮತ್ತು ಪ್ರತಿ ಕಿಲೋ ಬೆಲೆಯನ್ನು ಹೇಳಿ.",
+                "hi": "कृपया फसल, मात्रा और प्रति किलो कीमत बताएं।",
                 "en": f"Please specify {', '.join(missing)}. For example: list 30 kg of tomato at 25 rupees per kg.",
             }
             reply = reply_map.get(language, reply_map["en"])
@@ -492,4 +501,15 @@ class VoiceToolExecutor:
                 "district": district,
             },
         )
+        if language in ("hi", "kn"):
+            if res.get("status") == "flagged":
+                return "आपकी फसल की जानकारी समीक्षा के लिए भेजी गई है।" if language == "hi" else "ನಿಮ್ಮ ಬೆಳೆ ವಿವರಗಳನ್ನು ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ."
+            if res.get("status") != "created":
+                return "फसल जोड़ नहीं पाए। फिर कोशिश करें।" if language == "hi" else "ಬೆಳೆಯನ್ನು ಸೇರಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+            native = next((name for name, value in speech_adapter.CROP_MAPPINGS.items()
+                           if value == crop and ("\u0900" <= name[0] <= "\u097f" if language == "hi"
+                                                 else "\u0c80" <= name[0] <= "\u0cff")), crop)
+            if language == "hi":
+                return f"{qty:g} किलो {native} को {price:g} रुपये प्रति किलो के हिसाब से बिक्री के लिए जोड़ा गया है।"
+            return f"{qty:g} ಕಿಲೋ {native} ಅನ್ನು ಪ್ರತಿ ಕಿಲೋಗೆ {price:g} ರೂಪಾಯಿಯಂತೆ ಮಾರಾಟಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ."
         return res.get("spoken_summary") or res.get("message") or f"Listed {qty:g} kg of {crop} at {price:g} rupees per kg."

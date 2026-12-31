@@ -105,7 +105,7 @@ export const AuthProvider = ({ children }) => {
   const signInWithGoogle = role => startGoogleSignIn(supabase.auth, role)
 
   const signInDemo = role => {
-    if (session || loading) return
+    if (session || loading || role === 'admin') return
     const preview = demoAccount(role)
     cacheDemoAccount(preview)
     setDemo(preview)
@@ -137,6 +137,7 @@ export const AuthProvider = ({ children }) => {
           const payload = {}
           if ('full_name' in updates) payload.full_name = updates.full_name
           if ('district' in updates) payload.district = updates.district
+          if ('marketplace_phone' in updates) payload.marketplace_phone = updates.marketplace_phone
           if ('land_size' in updates) {
             payload.land_size = updates.land_size === '' || updates.land_size == null
               ? null
@@ -195,6 +196,9 @@ export const AuthProvider = ({ children }) => {
       user,
       profile,
       loading,
+      // True only for localStorage demo previews (no Supabase session).
+      // Admin routes reject demo users outright.
+      isDemo: !session && Boolean(demo),
       profileError,
       retryProfile,
       callbackError: callback?.error,

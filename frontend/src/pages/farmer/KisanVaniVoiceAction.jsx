@@ -19,10 +19,10 @@ const LANGUAGES = [
 ]
 
 const SAMPLE_PROMPTS = [
-  { labelKey: 'kisanVani.samplePrompts.one', text: 'list 30kg of tomato, 25rs per kg', lang: 'en' },
-  { labelKey: 'kisanVani.samplePrompts.two', text: '5 quintal pyaaz, 30 rs/kg', lang: 'hi' },
-  { labelKey: 'kisanVani.samplePrompts.three', text: 'ನನ್ನ ಬಳಿ 200 ಕಿಲೋ ಟೊಮ್ಯಾಟೊ 28 ರೂಪಾಯಿ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇದೆ', lang: 'kn' },
-  { labelKey: 'kisanVani.samplePrompts.four', text: 'What is the market price of Tomato in Bangalore?', lang: 'en' },
+  { labelKey: 'kisanVani.samplePrompts.one', text: 'list 30kg of tomato, 25rs per kg' },
+  { labelKey: 'kisanVani.samplePrompts.two', text: '5 क्विंटल प्याज़, 30 रुपये प्रति किलो' },
+  { labelKey: 'kisanVani.samplePrompts.three', text: 'ನನ್ನ ಬಳಿ 200 ಕಿಲೋ ಟೊಮ್ಯಾಟೊ 28 ರೂಪಾಯಿ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇದೆ' },
+  { labelKey: 'kisanVani.samplePrompts.four', text: 'What is the market price of Tomato in Bangalore?' },
 ]
 
 const STEPS = [
@@ -47,7 +47,7 @@ export default function KisanVaniVoiceAction() {
   const navigate = useNavigate()
   const { user, profile } = useAuth()
 
-  const [selectedLanguage, setSelectedLanguage] = useState('en')
+  const selectedLanguage = (i18n.resolvedLanguage || i18n.language).split(/[-_]/)[0]
   const [manualText, setManualText] = useState('')
 
   const {
@@ -80,7 +80,7 @@ export default function KisanVaniVoiceAction() {
 
   const handleSubmitText = (e) => {
     e?.preventDefault()
-    if (!manualText.trim()) return
+    if (recording || processing || !manualText.trim()) return
     sendTextPrompt(manualText, selectedLanguage)
   }
 
@@ -136,7 +136,8 @@ export default function KisanVaniVoiceAction() {
           {LANGUAGES.map((lang) => (
             <button
               key={lang.code}
-              onClick={() => setSelectedLanguage(lang.code)}
+              aria-pressed={selectedLanguage === lang.code}
+              onClick={() => i18n.changeLanguage(lang.code)}
               title={tc(`language.${lang.code === 'en' ? 'english' : lang.code === 'hi' ? 'hindi' : 'kannada'}`)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 selectedLanguage === lang.code
@@ -280,7 +281,7 @@ export default function KisanVaniVoiceAction() {
               />
               <button
                 type="submit"
-                disabled={processing || !manualText.trim()}
+                disabled={recording || processing || !manualText.trim()}
                 className="btn-canopy px-4 py-2.5 text-sm shrink-0 disabled:opacity-50"
               >
                 {tc('actions.send')}
@@ -296,10 +297,10 @@ export default function KisanVaniVoiceAction() {
               {SAMPLE_PROMPTS.map((sample, idx) => (
                 <button
                   key={idx}
+                  disabled={recording || processing}
                   onClick={() => {
-                    setSelectedLanguage(sample.lang)
                     setManualText(sample.text)
-                    sendTextPrompt(sample.text, sample.lang)
+                    sendTextPrompt(sample.text, selectedLanguage)
                   }}
                   className="px-3 py-1.5 bg-canvas hover:bg-canopy-tint border border-hairline hover:border-canopy/30 rounded-xl text-xs font-medium text-loam transition-colors text-left"
                 >
@@ -449,7 +450,7 @@ export default function KisanVaniVoiceAction() {
 
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-status-dispute font-semibold">
-                {error}
+                <span role="alert">{error}</span>
               </div>
             )}
           </Card>

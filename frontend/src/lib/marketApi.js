@@ -15,7 +15,8 @@ async function authHeaders() {
   }
 }
 
-export async function request(path, { method = 'GET', body, timeoutMs = 6000 } = {}) {
+export async function request(path, options = {}) {
+  const { method = 'GET', body, timeoutMs = 6000 } = options || {}
   const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(await authHeaders()) }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
@@ -107,6 +108,9 @@ export function markNotificationRead(id) {
 // KYC
 export function submitKycDocument(payload) {
   return fetchOr('/kyc/documents', { method: 'POST', body: payload }, null)
+}
+export function submitFarmerCredentials(payload) {
+  return fetchOr('/kyc/farmer-credentials', { method: 'POST', body: payload }, null)
 }
 export function fetchKycStatus() {
   return fetchOr('/kyc/status', null, null)

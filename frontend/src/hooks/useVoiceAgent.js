@@ -5,11 +5,11 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { API_BASE } from '../lib/api'
 
-const LANG_BCP47 = {
-  en: 'en-IN',
-  hi: 'hi-IN',
-  kn: 'kn-IN',
-}
+import i18n from '../i18n'
+import { translateCrop, translateDistrict } from '../lib/i18nData'
+import { LANG_BCP47, preferredVoice, recognitionText, normalizeSpeech, parseListingOfflineFallback } from '../lib/voiceLanguage'
+
+const voiceText = (lang, key, params) => i18n.t('farmer:kisanVani.' + key, { lng: lang, ...params })
 
 function toWebSocketUrl(httpBase) {
   const url = new URL(httpBase, window.location.origin)
@@ -36,54 +36,6 @@ function downsampleTo16kPCM(float32Array, inputSampleRate) {
     view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true)
   }
   return buffer
-}
-
-function parseListingOfflineFallback(text, defaultDistrict = 'Bangalore Urban') {
-  const textLower = (text || '').toLowerCase()
-  const crops = {
-    tomato: 'Tomato', tomatoes: 'Tomato', टमाटर: 'Tomato', ಟೊಮ್ಯಾಟೊ: 'Tomato',
-    onion: 'Onion', onions: 'Onion', प्याज: 'Onion', ಈರುಳ್ಳಿ: 'Onion', pyaaz: 'Onion',
-    potato: 'Potato', potatoes: 'Potato', आलू: 'Potato', ಆಲೂಗಡ್ಡೆ: 'Potato',
-    rice: 'Rice', चावल: 'Rice', ಅಕ್ಕಿ: 'Rice',
-    wheat: 'Wheat', गेहूं: 'Wheat',
-    chilli: 'Chilli', chili: 'Chilli', मिर्च: 'Chilli', ಮೆಣಸಿನಕಾಯಿ: 'Chilli',
-    banana: 'Banana', केला: 'Banana', ಬಾಳೆಹಣ್ಣು: 'Banana',
-    coconut: 'Coconut', नारियल: 'Coconut', ತೆಂಗಿನಕಾಯಿ: 'Coconut',
-    ragi: 'Ragi', ರಾಗಿ: 'Ragi',
-    mango: 'Mango', आम: 'Mango', ಮಾವಿನಕಾಯಿ: 'Mango',
-  }
-  let crop_type = 'Tomato'
-  for (const [k, v] of Object.entries(crops)) {
-    if (textLower.includes(k)) { crop_type = v; break }
-  }
-
-  let quantity_kg = 100
-  const qtyMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:kg|kgs|kilo|kilos|kilogram|quintal|quintals|qtl|ton|tons|tonne|tonnes|किलो|क्विंटल|टन|ಕಿಲೋ|ಕ್ವಿಂಟಲ್|ಟನ್)/i) || text.match(/(\d+)/)
-  if (qtyMatch) {
-    quantity_kg = parseFloat(qtyMatch[1])
-    if (textLower.includes('quintal') || textLower.includes('क्विंटल') || textLower.includes('ಕ್ವಿಂಟಲ್')) quantity_kg *= 100
-    if (textLower.includes('ton') || textLower.includes('टन') || textLower.includes('ಟನ್')) quantity_kg *= 1000
-  }
-
-  let price_per_kg = 28
-  const priceMatch = text.match(/(?:price|rate|at|@|rs\.?|₹|rupees|रुपये|ರೂಪಾಯಿ)?\s*(\d+(?:\.\d+)?)\s*(?:rs|₹|rupees|per|\/|प्रति|ಪ್ರತಿ)/i) || text.match(/at\s*(\d+)/i) || text.match(/(\d+)\s*(?:rs|rupees|₹|रुपये)/i)
-  if (priceMatch) price_per_kg = parseFloat(priceMatch[1])
-
-  const districts = {
-    bangalore: 'Bangalore Urban', bengaluru: 'Bangalore Urban', बेंगलुरु: 'Bangalore Urban', ಬೆಂಗಳೂರು: 'Bangalore Urban',
-    mysore: 'Mysore', mysuru: 'Mysore', मैसूर: 'Mysore', ಮೈಸೂರು: 'Mysore',
-    hubli: 'Hubli', हुबली: 'Hubli', ಹುಬ್ಬಳ್ಳಿ: 'Hubli',
-    dharwad: 'Dharwad', धारवाड़: 'Dharwad', ಧಾರವಾಡ: 'Dharwad',
-    mangalore: 'Mangalore', मैंगलोर: 'Mangalore', ಮಂಗಳೂರು: 'Mangalore',
-    belgaum: 'Belgaum', बेलगाम: 'Belgaum', ಬೆಳಗಾವಿ: 'Belgaum',
-    kolar: 'Kolar', ಕೋಲಾರ: 'Kolar',
-  }
-  let district = defaultDistrict
-  for (const [k, v] of Object.entries(districts)) {
-    if (textLower.includes(k)) { district = v; break }
-  }
-
-  return { crop_type, quantity_kg, price_per_kg, district }
 }
 
 const WORKLET_CODE = `
@@ -129,9 +81,10 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
   const micStreamRef = useRef(null)
   const micCtxRef = useRef(null)
   const workletRef = useRef(null)
-  const mediaRecorderRef = useRef(null)
+  const captureId = useRef(0)
+  const replyId = useRef(0)
   const recognitionRef = useRef(null)
-  const latestSpokenRef = useRef('')
+  const turnId = useRef(0)
 
   // Streaming TTS playback queue refs (supports instant barge-in clear)
   const playbackCtxRef = useRef(null)
@@ -143,6 +96,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
   }, [selectedLanguage])
 
   const clearAudioQueue = useCallback(() => {
+    replyId.current++
     activeSourcesRef.current.forEach((src) => {
       try {
         src.stop()
@@ -164,17 +118,29 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
   const speakBrowserFallback = useCallback((text, lang = 'en') => {
     if (!text) return
     setLastSpokenReply(text)
-    if (typeof window === 'undefined' || !window.speechSynthesis) return
-    try {
-      window.speechSynthesis.cancel()
-      const utter = new SpeechSynthesisUtterance(text)
-      utter.lang = LANG_BCP47[lang] || 'en-IN'
-      utter.onstart = () => setAudioPlaying(true)
-      utter.onend = () => setAudioPlaying(false)
-      utter.onerror = () => setAudioPlaying(false)
-      window.speechSynthesis.speak(utter)
-    } catch {
+    const id = ++replyId.current
+    const unavailable = () => {
+      if (replyId.current !== id) return
       setAudioPlaying(false)
+      setError(voiceText(lang, 'voiceUnavailable'))
+    }
+    const synth = window.speechSynthesis
+    if (!synth) return unavailable()
+    try {
+      synth.cancel()
+      const utter = new SpeechSynthesisUtterance(text)
+      const voices = synth.getVoices()
+      const voice = preferredVoice(voices, lang)
+      if (voice) utter.voice = voice
+      else if (voices.length) return unavailable()
+      utter.lang = LANG_BCP47[lang]
+      utter.rate = 0.95
+      utter.onstart = () => { if (id === replyId.current) setAudioPlaying(true) }
+      utter.onend = () => { if (id === replyId.current) setAudioPlaying(false) }
+      utter.onerror = unavailable
+      synth.speak(utter)
+    } catch {
+      unavailable()
     }
   }, [])
 
@@ -235,6 +201,28 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
     } catch {}
   }, [])
 
+  const stopMicCapture = useCallback(() => {
+    captureId.current++
+    if (workletRef.current) {
+      workletRef.current.port.onmessage = null
+      try { workletRef.current.disconnect() } catch {}
+      workletRef.current = null
+    }
+    if (micCtxRef.current) {
+      try { micCtxRef.current.close() } catch {}
+      micCtxRef.current = null
+    }
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((t) => t.stop())
+      micStreamRef.current = null
+    }
+    if (recognitionRef.current) {
+      const rec = recognitionRef.current
+      recognitionRef.current = null
+      try { rec.abort() } catch {}
+    }
+  }, [])
+
   const handleServerJson = useCallback((data) => {
     switch (data.type) {
       case 'session_ready':
@@ -253,6 +241,11 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
         setIsTranscriptFinal(Boolean(data.is_final))
         if (data.language) setDetectedLanguage(data.language)
         if (data.is_final) {
+          if (micStreamRef.current) {
+            stopMicCapture()
+            setRecording(false)
+            setProcessing(true)
+          }
           setExecutionStatus((prev) =>
             prev.status === 'idle' || prev.status === 'listening'
               ? { status: 'creating', message: 'Parsing intent...' }
@@ -281,7 +274,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
         }
         break
       case 'tts_fallback':
-        speakBrowserFallback(data.text, data.language || selectedLangRef.current)
+        speakBrowserFallback(data.text, selectedLangRef.current)
         setProcessing(false)
         break
       case 'interruption':
@@ -291,29 +284,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
       default:
         break
     }
-  }, [clearAudioQueue, speakBrowserFallback, syncListingLocally])
-
-  const stopMicCapture = useCallback(() => {
-    if (workletRef.current) {
-      try { workletRef.current.disconnect() } catch {}
-      workletRef.current = null
-    }
-    if (micCtxRef.current) {
-      try { micCtxRef.current.close() } catch {}
-      micCtxRef.current = null
-    }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      try { mediaRecorderRef.current.stop() } catch {}
-      mediaRecorderRef.current = null
-    }
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((t) => t.stop())
-      micStreamRef.current = null
-    }
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop() } catch {}
-    }
-  }, [])
+  }, [clearAudioQueue, speakBrowserFallback, stopMicCapture, syncListingLocally])
 
   const connectWebSocket = useCallback(async () => {
     if (unmountedRef.current) return
@@ -321,8 +292,10 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
       return
     }
 
+    const language = selectedLanguage
     try {
       const { data: sessionData } = await supabase.auth.getSession()
+      if (unmountedRef.current || language !== selectedLangRef.current || wsRef.current) return
       let token = sessionData?.session?.access_token
       if (!token) {
         const uid = userId || 'farmer-demo-001'
@@ -331,18 +304,17 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
         token = `${header}.${payload}.demo`
       }
 
-      const wsUrl = `${toWebSocketUrl(API_BASE)}/voice/agent-stream?token=${encodeURIComponent(token)}`
+      const wsUrl = `${toWebSocketUrl(API_BASE)}/voice/agent-stream?language=${language}&token=${encodeURIComponent(token)}`
       const ws = new WebSocket(wsUrl)
       ws.binaryType = 'arraybuffer'
       wsRef.current = ws
 
       ws.onopen = () => {
         reconnectAttemptRef.current = 0
-        setConnected(true)
-        setOfflineMode(false)
       }
 
       ws.onmessage = (evt) => {
+        if (wsRef.current !== ws) return
         if (evt.data instanceof ArrayBuffer) {
           enqueuePCM16Audio(evt.data)
           return
@@ -355,6 +327,14 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
       }
 
       ws.onclose = () => {
+        if (wsRef.current !== ws) return
+        if (micStreamRef.current) {
+          stopMicCapture()
+          setRecording(false)
+          setError(voiceText(language, 'micUnavailable'))
+        }
+        sttProviderRef.current = 'offline'
+        setProcessing(false)
         setConnected(false)
         wsRef.current = null
         if (!unmountedRef.current) {
@@ -368,36 +348,59 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
       }
 
       ws.onerror = () => {
+        if (wsRef.current !== ws) return
         setOfflineMode(true)
       }
     } catch {
       setOfflineMode(true)
     }
-  }, [enqueuePCM16Audio, farmerDistrict, handleServerJson, userId])
+  }, [enqueuePCM16Audio, farmerDistrict, handleServerJson, selectedLanguage, stopMicCapture, userId])
 
   useEffect(() => {
     unmountedRef.current = false
+    window.speechSynthesis?.getVoices?.()
+    setIsTranscriptFinal(false)
+    setDetectedLanguage(selectedLanguage)
+    setConnected(false)
+    setRecording(false)
+    setProcessing(false)
+    setError('')
+    setLastSpokenReply('')
+    setTranscript('')
+    setActionPayload(null)
+    setExecutionStatus({ status: 'idle' })
+    sttProviderRef.current = 'offline'
     connectWebSocket()
     return () => {
       unmountedRef.current = true
+      turnId.current++
       clearTimeout(reconnectTimerRef.current)
       stopMicCapture()
       clearAudioQueue()
       if (wsRef.current) {
         try { wsRef.current.close() } catch {}
+        wsRef.current = null
       }
     }
-  }, [clearAudioQueue, connectWebSocket, stopMicCapture])
+  }, [clearAudioQueue, connectWebSocket, selectedLanguage, stopMicCapture])
 
   const runRestOfflineFallback = useCallback(async (text, lang = 'en') => {
     setProcessing(true)
+    const turn = ++turnId.current
     setTranscript(text)
     setIsTranscriptFinal(true)
     setDetectedLanguage(lang)
     setExecutionStatus({ status: 'creating', message: 'Creating Listing (offline fallback)...' })
 
     try {
-      let parsed = null
+      const local = parseListingOfflineFallback(text, farmerDistrict)
+      if (!local) {
+        const message = voiceText(lang, 'missingDetails')
+        setExecutionStatus({ status: 'clarify', message })
+        speakBrowserFallback(message, lang)
+        return
+      }
+      let parsed = local
       try {
         const { data: sessionData } = await supabase.auth.getSession()
         const token = sessionData?.session?.access_token
@@ -407,22 +410,18 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ text, language: lang }),
+          body: JSON.stringify({ text: normalizeSpeech(text), language: lang }),
         })
         if (resp.ok) {
           const d = await resp.json()
-          parsed = {
-            crop_type: d.crop_type,
-            quantity_kg: d.qty_avail,
-            price_per_kg: d.price,
-            district: d.district,
+          // The legacy parser fills absent fields with demo values. Keep explicit spoken values.
+          if (d.crop_type === local.crop_type && d.district && d.district !== 'Bangalore Urban') {
+            parsed = { ...local, district: d.district }
           }
         }
       } catch {}
 
-      if (!parsed) {
-        parsed = parseListingOfflineFallback(text, farmerDistrict)
-      }
+      if (turn !== turnId.current) return
 
       setActionPayload(parsed)
 
@@ -430,9 +429,9 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
         id: globalThis.crypto?.randomUUID?.() || `lst_${Date.now()}`,
         farmer_id: userId || 'farmer-demo-001',
         crop_type: parsed.crop_type,
-        qty_avail: Number(parsed.quantity_kg) || 100,
+        qty_avail: parsed.quantity_kg,
         qty_reserved: 0,
-        price: Number(parsed.price_per_kg) || 28,
+        price: parsed.price_per_kg,
         district: parsed.district || farmerDistrict,
         ai_grade: 'A',
         is_active: true,
@@ -443,6 +442,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
       try {
         await supabase.from('produce_listings').insert(newListing)
       } catch {}
+      if (turn !== turnId.current) return
       syncListingLocally(newListing)
 
       setExecutionStatus({
@@ -453,15 +453,17 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
         listing: newListing,
         message: 'Listed in Marketplace',
       })
-      speakBrowserFallback(
-        `Listed ${newListing.qty_avail} kg of ${newListing.crop_type} at ${newListing.price} rupees per kg in ${newListing.district}.`,
-        lang
-      )
+      const td = i18n.getFixedT(lang, 'data')
+      speakBrowserFallback(voiceText(lang, 'spokenListing', {
+        qty: newListing.qty_avail, price: newListing.price,
+        crop: translateCrop(td, newListing.crop_type), district: translateDistrict(td, newListing.district),
+      }), lang)
     } catch (err) {
+      if (turn !== turnId.current) return
       setError(err.message || 'Voice fallback failed')
       setExecutionStatus({ status: 'error', message: err.message })
     } finally {
-      setProcessing(false)
+      if (turn === turnId.current) setProcessing(false)
     }
   }, [farmerDistrict, speakBrowserFallback, syncListingLocally, userId])
 
@@ -483,7 +485,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({
         type: 'text_input',
-        text: trimmed,
+        text: normalizeSpeech(trimmed),
         language: lang,
         is_final: true,
       }))
@@ -492,143 +494,134 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
     }
   }, [clearAudioQueue, runRestOfflineFallback])
 
-  const startWebSpeechCapture = useCallback(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) return false
+  const microphoneError = useCallback((key) => {
+    stopMicCapture()
+    setRecording(false)
+    setExecutionStatus({ status: 'idle' })
+    setError(voiceText(selectedLangRef.current, key))
+  }, [stopMicCapture])
 
+  const startWebSpeechCapture = useCallback(() => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!Recognition) return microphoneError('micUnavailable')
+    const lang = selectedLangRef.current
     try {
-      if (recognitionRef.current) {
-        try { recognitionRef.current.stop() } catch {}
-      }
-      const rec = new SpeechRecognition()
+      const rec = new Recognition()
+      recognitionRef.current = rec
       rec.continuous = true
       rec.interimResults = true
-      rec.lang = LANG_BCP47[selectedLangRef.current] || 'en-IN'
-
-      rec.onresult = (event) => {
-        let combined = ''
-        for (let i = 0; i < event.results.length; i++) {
-          combined += event.results[i][0].transcript
-        }
-        const trimmed = combined.trim()
-        if (trimmed) {
-          latestSpokenRef.current = trimmed
-          setTranscript(trimmed)
-          setIsTranscriptFinal(false)
-          if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-            wsRef.current.send(JSON.stringify({
-              type: 'text_input',
-              text: trimmed,
-              language: selectedLangRef.current,
-              is_final: false,
-            }))
-          }
-        }
+      rec.lang = LANG_BCP47[lang]
+      let result
+      let silence
+      let stopping = false
+      const finish = () => {
+        if (recognitionRef.current !== rec || stopping) return
+        stopping = true
+        clearTimeout(silence)
+        rec.stop()
       }
-
-      rec.onerror = () => setRecording(false)
+      rec.finishTurn = finish
+      rec.onresult = event => {
+        if (recognitionRef.current !== rec) return
+        clearTimeout(silence)
+        result = recognitionText(event.results)
+        setTranscript(result.text)
+        // Allow a pause between crop, weight and price. Never publish interim words.
+        if (result.final && !stopping) silence = setTimeout(finish, 2500)
+      }
+      rec.onerror = event => {
+        clearTimeout(silence)
+        if (recognitionRef.current !== rec) return
+        const denied = ['not-allowed', 'service-not-allowed'].includes(event.error)
+        microphoneError(denied ? 'micDenied' : event.error === 'no-speech' ? 'noSpeech' : 'micUnavailable')
+      }
       rec.onend = () => {
+        clearTimeout(silence)
+        if (recognitionRef.current !== rec) return
+        recognitionRef.current = null
         setRecording(false)
-        const finalText = latestSpokenRef.current.trim()
-        if (finalText) {
-          latestSpokenRef.current = ''
-          sendTextPrompt(finalText, selectedLangRef.current)
-        }
+        if (!result?.final || !result.text) return microphoneError('noSpeech')
+        sendTextPrompt(result.text, lang)
       }
-
-      recognitionRef.current = rec
       rec.start()
-      setRecording(true)
-      setExecutionStatus({ status: 'listening', message: 'Listening...' })
-      return true
     } catch {
-      return false
+      microphoneError('micUnavailable')
     }
-  }, [sendTextPrompt])
+  }, [microphoneError, sendTextPrompt])
 
   const startRecording = useCallback(async () => {
-    // Support instant client-side barge-in when user starts speaking again
+    stopMicCapture()
+    const id = captureId.current
     clearAudioQueue()
     setError('')
     setActionPayload(null)
     setTranscript('')
     setIsTranscriptFinal(false)
-    latestSpokenRef.current = ''
-    setExecutionStatus({ status: 'listening', message: 'Listening...' })
+    setDetectedLanguage(selectedLangRef.current)
+    setRecording(true)
+    setExecutionStatus({ status: 'listening' })
 
-    const wsOpen = wsRef.current && wsRef.current.readyState === WebSocket.OPEN
-
-    // When Groq Whisper STT is active on the backend, stream 16kHz PCM audio frames directly
-    if (wsOpen && sttProviderRef.current === 'groq' && navigator.mediaDevices?.getUserMedia) {
+    const ws = wsRef.current
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (ws?.readyState === WebSocket.OPEN && sttProviderRef.current === 'groq'
+        && navigator.mediaDevices?.getUserMedia && AudioCtx && window.AudioWorkletNode) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true },
+          audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         })
+        if (id !== captureId.current) {
+          stream.getTracks().forEach(track => track.stop())
+          return
+        }
         micStreamRef.current = stream
-
-        const AudioCtx = window.AudioContext || window.webkitAudioContext
-        if (AudioCtx && AudioCtx.prototype && 'audioWorklet' in AudioCtx.prototype) {
-          const ctx = new AudioCtx({ sampleRate: 16000 })
-          micCtxRef.current = ctx
-          const blob = new Blob([WORKLET_CODE], { type: 'application/javascript' })
-          const blobUrl = URL.createObjectURL(blob)
-          await ctx.audioWorklet.addModule(blobUrl)
-          URL.revokeObjectURL(blobUrl)
-
-          const source = ctx.createMediaStreamSource(stream)
-          const node = new AudioWorkletNode(ctx, 'kisanvani-pcm-worklet')
-          workletRef.current = node
-
-          node.port.onmessage = (e) => {
-            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-              wsRef.current.send(downsampleTo16kPCM(e.data, ctx.sampleRate))
-            }
-          }
-
-          source.connect(node)
-          node.connect(ctx.destination)
-          setRecording(true)
-          return
+        const ctx = new AudioCtx({ sampleRate: 16000 })
+        micCtxRef.current = ctx
+        const url = URL.createObjectURL(new Blob([WORKLET_CODE], { type: 'application/javascript' }))
+        try {
+          await ctx.audioWorklet.addModule(url)
+          if (ctx.state === 'suspended') await ctx.resume()
+        } finally {
+          URL.revokeObjectURL(url)
         }
-
-        if (typeof MediaRecorder !== 'undefined') {
-          const recorder = new MediaRecorder(stream)
-          mediaRecorderRef.current = recorder
-          recorder.ondataavailable = async (evt) => {
-            if (evt.data && evt.data.size > 0 && wsRef.current?.readyState === WebSocket.OPEN) {
-              const buf = await evt.data.arrayBuffer()
-              wsRef.current.send(buf)
-            }
+        if (id !== captureId.current) return
+        if (ws.readyState !== WebSocket.OPEN) throw Error('Voice socket closed')
+        const node = new AudioWorkletNode(ctx, 'kisanvani-pcm-worklet')
+        workletRef.current = node
+        node.port.onmessage = e => {
+          if (id === captureId.current && ws.readyState === WebSocket.OPEN) {
+            ws.send(downsampleTo16kPCM(e.data, ctx.sampleRate))
           }
-          recorder.start(200)
-          setRecording(true)
-          return
         }
+        ctx.createMediaStreamSource(stream).connect(node)
+        node.connect(ctx.destination)
+        return
       } catch (err) {
-        console.warn('AudioWorklet/MediaRecorder unavailable, falling back to Web Speech API:', err)
+        if (id !== captureId.current) return
+        if (err.name === 'NotAllowedError') return microphoneError('micDenied')
+        stopMicCapture()
       }
     }
-
-    if (!startWebSpeechCapture()) {
-      setRecording(true)
-      setExecutionStatus({ status: 'listening', message: 'Microphone ready — speak or click a sample prompt.' })
-    }
-  }, [clearAudioQueue, startWebSpeechCapture])
+    // MediaRecorder emits compressed audio, which the PCM endpoint cannot decode.
+    startWebSpeechCapture()
+  }, [clearAudioQueue, microphoneError, startWebSpeechCapture, stopMicCapture])
 
   const stopRecording = useCallback(() => {
-    setRecording(false)
-    stopMicCapture()
-
-    if (latestSpokenRef.current.trim()) {
-      const text = latestSpokenRef.current.trim()
-      latestSpokenRef.current = ''
-      sendTextPrompt(text, selectedLangRef.current)
-    } else if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-      setExecutionStatus({ status: 'idle' })
+    if (recognitionRef.current) {
+      // Browser recognition can deliver a corrected final result after stop().
+      recognitionRef.current.finishTurn()
+      return
     }
-  }, [sendTextPrompt, stopMicCapture])
+    if (workletRef.current && wsRef.current?.readyState === WebSocket.OPEN) {
+      // Let the server's speech detector close the last turn even on a quick tap.
+      wsRef.current.send(new ArrayBuffer(16000 * 2 * 1.25))
+    }
+    stopMicCapture()
+    setRecording(false)
+    setExecutionStatus(prev => prev.status === 'listening' ? { status: 'idle' } : prev)
+  }, [stopMicCapture])
 
   const reset = useCallback(() => {
+    turnId.current++
     stopMicCapture()
     clearAudioQueue()
     setRecording(false)

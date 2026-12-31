@@ -1,7 +1,8 @@
 // Admin Portal — Order Dispute Resolution Desk
+// Disputes and settlements go through the FastAPI admin router
+// (GET /admin/disputes, POST /admin/disputes/{id}/resolve).
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge, Modal } from '../../components/ui'
 import {
@@ -9,35 +10,10 @@ import {
   toDataKey,
   formatLocalizedNumber,
 } from '../../lib/i18nData'
+import { fetchAdminDisputes, resolveDispute } from '../../lib/adminApi'
 import {
   Scale, Eye, CheckCircle2, RotateCcw, FileText, AlertCircle
 } from 'lucide-react'
-
-const generateMockDisputes = () => [
-  {
-    id: 'DSP-401',
-    order_id: 'ORD-84102',
-    status: 'Open',
-    reason: 'Grade mismatch on crate arrival — 15% bruised produce reported at Bengaluru hub.',
-    amount: 4200,
-    crop_type: 'Tomato',
-    raised_by: 'Sahyadri Fresh Mart (Buyer)',
-    evidence_urls: ['crate-inspection-01.jpg', 'weighbridge-slip.pdf'],
-    created_at: new Date(Date.now() - 3600000 * 14).toISOString()
-  },
-  {
-    id: 'DSP-398',
-    order_id: 'ORD-83944',
-    status: 'Resolved',
-    resolution: 'Released to Farmer',
-    reason: 'Delayed transit checkpoint scan due to highway weather diversion.',
-    amount: 6800,
-    crop_type: 'Onion',
-    raised_by: 'Ramesh Gowda (Farmer)',
-    evidence_urls: ['dispatch-manifest.pdf'],
-    created_at: new Date(Date.now() - 86400000 * 3).toISOString()
-  }
-]
 
 function DisputeResolution() {
   const { t, i18n } = useTranslation(['admin', 'common'])
@@ -45,6 +21,8 @@ function DisputeResolution() {
   const toast = useToast()
   const [disputes, setDisputes] = useState([])
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [actingId, setActingId] = useState(null)
   const [filter, setFilter] = useState('all')
   const [activeDispute, setActiveDispute] = useState(null)
 
@@ -54,34 +32,20 @@ function DisputeResolution() {
 
   const fetchDisputes = async () => {
     setLoading(true)
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+    setFailed(false)
     try {
-      const query = supabase
-        .from('disputes')
-        .select('*, orders(id, total_amt, produce_listings(crop_type)), raised_by_user:users(email)')
-        .order('created_at', { ascending: false })
-
-      const { data, error } = await Promise.race([query, timeout])
-      if (error || !data || data.length === 0) {
-        setDisputes(generateMockDisputes())
-      } else {
-        setDisputes(
-          data.map(d => ({
-            id: d.id,
-            order_id: d.order_id,
-            status: d.status || 'Open',
-            resolution: d.resolution || null,
-            reason: d.reason || t('disputes.fallbackReason'),
-            amount: Number(d.orders?.total_amt || 0),
-            crop_type: d.orders?.produce_listings?.crop_type || t('common:defaults.produce'),
-            raised_by: d.raised_by_user?.email || t('disputes.fallbackRaisedBy'),
-            evidence_urls: d.evidence_urls || [],
-            created_at: d.created_at
-          }))
-        )
-      }
+      const rows = await fetchAdminDisputes()
+      setDisputes(
+        (Array.isArray(rows) ? rows : []).map(d => ({
+          ...d,
+          reason: d.reason || t('disputes.fallbackReason'),
+          raised_by: d.raised_by || t('disputes.fallbackRaisedBy'),
+          evidence_urls: d.evidence_urls || [],
+        }))
+      )
     } catch {
-      setDisputes(generateMockDisputes())
+      setDisputes([])
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -110,19 +74,20 @@ function DisputeResolution() {
     const displayLabel = decision === 'refund'
       ? t('disputes.resolution.refundedToBuyer')
       : t('disputes.resolution.releasedToFarmer')
-    setDisputes(prev =>
-      prev.map(d => (d.id === disputeId ? { ...d, status: 'Resolved', resolution: storedLabel } : d))
-    )
+    setActingId(disputeId)
     try {
-      await supabase
-        .from('disputes')
-        .update({ status: 'Resolved', resolution: storedLabel })
-        .eq('id', disputeId)
+      await resolveDispute(disputeId, decision)
+      setDisputes(prev =>
+        prev.map(d => (d.id === disputeId ? { ...d, status: 'Resolved', resolution: storedLabel } : d))
+      )
+      toast.success(t('disputes.resolvedToast', { id: disputeId, resolution: displayLabel }))
+      setActiveDispute(null)
     } catch {
-      // Demo fallback
+      toast.error(t('disputes.actionFailed'))
+      await fetchDisputes()
+    } finally {
+      setActingId(null)
     }
-    toast.success(t('disputes.resolvedToast', { id: disputeId, resolution: displayLabel }))
-    setActiveDispute(null)
   }
 
   const filtered = disputes.filter(d => {
@@ -161,6 +126,15 @@ function DisputeResolution() {
           ))}
         </div>
       </div>
+
+      {failed && (
+        <div role="alert" className="plane-1 p-5 bg-status-dispute/5 border-status-dispute/20 flex items-center justify-between gap-3">
+          <p className="text-sm text-status-dispute">{t('disputes.loadError')}</p>
+          <button type="button" onClick={fetchDisputes} className="px-3 py-1.5 rounded-lg border border-status-dispute/30 bg-surface text-xs font-medium text-status-dispute shrink-0">
+            {t('common:actions.refresh')}
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="plane-1 p-10 text-center text-sm text-muted">{t('disputes.loading')}</div>
@@ -207,7 +181,8 @@ function DisputeResolution() {
                   <button
                     type="button"
                     onClick={() => handleResolve(dispute.id, 'release')}
-                    className="btn-canopy text-xs px-3.5 py-2 inline-flex items-center gap-1.5"
+                    disabled={actingId === dispute.id}
+                    className="btn-canopy text-xs px-3.5 py-2 inline-flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                     {t('disputes.releaseToFarmer')}
@@ -268,7 +243,8 @@ function DisputeResolution() {
                 <button
                   type="button"
                   onClick={() => handleResolve(activeDispute.id, 'refund')}
-                  className="px-4 py-2 rounded-lg border border-status-dispute/30 bg-status-dispute/10 text-status-dispute hover:bg-status-dispute hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  disabled={actingId === activeDispute.id}
+                  className="px-4 py-2 rounded-lg border border-status-dispute/30 bg-status-dispute/10 text-status-dispute hover:bg-status-dispute hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
                   {t('disputes.refundBuyer')}
@@ -276,7 +252,8 @@ function DisputeResolution() {
                 <button
                   type="button"
                   onClick={() => handleResolve(activeDispute.id, 'release')}
-                  className="btn-canopy text-xs px-4 py-2 inline-flex items-center justify-center gap-1.5"
+                  disabled={actingId === activeDispute.id}
+                  className="btn-canopy text-xs px-4 py-2 inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                   {t('disputes.releaseToFarmer')}

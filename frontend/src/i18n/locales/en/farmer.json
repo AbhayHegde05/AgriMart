@@ -60,6 +60,12 @@
     }
   },
   "kisanVani": {
+    "micDenied": "Allow microphone access, then try again.",
+    "noSpeech": "I couldn’t hear a complete command. Please try again.",
+    "micUnavailable": "Speech recognition is unavailable. Try again or type your instruction.",
+    "missingDetails": "Please say the crop, quantity with unit, and price per kilogram.",
+    "spokenListing": "Listed {{qty}} kilograms of {{crop}} at {{price}} rupees per kilogram in {{district}}.",
+    "voiceUnavailable": "No matching voice is available. Read the reply below.",
     "title": "KisanVani - Voice Listing",
     "subtitle": "Speak in your language to create a listing",
     "subtitleLong": "Speak in English, Hindi, or Kannada. Quantities in quintals or tons convert automatically to kilograms, pass fraud checks, and publish under your farmer account.",
@@ -328,6 +334,62 @@
     "fileTooLarge": "File size must be less than 5MB",
     "kycUploadedSuccess": "KYC document uploaded successfully.",
     "kycUploaded": "KYC document uploaded",
+    "farmerCredentials": {
+      "sectionTitle": "Farmer Credentials",
+      "subtitle": "Prove you are a farmer and show how much you grow. An admin reviews these details before marking your profile verified.",
+      "landRecordType": "Land record type",
+      "landRecordTypes": {
+        "pahani": "Pahani (land record)",
+        "khata": "Khata / RTC",
+        "seven_twelve": "7/12 Extract",
+        "other": "Other land record"
+      },
+      "surveyNumber": "Survey / Khata number",
+      "surveyNumberPlaceholder": "e.g. 104/2, Khata 221",
+      "landSize": "Total land size (acres)",
+      "mainCrop": "Main crop you grow",
+      "mainCropPlaceholder": "e.g. Tomato, Onion, Rice",
+      "season": "Season",
+      "seasons": {
+        "kharif": "Kharif (monsoon)",
+        "rabi": "Rabi (winter)",
+        "zaid": "Zaid (summer)",
+        "perennial": "Perennial"
+      },
+      "expectedQuantity": "Expected harvest quantity (kg)",
+      "expectedQuantityPlaceholder": "e.g. 8000",
+      "harvestMonth": "Expected harvest month",
+      "harvestMonthOptional": "Select month (optional)",
+      "identityProof": "Identity proof",
+      "identityTypes": {
+        "aadhaar": "Aadhaar",
+        "pan": "PAN",
+        "voter_id": "Voter ID",
+        "passport": "Passport"
+      },
+      "identityLast4": "Last 4 characters",
+      "identityLast4Placeholder": "1234",
+      "identityHint": "Only the last 4 characters — never enter the full number here.",
+      "mandiLicence": "Mandi licence number",
+      "fpoMembership": "FPO / cooperative name",
+      "optional": "Optional",
+      "scaleTier": "Scale",
+      "scaleHint": "Large = 5+ acres or 5,000+ kg expected harvest.",
+      "tiers": {
+        "large": "Large-scale grower",
+        "medium": "Medium grower",
+        "small": "Small grower"
+      },
+      "declaration": "I declare that I grow the crop above on the stated land and the quantity is accurate to the best of my knowledge.",
+      "submit": "Submit Farmer Credentials",
+      "formIncomplete": "Enter survey number, land size, main crop and expected quantity.",
+      "invalidLast4": "Enter exactly the last 4 characters of your ID proof.",
+      "declarationRequired": "Please tick the declaration to submit your credentials.",
+      "submittedToast": "Farmer credentials submitted for admin review.",
+      "failedToast": "Could not submit farmer credentials. Try again.",
+      "resultTier": "Recorded scale: {{tier}}",
+      "resultYield": "{{yield}} kg/acre expected yield"
+    },
     "kyc": {
       "sectionTitle": "Marketplace KYC",
       "subtitle": "Submit a document type and reference number for compliance review.",
@@ -340,6 +402,9 @@
       "submittedToast": "KYC document submitted for review.",
       "failedToast": "Could not submit the KYC document. Try again.",
       "formIncomplete": "Enter both document type and reference number.",
+      "documentTypes": {
+        "farmer_credentials": "Farmer credentials"
+      },
       "statusTitle": "Current KYC status",
       "status": {
         "pending": "Pending review",

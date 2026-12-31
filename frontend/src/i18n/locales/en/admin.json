@@ -1,5 +1,51 @@
 {
   "orderNumber": "Order #{{id}}",
+  "dashboard": {
+    "eyebrow": "Governance Desk",
+    "title": "Admin Dashboard",
+    "subtitle": "Platform overview, verification queues, escrow health, and quick access to every admin desk.",
+    "loading": "Loading recent activity...",
+    "sectionsTitle": "Admin desks",
+    "activityTitle": "Recent activity",
+    "activityEmpty": "No recent orders, sign-ups, or disputes yet.",
+    "escrowLockedNote": "₹{{amount}} in escrow is currently locked.",
+    "loadError": "Could not load dashboard data from the backend. Check the API server and try again.",
+    "badges": {
+      "orders": "orders",
+      "pending": "pending",
+      "open": "open",
+      "flagged": "flagged"
+    },
+    "cards": {
+      "totalUsers": "Total Users",
+      "totalUsersSub": "Registered farmer, buyer, and admin accounts",
+      "totalListings": "Total Listings",
+      "totalListingsSub": "Produce lots published on the marketplace",
+      "pendingVerifications": "Pending Verifications",
+      "pendingVerificationsSub": "KYC documents awaiting admin review",
+      "activeDisputes": "Active Disputes",
+      "activeDisputesSub": "Open cases awaiting arbitration",
+      "escrowLocked": "Escrow Locked",
+      "escrowLockedSub": "Buyer funds held in transactions",
+      "flaggedAccounts": "Flagged Accounts",
+      "flaggedAccountsSub": "Unverified profiles needing fraud review"
+    },
+    "sections": {
+      "metrics": { "title": "System Metrics", "desc": "GMV, escrow balance, farmer/buyer counts, and crop mix." },
+      "analytics": { "title": "Analytics Overview", "desc": "Order flow, disputes, and marketplace trends by period." },
+      "verification": { "title": "User Verification", "desc": "Approve KYC documents and toggle verified status for farmers and buyers." },
+      "escrow": { "title": "Escrow Manager", "desc": "Release or refund locked escrow entries tied to orders." },
+      "disputes": { "title": "Dispute Resolution", "desc": "Review evidence and settle disputes in favour of buyer or farmer." },
+      "kiosks": { "title": "Kiosk Registry", "desc": "Register physical collection kiosks and their operators." },
+      "fraud": { "title": "Fraud Detection", "desc": "Risk scores and reason codes for flagged accounts." }
+    },
+    "activity": {
+      "order": "Order #{{id}} — {{status}} · ₹{{amount}}",
+      "dispute": "Dispute #{{id}} opened on order #{{orderId}}",
+      "newUser": "New {{role}} account: {{email}}",
+      "unknownAccount": "unknown account"
+    }
+  },
   "metrics": {
     "eyebrow": "Operations Command",
     "title": "Platform Metrics",
@@ -24,6 +70,8 @@
     "districtsTitle": "Top Originating Districts",
     "districtsSubtitle": "Verified trade settlement volume by agricultural hub",
     "otherCrop": "Other",
+    "loadError": "Could not load metrics from the backend. Check the API server and try again.",
+    "empty": "No data yet.",
     "complianceTitle": "Automated Anomaly & RLS Protection Active",
     "complianceDesc": "All farmer and buyer listings pass APMC price-deviation screening and PostgreSQL Row-Level Security enforcement.",
     "totalAccounts": "{{total}} Total Accounts"
@@ -46,6 +94,8 @@
       "action": "Action"
     },
     "loading": "Loading verification queue...",
+    "loadError": "Could not load users from the backend.",
+    "actionFailed": "Could not update verification status.",
     "empty": "No accounts match your filter.",
     "gstin": "GSTIN: {{gstin}}",
     "trustScore": "Trust Score: {{score}}/100",
@@ -71,6 +121,8 @@
       "settlementActions": "Settlement Actions"
     },
     "loading": "Loading escrow ledger...",
+    "loadError": "Could not load the escrow ledger from the backend.",
+    "actionFailed": "Settlement action failed. Try again.",
     "empty": "No matching escrow records.",
     "release": "Release",
     "refund": "Refund",
@@ -88,6 +140,8 @@
       "open": "Open Disputes"
     },
     "loading": "Loading dispute records...",
+    "loadError": "Could not load disputes from the backend.",
+    "actionFailed": "Could not resolve this dispute.",
     "emptyTitle": "No disputes in this queue",
     "emptySubtitle": "All active marketplace shipments are settling cleanly.",
     "escrowClaim": "{{crop}} Escrow Claim",
@@ -131,7 +185,11 @@
     "saveChanges": "Save Changes",
     "updatedToast": "Kiosk node details updated.",
     "registeredToast": "New agricultural collection kiosk registered.",
-    "statusToast": "Kiosk operational status updated."
+    "statusToast": "Kiosk operational status updated.",
+    "loading": "Loading kiosks...",
+    "loadError": "Could not load kiosks from the backend.",
+    "saveFailed": "Could not save the kiosk.",
+    "memoryNotice": "Kiosks are currently stored in server memory (pre-migration mode). Apply the kiosks migration for durable storage."
   },
   "fraud": {
     "eyebrow": "Risk & Trust Engine",
@@ -150,6 +208,8 @@
     "scoreLabel": "Score: {{score}}/100",
     "searchPlaceholder": "Search account or district...",
     "loading": "Evaluating account risk vectors...",
+    "loadError": "Could not load the fraud queue from the backend.",
+    "scoreFailed": "Account scoring failed.",
     "rescore": "Re-score Account",
     "rescoreToast": "Re-scored {{name}}: {{level}}",
     "localHeuristicToast": "Local heuristic evaluation complete for {{name}}.",
@@ -201,6 +261,39 @@
     }
   },
   "kycPanel": {
+    "documentTypes": {
+      "farmer_credentials": "Farmer credentials"
+    },
+    "farmerCredentials": {
+      "landRecord": "Land record",
+      "landRecordTypes": {
+        "pahani": "Pahani",
+        "khata": "Khata/RTC",
+        "seven_twelve": "7/12 Extract",
+        "other": "Other"
+      },
+      "survey": "Survey/Khata",
+      "acres": "Land",
+      "identity": "ID proof",
+      "crop": "Main crop",
+      "season": "Season",
+      "seasons": {
+        "kharif": "Kharif",
+        "rabi": "Rabi",
+        "zaid": "Zaid",
+        "perennial": "Perennial"
+      },
+      "quantity": "Expected harvest",
+      "yield": "Yield/acre",
+      "mandi": "Mandi licence",
+      "fpo": "FPO",
+      "tier": "Scale",
+      "tiers": {
+        "large": "Large-scale grower",
+        "medium": "Medium grower",
+        "small": "Small grower"
+      }
+    },
     "title": "KYC document queue",
     "subtitle": "Verify or reject submitted compliance documents.",
     "pendingCount": "{{count}} pending",

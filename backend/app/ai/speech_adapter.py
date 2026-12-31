@@ -11,6 +11,7 @@ class ListingData(BaseModel):
 
 class SpeechAdapter:
     CROP_MAPPINGS = {
+        "ಟೊಮೇಟೊ": "Tomato", "ಟೊಮ್ಯಾಟೋ": "Tomato", "ಟಮೋಟಾ": "Tomato", "प्याज़": "Onion",
         "ಅಕ್ಕಿ": "Rice", "ರಾಗಿ": "Ragi", "ತೆಂಗಿನಕಾಯಿ": "Coconut",
         "ಮೆಣಸಿನಕಾಯಿ": "Chilli", "ಟೊಮ್ಯಾಟೊ": "Tomato", "ಬಾಳೆಹಣ್ಣು": "Banana",
         "ಮಾವಿನಕಾಯಿ": "Mango", "ಆಲೂಗಡ್ಡೆ": "Potato", "ಈರುಳ್ಳಿ": "Onion",

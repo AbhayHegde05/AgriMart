@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.sentry import init_sentry
 from app.routers import (
+    admin,
     analytics,
     chatbot,
     credit,
@@ -84,6 +85,7 @@ app.include_router(analytics.router, tags=["Analytics"])
 app.include_router(payments.router, tags=["Payments"])
 app.include_router(transport.router, tags=["Transport"])
 app.include_router(credit.router, tags=["Credit"])
+app.include_router(admin.router)
 
 
 @app.get("/health")

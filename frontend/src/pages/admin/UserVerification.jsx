@@ -1,49 +1,43 @@
 // Admin Portal — Farmer & Buyer KYC Verification Queue
+// Users come from GET /admin/users and verification toggles go through
+// PATCH /admin/users/{id}/verify (FastAPI admin router).
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui'
 import {
   fetchPendingKycDocuments, decideKycDocument,
 } from '../../lib/marketApi'
+import { fetchAdminUsers, setUserVerified } from '../../lib/adminApi'
 import { translateDistrict, formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
 import {
   Search, ShieldCheck, ShieldX, CheckCircle2, Clock, MapPin, UserCheck, FileText
 } from 'lucide-react'
 
-const DEMO_USERS = [
-  {
-    id: 'u-f1',
-    email: 'ramesh.kolar@agrimart.in',
-    role: 'farmer',
-    full_name: 'Ramesh Gowda',
-    district: 'Kolar',
-    trust_score: 96,
-    is_verified: true,
-    created_at: new Date(Date.now() - 86400000 * 10).toISOString()
-  },
-  {
-    id: 'u-f2',
-    email: 'lakshmi.devi@agrimart.in',
-    role: 'farmer',
-    full_name: 'Lakshmi Devi',
-    district: 'Mandya',
-    trust_score: 88,
-    is_verified: false,
-    created_at: new Date(Date.now() - 86400000 * 2).toISOString()
-  },
-  {
-    id: 'u-b1',
-    email: 'procurement@sahyadrimart.in',
-    role: 'buyer',
-    full_name: 'Arvind Kulkarni',
-    biz_name: 'Sahyadri Fresh Mart Pvt Ltd',
-    gstin: '29AABCS1429B1Z1',
-    is_verified: false,
-    created_at: new Date(Date.now() - 86400000).toISOString()
+// Packed farmer-credentials reference -> readable chips for the admin queue.
+function parseFarmerCredentials(reference, t, i18n) {
+  if (!reference || typeof reference !== 'string') return []
+  const fields = {}
+  for (const part of reference.split('|')) {
+    const idx = part.indexOf(':')
+    if (idx > 0) fields[part.slice(0, idx).trim()] = part.slice(idx + 1).trim()
   }
-]
+  if (!fields.survey && !fields.crop) return []
+  const num = (v) => formatLocalizedNumber(Number(v) || 0, i18n.language)
+  const chips = []
+  if (fields.land) chips.push({ label: t('kycPanel.farmerCredentials.landRecord'), value: t(`kycPanel.farmerCredentials.landRecordTypes.${fields.land}`, { defaultValue: fields.land }) })
+  if (fields.survey) chips.push({ label: t('kycPanel.farmerCredentials.survey'), value: fields.survey })
+  if (fields.acres) chips.push({ label: t('kycPanel.farmerCredentials.acres'), value: `${num(fields.acres)} ac` })
+  if (fields.id) chips.push({ label: t('kycPanel.farmerCredentials.identity'), value: fields.id })
+  if (fields.crop) chips.push({ label: t('kycPanel.farmerCredentials.crop'), value: fields.crop })
+  if (fields.season) chips.push({ label: t('kycPanel.farmerCredentials.season'), value: t(`kycPanel.farmerCredentials.seasons.${fields.season}`, { defaultValue: fields.season }) })
+  if (fields.qty_kg) chips.push({ label: t('kycPanel.farmerCredentials.quantity'), value: `${num(fields.qty_kg)} kg` })
+  if (fields.yield_kg_per_acre) chips.push({ label: t('kycPanel.farmerCredentials.yield'), value: `${num(fields.yield_kg_per_acre)} kg/ac` })
+  if (fields.mandi) chips.push({ label: t('kycPanel.farmerCredentials.mandi'), value: fields.mandi })
+  if (fields.fpo) chips.push({ label: t('kycPanel.farmerCredentials.fpo'), value: fields.fpo })
+  if (fields.tier) chips.push({ label: t('kycPanel.farmerCredentials.tier'), value: t(`kycPanel.farmerCredentials.tiers.${fields.tier}`, { defaultValue: fields.tier }), tier: fields.tier })
+  return chips
+}
 
 function UserVerification() {
   const { t, i18n } = useTranslation(['admin', 'common'])
@@ -56,6 +50,8 @@ function UserVerification() {
   const [kycDocs, setKycDocs] = useState([])
   const [kycLoading, setKycLoading] = useState(true)
   const [kycActingId, setKycActingId] = useState(null)
+  const [verifyingId, setVerifyingId] = useState(null)
+  const [usersFailed, setUsersFailed] = useState(false)
 
   useEffect(() => {
     fetchUsers()
@@ -92,54 +88,31 @@ function UserVerification() {
 
   const fetchUsers = async () => {
     setLoading(true)
-    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+    setUsersFailed(false)
     try {
-      const query = supabase
-        .from('users')
-        .select('*, farmers(*), buyers(*)')
-        .order('created_at', { ascending: false })
-
-      const { data, error } = await Promise.race([query, timeout])
-      if (error || !data || data.length === 0) {
-        setUsers(DEMO_USERS)
-      } else {
-        const normalized = data.map(u => {
-          const farmer = Array.isArray(u.farmers) ? u.farmers[0] : u.farmers
-          const buyer = Array.isArray(u.buyers) ? u.buyers[0] : u.buyers
-          return {
-            id: u.id,
-            email: u.email,
-            role: u.role,
-            full_name: farmer?.full_name || buyer?.full_name || u.email?.split('@')[0] || t('common:defaults.user'),
-            district: farmer?.district || buyer?.address || t('common:defaults.karnataka'),
-            biz_name: buyer?.biz_name,
-            gstin: buyer?.gstin,
-            trust_score: farmer?.trust_score || 90,
-            is_verified: u.role === 'farmer' ? Boolean(farmer?.is_verified) : Boolean(buyer?.is_verified),
-            created_at: u.created_at
-          }
-        })
-        setUsers(normalized)
-      }
+      const rows = await fetchAdminUsers()
+      setUsers(Array.isArray(rows) ? rows : [])
     } catch {
-      setUsers(DEMO_USERS)
+      setUsers([])
+      setUsersFailed(true)
     } finally {
       setLoading(false)
     }
   }
 
   const handleVerify = async (userId, role, verify) => {
-    setUsers(prev =>
-      prev.map(u => (u.id === userId ? { ...u, is_verified: verify } : u))
-    )
+    setVerifyingId(userId)
     try {
-      const table = role === 'farmer' ? 'farmers' : 'buyers'
-      const idColumn = role === 'farmer' ? 'farmer_id' : 'buyer_id'
-      await supabase.from(table).update({ is_verified: verify }).eq(idColumn, userId)
+      await setUserVerified(userId, verify)
+      setUsers(prev =>
+        prev.map(u => (u.id === userId ? { ...u, is_verified: verify } : u))
+      )
+      toast.success(verify ? t('verification.approvedToast') : t('verification.revokedToast'))
     } catch {
-      // Local state already updated cleanly for demo accounts
+      toast.error(t('verification.actionFailed'))
+    } finally {
+      setVerifyingId(null)
     }
-    toast.success(verify ? t('verification.approvedToast') : t('verification.revokedToast'))
   }
 
   const filtered = users.filter(u => {
@@ -210,6 +183,15 @@ function UserVerification() {
         </div>
       </div>
 
+      {usersFailed && (
+        <div role="alert" className="plane-1 p-5 bg-status-dispute/5 border-status-dispute/20 flex items-center justify-between gap-3">
+          <p className="text-sm text-status-dispute">{t('verification.loadError')}</p>
+          <button type="button" onClick={fetchUsers} className="px-3 py-1.5 rounded-lg border border-status-dispute/30 bg-surface text-xs font-medium text-status-dispute shrink-0">
+            {t('common:actions.refresh')}
+          </button>
+        </div>
+      )}
+
       {/* Verification Table */}
       <div className="plane-1 overflow-hidden">
         <div className="overflow-x-auto">
@@ -271,7 +253,8 @@ function UserVerification() {
                         <button
                           type="button"
                           onClick={() => handleVerify(item.id, item.role, false)}
-                          className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-muted inline-flex items-center gap-1.5 transition-colors"
+                          disabled={verifyingId === item.id}
+                          className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-muted inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
                         >
                           <ShieldX className="w-3.5 h-3.5" strokeWidth={1.75} />
                           {t('verification.revoke')}
@@ -280,7 +263,8 @@ function UserVerification() {
                         <button
                           type="button"
                           onClick={() => handleVerify(item.id, item.role, true)}
-                          className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
+                          disabled={verifyingId === item.id}
+                          className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-50"
                         >
                           <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
                           {t('verification.approve')}
@@ -324,13 +308,32 @@ function UserVerification() {
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="text-sm font-semibold text-loam">
-                      {doc.document_type || t('kycPanel.documentType')}
+                      {doc.document_type
+                        ? t(`kycPanel.documentTypes.${doc.document_type}`, { defaultValue: doc.document_type })
+                        : t('kycPanel.documentType')}
                     </span>
                     <StatusBadge status={doc.status || 'Pending'} size="sm" />
                   </div>
-                  <p className="text-xs text-muted font-mono num-tabular break-all">
-                    {t('kycPanel.reference', { reference: doc.reference ?? doc.document_reference ?? '—' })}
-                  </p>
+                  {doc.document_type === 'farmer_credentials' && parseFarmerCredentials(doc.reference, t, i18n).length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {parseFarmerCredentials(doc.reference, t, i18n).map((chip) => (
+                        <span
+                          key={chip.label}
+                          className={`text-[11px] px-2 py-0.5 rounded-full border num-tabular ${
+                            chip.tier === 'large'
+                              ? 'bg-canopy-tint border-canopy/25 text-canopy font-semibold'
+                              : 'bg-oat border-hairline text-loam'
+                          }`}
+                        >
+                          {chip.label}: <span className="font-mono font-semibold">{chip.value}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted font-mono num-tabular break-all">
+                      {t('kycPanel.reference', { reference: doc.reference ?? doc.document_reference ?? '—' })}
+                    </p>
+                  )}
                   <p className="text-[11px] text-muted">
                     {doc.submitted_by || doc.submitter_name || doc.farmer_name || doc.buyer_name || doc.user_email || t('common:defaults.user')}
                     {doc.created_at || doc.submitted_at

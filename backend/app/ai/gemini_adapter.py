@@ -27,7 +27,11 @@ delivery approval, driver and vehicle tracking, dispatch stages (Picked Up,
 In Transit, Arrived), and group buying pools with 8-15% discounts."""
 
 
-async def generate_answer(query: str, settings: Settings) -> Optional[str]:
+async def generate_answer(query: str, settings: Settings, language: Optional[str] = None) -> Optional[str]:
+    target = {"en": "Indian English", "hi": "Hindi in Devanagari", "kn": "Kannada in Kannada script"}.get(language)
+    instructions = AGRIMART_CONTEXT
+    if target:
+        instructions += f"\nReply only in {target}. Use natural, spoken sentences without Markdown. Never impersonate a farmer."
     """Return only the answer. Provider errors and credentials stay on the server."""
     if not settings.GEMINI_API_KEY:
         return None
@@ -42,7 +46,7 @@ async def generate_answer(query: str, settings: Settings) -> Optional[str]:
                 url,
                 headers={"x-goog-api-key": settings.GEMINI_API_KEY},
                 json={
-                    "system_instruction": {"parts": [{"text": AGRIMART_CONTEXT}]},
+                    "system_instruction": {"parts": [{"text": instructions}]},
                     "contents": [{"role": "user", "parts": [{"text": query}]}],
                 },
             )

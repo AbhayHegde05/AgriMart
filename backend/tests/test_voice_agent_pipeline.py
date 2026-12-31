@@ -101,7 +101,7 @@ async def test_two_pass_function_calling_tomato_and_quintal_pyaaz():
 
     # Case 2: "5 quintal pyaaz, 30 rs/kg" via deterministic fallback / normalized args
     reply_2 = await executor.run_offline_fallback("5 quintal pyaaz, 30 rs/kg", language="hi")
-    assert "500 kg of Onion" in reply_2
+    assert "500 किलो प्याज़" in reply_2 and "30 रुपये" in reply_2
     assert inserted_rows[1][0]["crop_type"] == "Onion"
     assert inserted_rows[1][0]["qty_avail"] == 500.0
     assert inserted_rows[1][0]["price"] == 30.0
@@ -283,7 +283,8 @@ async def test_pipecat_pipeline_frames_and_tts():
 
 # ===== WebSocket Integration Tests =====
 
-def test_websocket_auth_and_end_to_end_stream():
+@pytest.mark.parametrize("language", [None, "kn", "hi", "en"])
+def test_websocket_auth_and_end_to_end_stream(language):
     client = TestClient(app)
 
     # Missing token must be rejected
@@ -312,14 +313,18 @@ def test_websocket_auth_and_end_to_end_stream():
          patch("app.ai.voice_pipeline.Pyttsx3TTSService._synthesize_sync", return_value=(b"\x05\x06" * 256, 22050)), \
          patch("app.ai.voice_tools.VoiceToolExecutor._insert_listing_rls", side_effect=mock_insert), \
          patch("app.core.deps.get_supabase", return_value=mock_supabase):
-        with client.websocket_connect(f"/voice/agent-stream?token={token}") as ws:
+        suffix = f"&language={language}" if language else ""
+        with client.websocket_connect(f"/voice/agent-stream?token={token}{suffix}") as ws:
             ready = ws.receive_json()
             assert ready["type"] == "session_ready"
             assert ready["farmer_id"] == "farmer-ws-1"
 
             ws.send_json({
                 "type": "text_input",
-                "text": "list 30kg of tomato, 25rs per kg",
+                "text": {
+                    "kn": "೩೦ ಕಿಲೋ ಟೊಮ್ಯಾಟೊ ೨೫ ರೂಪಾಯಿ",
+                    "hi": "३० किलो टमाटर २५ रुपये",
+                }.get(language, "list 30kg of tomato, 25rs per kg"),
                 "is_final": True,
             })
 
@@ -332,7 +337,8 @@ def test_websocket_auth_and_end_to_end_stream():
                     json_events.append(parsed)
                 elif msg.get("bytes"):
                     audio_chunks.append(msg["bytes"])
-                if audio_chunks and any(e.get("status") == "created" for e in json_events):
+                has_reply = audio_chunks or any(e.get("type") == "tts_fallback" for e in json_events)
+                if has_reply and any(e.get("status") == "created" for e in json_events):
                     break
 
             assert any(e.get("type") == "transcript" and e.get("is_final") is True for e in json_events)
@@ -342,4 +348,10 @@ def test_websocket_auth_and_end_to_end_stream():
                 and e.get("listing_id") == "lst_ws_42"
                 for e in json_events
             )
-            assert len(audio_chunks) >= 1
+            if language:
+                reply = next(e for e in json_events if e.get("type") == "tts_fallback")
+                assert reply["language"] == language
+                assert {"hi": "25 रुपये", "kn": "25 ರೂಪಾಯಿ", "en": "25 rupees"}[language] in reply["text"]
+                assert not audio_chunks
+            else:
+                assert len(audio_chunks) >= 1

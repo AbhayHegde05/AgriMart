@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from './hooks/useAuth'
 import { dashboardFor } from './lib/authProfile'
 import { CALLBACK_PATH } from './lib/googleAuth'
+import ListingInbox from './pages/shared/ListingInbox'
 import FarmerLayout from './components/FarmerLayout'
 import BuyerLayout from './components/BuyerLayout'
 import AdminLayout from './components/AdminLayout'
@@ -42,6 +43,7 @@ import DemandChatbot from './pages/buyer/DemandChatbot'
 import ForwardBookings from './pages/buyer/ForwardBookings'
 
 // Admin Pages
+import AdminDashboard from './pages/admin/AdminDashboard'
 import SystemMetrics from './pages/admin/SystemMetrics'
 import UserVerification from './pages/admin/UserVerification'
 import EscrowManager from './pages/admin/EscrowManager'
@@ -56,13 +58,20 @@ import TransportMarketplace from './pages/shared/TransportMarketplace'
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { t } = useTranslation('common')
-  const { user, profile, loading } = useAuth()
-  
+  const { user, profile, loading, isDemo } = useAuth()
+
   if (loading) {
     return <LoadingScreen message={t('loadingScreen.dashboard')} showConnectionStatus={true} />
   }
-  
+
   if (!user) {
+    return <Navigate to="/login" replace />
+  }
+
+  // Admin routes require a real Supabase session with the admin role.
+  // Demo previews (localStorage only) can never enter the admin portal,
+  // and the backend re-verifies the role server-side on every admin API call.
+  if (allowedRoles.includes('admin') && isDemo) {
     return <Navigate to="/login" replace />
   }
 
@@ -143,6 +152,7 @@ function App() {
         <Route path="/farmer/voice-action" element={<KisanVaniVoiceAction />} />
         <Route path="/farmer/inventory" element={<InventoryManager />} />
         <Route path="/farmer/create-listing" element={<CreateListing />} />
+        <Route path="/farmer/messages" element={<ListingInbox role="farmer" />} />
         <Route path="/farmer/orders" element={<OrderHub />} />
         <Route path="/farmer/dispatch" element={<DispatchManager />} />
         <Route path="/farmer/wallet" element={<WalletPayouts />} />
@@ -162,6 +172,7 @@ function App() {
         <Route path="/buyer/market" element={<MarketCatalog />} />
         <Route path="/buyer/listing/:id" element={<ListingDetail />} />
         <Route path="/buyer/cart" element={<NegotiationCart />} />
+        <Route path="/buyer/messages" element={<ListingInbox role="buyer" />} />
         <Route path="/buyer/orders" element={<ActiveOrders />} />
         <Route path="/buyer/orders/track/:orderId" element={<OrderTracking />} />
         <Route path="/buyer/profile" element={<BusinessProfile />} />
@@ -171,11 +182,12 @@ function App() {
       </Route>
       
       {/* Admin Routes */}
-      <Route element={
+      <Route path="/admin" element={
         <ProtectedRoute allowedRoles={['admin']}>
           <AdminLayout />
         </ProtectedRoute>
       }>
+        <Route index element={<AdminDashboard />} />
         <Route path="/admin/metrics" element={<SystemMetrics />} />
         <Route path="/admin/verification" element={<UserVerification />} />
         <Route path="/admin/escrow" element={<EscrowManager />} />

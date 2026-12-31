@@ -3,17 +3,19 @@ import { useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
-import { localeForLanguage } from '../../lib/i18nData'
+import { useAssistantSpeech } from '../../hooks/useAssistantSpeech'
+import { LANG_BCP47, preferredVoice } from '../../lib/voiceLanguage'
 import { 
-  Sparkles, Mic, MicOff, Volume2, VolumeX, Bot, 
+  Mic, MicOff, Volume2, VolumeX, Bot,
   Send, X, Loader2
 } from 'lucide-react'
 
 export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
-  const { t, i18n } = useTranslation(['buyer', 'common'])
+  const { i18n } = useTranslation(['buyer', 'common'])
+  const [languageChoice, setLanguageChoice] = useState('')
+  const language = languageChoice || i18n.resolvedLanguage || 'en'
+  const t = i18n.getFixedT(language, 'buyer')
   const [isOpen, setIsOpen] = useState(false)
-  const [isListening, setIsListening] = useState(false)
-  const [isSpeaking, setIsSpeaking] = useState(false)
   const [loading, setLoading] = useState(false)
   const [transcript, setTranscript] = useState('')
   const [messages, setMessages] = useState([
@@ -26,91 +28,27 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
   const getMessageText = (msg) => (msg.textKey ? t(msg.textKey) : msg.text)
   const [inputQuery, setInputQuery] = useState('')
   
-  const recognitionRef = useRef(null)
+  const request = useRef(null)
   const chatEndRef = useRef(null)
-  const latestSpokenRef = useRef('')
+  const { isListening, isSpeaking, warning, speakText, stopSpeaking, toggleListening,
+    available, selectedId, chooseVoice } = useAssistantSpeech({
+    language, open: isOpen,
+    onText: text => { setTranscript(text); setInputQuery(text) },
+    onSubmit: text => handleSendQuery(text),
+  })
+
+  useEffect(() => {
+    setTranscript('')
+    setLoading(false)
+    return () => {
+      request.current?.abort()
+      request.current = null
+    }
+  }, [language, isOpen])
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
-
-  // Initialize Speech Recognition with Auto-Send
-  useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition()
-      recognition.continuous = false
-      recognition.interimResults = true
-      recognition.lang = localeForLanguage(i18n.language)
-      recognition.maxAlternatives = 3
-
-      recognition.onresult = (event) => {
-        const text = event.results[0][0].transcript
-        const confidence = event.results[0][0].confidence
-        setTranscript(text)
-        setInputQuery(text)
-        latestSpokenRef.current = text
-        console.log('Voice recognized:', text, 'Confidence:', confidence)
-      }
-
-      recognition.onend = () => {
-        setIsListening(false)
-        const spokenText = latestSpokenRef.current
-        if (spokenText && spokenText.trim().length > 2) {
-          handleSendQuery(spokenText)
-          latestSpokenRef.current = ''
-        }
-      }
-
-      recognition.onerror = (event) => {
-        console.warn('Speech recognition error:', event.error)
-        setIsListening(false)
-        if (event.error === 'not-allowed') {
-          alert(t('assistant.alerts.micDenied'))
-        } else if (event.error === 'no-speech') {
-          // No speech detected, just reset
-          setTranscript('')
-        }
-      }
-
-      recognition.onstart = () => {
-        setIsListening(true)
-        setTranscript('')
-      }
-
-      recognitionRef.current = recognition
-    } else {
-      console.warn('Speech recognition not supported in this browser')
-    }
-  }, [i18n.language])
-
-  const toggleListening = () => {
-    if (!recognitionRef.current) {
-      alert(t('assistant.alerts.browserUnsupported'))
-      return
-    }
-
-    if (isListening) {
-      try {
-        recognitionRef.current.stop()
-        setIsListening(false)
-      } catch (e) {
-        console.warn('Error stopping recognition:', e)
-        setIsListening(false)
-      }
-    } else {
-      setTranscript('')
-      setInputQuery('')
-      latestSpokenRef.current = ''
-      try {
-        recognitionRef.current.start()
-        setIsListening(true)
-      } catch (e) {
-        console.error('Error starting recognition:', e)
-        alert(t('assistant.alerts.micStartFailed'))
-      }
-    }
-  }
 
   // Fast Local Intent Engine for precise AgriMart specific queries
   const getAgriMartSmartAnswer = (query) => {
@@ -147,7 +85,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
 
   const handleSendQuery = async (queryText, displayText) => {
     const query = queryText || inputQuery
-    if (!query.trim() || loading) return
+    if (!query.trim() || loading || request.current || isListening) return
     const shownQuery = displayText || query
 
     const userMsg = { role: 'user', text: shownQuery }
@@ -160,17 +98,15 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
     const smartLocalAnswer = getAgriMartSmartAnswer(query)
 
     if (smartLocalAnswer) {
-      setTimeout(() => {
-        const modelMsg = { role: 'model', text: smartLocalAnswer }
-        setMessages(prev => [...prev, modelMsg])
-        speakText(smartLocalAnswer)
-        setLoading(false)
-      }, 400)
+      setMessages(prev => [...prev, { role: 'model', text: smartLocalAnswer, language }])
+      speakText(smartLocalAnswer)
+      setLoading(false)
       return
     }
 
     // FastAPI owns the provider request. Demo sessions keep the local fallback.
     const controller = new AbortController()
+    request.current = controller
     const timeoutId = setTimeout(() => controller.abort(), 8000)
     try {
       const { data: { session } } = await supabase.auth.getSession()
@@ -182,7 +118,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${session.access_token}`
           },
-          body: JSON.stringify({ query }),
+          body: JSON.stringify({ query, language }),
           signal: controller.signal
         })
         if (response.ok) {
@@ -191,56 +127,26 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
         }
       }
 
-      if (!aiResponseText || aiResponseText.length < 10) {
+      if (request.current !== controller) return
+      if (!aiResponseText) {
         aiResponseText = t('assistant.fallbacks.general', { query: shownQuery })
       }
 
-      const modelMsg = { role: 'model', text: aiResponseText }
+      const modelMsg = { role: 'model', text: aiResponseText, language }
       setMessages(prev => [...prev, modelMsg])
       speakText(aiResponseText)
     } catch (err) {
+      if (request.current !== controller) return
       console.warn('Assistant unavailable, using fallback:', err.message)
       const fallbackText = t('assistant.fallbacks.offline', { query: shownQuery })
-      setMessages(prev => [...prev, { role: 'model', text: fallbackText }])
+      setMessages(prev => [...prev, { role: 'model', text: fallbackText, language }])
       speakText(fallbackText)
     } finally {
       clearTimeout(timeoutId)
-      setLoading(false)
-    }
-  }
-
-  const speakText = (text) => {
-    if (!window.speechSynthesis) {
-      console.warn('Speech synthesis not supported')
-      return
-    }
-    try {
-      window.speechSynthesis.cancel()
-
-      const utterance = new SpeechSynthesisUtterance(text)
-      utterance.lang = localeForLanguage(i18n.language)
-      utterance.rate = 1.0
-      utterance.pitch = 1.0
-      utterance.volume = 1.0
-      
-      utterance.onstart = () => setIsSpeaking(true)
-      utterance.onend = () => setIsSpeaking(false)
-      utterance.onerror = (e) => {
-        console.warn('Speech synthesis error:', e)
-        setIsSpeaking(false)
+      if (request.current === controller) {
+        request.current = null
+        setLoading(false)
       }
-
-      window.speechSynthesis.speak(utterance)
-    } catch (e) {
-      console.error('Speech synthesis failed:', e)
-      setIsSpeaking(false)
-    }
-  }
-
-  const stopSpeaking = () => {
-    if (window.speechSynthesis) {
-      window.speechSynthesis.cancel()
-      setIsSpeaking(false)
     }
   }
 
@@ -257,7 +163,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
 
       {/* Main AI Assistant Drawer */}
       {isOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] bg-surface text-loam shadow-plane-2 border-l border-hairline flex flex-col justify-between overflow-hidden">
+        <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[420px] bg-surface text-loam shadow-plane-2 border-l border-hairline flex flex-col justify-between overflow-y-auto">
           {/* Top Header */}
           <div className="p-4 bg-oat border-b border-hairline flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -275,10 +181,36 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
             </button>
           </div>
 
+          <div className="px-4 pt-3 pb-2 bg-canvas space-y-2">
+            <div className="grid grid-cols-[2fr_3fr] gap-2 text-xs font-medium">
+              <label className="min-w-0">{t('common:contact.language')}
+                <select value={language} onChange={e => setLanguageChoice(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-hairline bg-surface p-2">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी</option>
+                  <option value="kn">ಕನ್ನಡ</option>
+                </select>
+              </label>
+              <label className="min-w-0">{t('common:contact.accent')}
+                <select value={selectedId} disabled={isListening} onChange={e => chooseVoice(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-hairline bg-surface p-2">
+                  <option value="">{t('common:contact.auto')} · {preferredVoice(available, language)?.lang || LANG_BCP47[language]}</option>
+                  {available.map(item => <option key={item.voiceURI} value={item.voiceURI}>{item.lang} · {item.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <button disabled={isListening || loading} onClick={() => speakText(t('common:contact.example'))}
+              className="inline-flex items-center gap-1.5 text-xs text-canopy font-semibold disabled:opacity-50">
+              <Volume2 size={15} />{t('common:contact.preview')}
+            </button>
+            {warning && <p role="status" className="text-xs text-status-dispute">{t(warning)}</p>}
+          </div>
           {/* Voice Mic Controls */}
-          <div className="p-5 bg-canvas border-b border-hairline text-center space-y-3">
+          <div className="pb-3 bg-canvas border-b border-hairline text-center space-y-2">
             <div className="relative inline-block">
               <button
+                disabled={loading}
+                aria-label={t(isListening ? 'farmer:kisanVani.stopRecording' : 'assistant.tapToSpeak')}
                 onClick={toggleListening}
                 className={`relative w-16 h-16 rounded-full flex items-center justify-center shadow-plane-1 transition-all duration-200 ${
                   isListening
@@ -332,7 +264,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
           </div>
 
           {/* Chat Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-canvas">
+          <div className="flex-1 min-h-24 overflow-y-auto p-4 space-y-3 bg-canvas">
             {messages.map((msg, index) => (
               <div
                 key={index}
@@ -348,7 +280,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
                   <p>{getMessageText(msg)}</p>
                   {msg.role === 'model' && (
                     <button
-                      onClick={() => speakText(getMessageText(msg))}
+                      onClick={() => speakText(getMessageText(msg), msg.language)}
                       className="inline-flex items-center gap-1 text-[11px] text-canopy hover:underline font-semibold pt-0.5"
                     >
                       <Volume2 className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('assistant.readAloud')}
@@ -378,6 +310,8 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
               className="flex-1 px-3.5 py-2.5 bg-canvas border border-hairline rounded-xl text-xs text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
             />
             <button
+              disabled={isListening || loading}
+              aria-label={t('common:actions.send')}
               onClick={() => handleSendQuery()}
               className="p-2.5 bg-canopy hover:bg-canopy-hover text-white rounded-xl transition-colors"
             >

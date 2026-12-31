@@ -1,47 +1,15 @@
 // Admin Portal — Fraud Risk Scoring & Anomaly Review Desk
+// Queue comes from GET /admin/fraud-queue; re-scoring calls the FastAPI
+// fraud engine (POST /fraud/score-account, admin-only).
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { API_BASE } from '../../lib/api'
-import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { Badge } from '../../components/ui'
 import { translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
+import { fetchFraudQueue, fetchRiskLevels, scoreFraudAccount } from '../../lib/adminApi'
 import {
   ShieldAlert, Search, RefreshCw, ShieldCheck, AlertTriangle, Activity
 } from 'lucide-react'
-
-const DEMO_ACCOUNTS = [
-  {
-    id: 'acc-1',
-    name: 'Ramesh Gowda',
-    email: 'ramesh.kolar@agrimart.in',
-    role: 'farmer',
-    district: 'Kolar',
-    risk_level: 'MINIMAL',
-    risk_score: 8,
-    reason_codes: ['VERIFIED_KYC', 'CONSISTENT_APMC_PRICING']
-  },
-  {
-    id: 'acc-2',
-    name: 'Vikram Traders',
-    email: 'orders@vikramtraders.in',
-    role: 'buyer',
-    district: 'Bengaluru',
-    risk_level: 'MEDIUM',
-    risk_score: 54,
-    reason_codes: ['NEW_GSTIN_ACCOUNT', 'HIGH_DAILY_ORDER_VELOCITY']
-  },
-  {
-    id: 'acc-3',
-    name: 'Unverified Bulk Lot #91',
-    email: 'temp.seller91@agrimart.in',
-    role: 'farmer',
-    district: 'Tumkur',
-    risk_level: 'HIGH',
-    risk_score: 82,
-    reason_codes: ['APMC_PRICE_UNDER_45PCT', 'UNVERIFIED_BANK_DETAILS']
-  }
-]
 
 const RISK_BADGE_MAP = {
   MINIMAL: 'verified',
@@ -60,6 +28,7 @@ function FraudDetection() {
   const [riskFilter, setRiskFilter] = useState('ALL')
   const [search, setSearch] = useState('')
   const [engineOnline, setEngineOnline] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     loadFraudQueue()
@@ -67,39 +36,16 @@ function FraudDetection() {
 
   const loadFraudQueue = async () => {
     setLoading(true)
+    setFailed(false)
     try {
-      const healthRes = await fetch(`${API_BASE}/fraud/risk-levels`).catch(() => null)
-      setEngineOnline(Boolean(healthRes && healthRes.ok))
+      const healthRes = await fetchRiskLevels().catch(() => null)
+      setEngineOnline(Boolean(healthRes?.levels))
 
-      const { data, error } = await supabase
-        .from('users')
-        .select('*, farmers(*), buyers(*)')
-        .limit(20)
-
-      if (error || !data || data.length === 0) {
-        setAccounts(DEMO_ACCOUNTS)
-      } else {
-        const mapped = data.map((u, idx) => {
-          const farmer = Array.isArray(u.farmers) ? u.farmers[0] : u.farmers
-          const buyer = Array.isArray(u.buyers) ? u.buyers[0] : u.buyers
-          const verified = u.role === 'farmer' ? farmer?.is_verified : buyer?.is_verified
-          const score = verified ? 12 + (idx % 10) : 58 + (idx % 25)
-          const level = score >= 75 ? 'HIGH' : score >= 45 ? 'MEDIUM' : score >= 20 ? 'LOW' : 'MINIMAL'
-          return {
-            id: u.id,
-            name: farmer?.full_name || buyer?.full_name || u.email?.split('@')[0] || t('fraud.fallbackAccount'),
-            email: u.email,
-            role: u.role,
-            district: farmer?.district || buyer?.address || t('common:defaults.karnataka'),
-            risk_level: level,
-            risk_score: score,
-            reason_codes: verified ? ['VERIFIED_KYC'] : ['PENDING_KYC_AUDIT']
-          }
-        })
-        setAccounts(mapped)
-      }
+      const rows = await fetchFraudQueue()
+      setAccounts(Array.isArray(rows) ? rows : [])
     } catch {
-      setAccounts(DEMO_ACCOUNTS)
+      setAccounts([])
+      setFailed(true)
     } finally {
       setLoading(false)
     }
@@ -111,49 +57,30 @@ function FraudDetection() {
   const runAccountScore = async (acc) => {
     setScoringId(acc.id)
     try {
-      const { data } = await supabase.auth.getSession().catch(() => ({ data: {} }))
-      const token = data?.session?.access_token
-      const res = await fetch(`${API_BASE}/fraud/score-account`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({
-          user_id: acc.id,
-          role: acc.role,
-          district: acc.district
-        })
+      const scored = await scoreFraudAccount({
+        user_id: acc.id,
+        role: acc.role,
+        district: acc.district,
+        trust_score: acc.trust_score ?? 50,
       })
-
-      if (res.ok) {
-        const scored = await res.json()
-        setAccounts(prev =>
-          prev.map(item =>
-            item.id === acc.id
-              ? {
-                  ...item,
-                  risk_level: scored.risk_level || item.risk_level,
-                  risk_score: scored.score ?? scored.risk_score ?? item.risk_score,
-                  reason_codes: scored.reason_codes || item.reason_codes
-                }
-              : item
-          )
-        )
-        toast.success(t('fraud.rescoreToast', {
-          name: acc.name,
-          level: getRiskLabel(scored.risk_level || acc.risk_level)
-        }))
-        return
-      }
-      throw new Error('fallback')
-    } catch {
-      const nextScore = Math.max(5, Math.min(95, acc.risk_score - 6))
-      const nextLevel = nextScore >= 75 ? 'HIGH' : nextScore >= 45 ? 'MEDIUM' : nextScore >= 20 ? 'LOW' : 'MINIMAL'
       setAccounts(prev =>
-        prev.map(item => (item.id === acc.id ? { ...item, risk_score: nextScore, risk_level: nextLevel } : item))
+        prev.map(item =>
+          item.id === acc.id
+            ? {
+                ...item,
+                risk_level: scored.risk_level || item.risk_level,
+                risk_score: scored.score ?? scored.risk_score ?? item.risk_score,
+                reason_codes: scored.reason_codes || item.reason_codes
+              }
+            : item
+        )
       )
-      toast.info(t('fraud.localHeuristicToast', { name: acc.name }))
+      toast.success(t('fraud.rescoreToast', {
+        name: acc.name,
+        level: getRiskLabel(scored.risk_level || acc.risk_level)
+      }))
+    } catch {
+      toast.error(t('fraud.scoreFailed'))
     } finally {
       setScoringId(null)
     }
@@ -221,6 +148,15 @@ function FraudDetection() {
           />
         </div>
       </div>
+
+      {failed && (
+        <div role="alert" className="plane-1 p-5 bg-status-dispute/5 border-status-dispute/20 flex items-center justify-between gap-3">
+          <p className="text-sm text-status-dispute">{t('fraud.loadError')}</p>
+          <button type="button" onClick={loadFraudQueue} className="px-3 py-1.5 rounded-lg border border-status-dispute/30 bg-surface text-xs font-medium text-status-dispute shrink-0">
+            {t('common:actions.refresh')}
+          </button>
+        </div>
+      )}
 
       {/* Account Risk Cards */}
       {loading ? (

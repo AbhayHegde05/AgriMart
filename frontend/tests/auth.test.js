@@ -172,6 +172,8 @@ test('password sessions retain direct Supabase access and demos are separate', a
   assert.equal(profile.buyer_id, user.id)
   assert.equal(globalThis.fetch.mock.callCount(), 0)
   assert.equal(dashboardFor(null), '/role-select')
-  assert.equal(dashboardFor(demoAccount('admin').profile.role), '/admin/metrics')
+  assert.equal(dashboardFor('admin'), '/admin')
+  // No demo admin: admin access requires a real Supabase admin account.
+  assert.equal(demoAccount('admin'), null)
   assert.equal(demoAccount('unknown'), null)
 })

@@ -13,6 +13,7 @@ import LanguageSwitcher from './ui/LanguageSwitcher'
 const navigation = [
   { name: 'market', href: '/buyer/market', icon: Store, labelKey: 'layout.marketCatalog' },
   { name: 'cart', href: '/buyer/cart', icon: ShoppingCart, labelKey: 'layout.cartPools' },
+  { name: 'messages', href: '/buyer/messages', icon: MessageSquare, labelKey: 'contact.messages' },
   { name: 'orders', href: '/buyer/orders', icon: Truck, labelKey: 'layout.activeOrders' },
   { name: 'bookings', href: '/buyer/bookings', icon: CalendarClock, labelKey: 'layout.forwardBookings' },
   { name: 'transport', href: '/buyer/transport', icon: Truck, labelKey: 'layout.transportMarketplace' },

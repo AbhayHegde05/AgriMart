@@ -54,6 +54,7 @@ from pipecat.services.groq.llm import GroqLLMService
 from pipecat.services.groq.stt import GroqSTTService
 from pipecat.services.ollama.llm import OLLamaLLMService
 from pipecat.services.tts_service import TTSService
+from pipecat.transcriptions.language import Language
 from pipecat.transports.websocket.fastapi import (
     FastAPIWebsocketParams,
     FastAPIWebsocketTransport,
@@ -199,6 +200,30 @@ class SentenceFlushingBridge(FrameProcessor):
         await self.push_frame(frame, direction)
 
 
+class BrowserVoiceReply(FrameProcessor):
+    """Send one complete turn so device speech synthesis doesn't cut off sentences."""
+
+    def __init__(self, language: str):
+        super().__init__()
+        self.language = language
+        self.parts = []
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
+        await super().process_frame(frame, direction)
+        if isinstance(frame, InterruptionFrame):
+            self.parts.clear()
+        elif isinstance(frame, LLMFullResponseEndFrame):
+            text = "".join(self.parts).strip()
+            self.parts.clear()
+            if text:
+                await self.push_frame(OutputTransportMessageUrgentFrame(message={
+                    "type": "tts_fallback", "text": text, "language": self.language,
+                }), direction)
+        elif isinstance(frame, TextFrame) and not isinstance(frame, (TranscriptionFrame, InterimTranscriptionFrame)):
+            self.parts.append(frame.text)
+        await self.push_frame(frame, direction)
+
+
 class Pyttsx3TTSService(TTSService):
     """Zero-setup offline CPU TTS using pyttsx3 + soundfile, with browser fallback event."""
 
@@ -273,14 +298,15 @@ class OfflineCascadedProcessor(FrameProcessor):
     Converts TranscriptionFrame -> VoiceToolExecutor -> TextFrame for SentenceAggregator -> TTS.
     """
 
-    def __init__(self, tool_executor: VoiceToolExecutor):
+    def __init__(self, tool_executor: VoiceToolExecutor, language: Optional[str] = None):
         super().__init__()
         self.tool_executor = tool_executor
+        self.language = language
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
         if isinstance(frame, TranscriptionFrame) and frame.text.strip():
-            lang = detect_language(frame.text)
+            lang = self.language or detect_language(frame.text)
             reply = await self.tool_executor.run_offline_fallback(frame.text, language=lang)
             if not reply.endswith((".", "!", "?", "।")):
                 reply = f"{reply}."
@@ -318,12 +344,20 @@ def build_tts_service(emit_ws: Optional[Any] = None) -> TTSService:
     return Pyttsx3TTSService(emit_ws=emit_ws)
 
 
-def build_stt_service() -> FrameProcessor:
+def build_stt_service(language: Optional[str] = None) -> FrameProcessor:
     """Select Groq Whisper-large-v3 primary STT or passthrough fallback."""
     if _has_valid_groq_key():
         return GroqSTTService(
             api_key=settings.GROQ_API_KEY,
-            settings=GroqSTTService.Settings(model=settings.GROQ_STT_MODEL or "whisper-large-v3"),
+            settings=GroqSTTService.Settings(
+                model=settings.GROQ_STT_MODEL or "whisper-large-v3",
+                language=Language(language or "en"),
+                prompt={
+                    "en": "Indian farm produce, Mysuru, Bengaluru, Kolar, kilograms, quintals, rupees per kg.",
+                    "hi": "टमाटर, प्याज, आलू, किलो, क्विंटल, रुपये प्रति किलो।",
+                    "kn": "ಟೊಮ್ಯಾಟೊ, ಈರುಳ್ಳಿ, ಆಲೂಗಡ್ಡೆ, ಮೈಸೂರು, ಬೆಂಗಳೂರು, ಕಿಲೋ, ಕ್ವಿಂಟಲ್, ರೂಪಾಯಿ.",
+                }.get(language),
+            ),
         )
     return PassthroughSTTService()
 
@@ -331,6 +365,7 @@ def build_stt_service() -> FrameProcessor:
 def build_llm_or_fallback(
     tool_executor: VoiceToolExecutor,
     use_ollama: bool = False,
+    language: Optional[str] = None,
 ) -> tuple[FrameProcessor, Optional[LLMContext], Optional[LLMContextAggregatorPair]]:
     """
     Create Groq LLaMA 3.3 70B (or Ollama llama3:8b) with structured tools & SileroVAD turn aggregator,
@@ -347,18 +382,22 @@ def build_llm_or_fallback(
             settings=OLLamaLLMService.Settings(model=settings.OLLAMA_MODEL or "llama3:8b"),
         )
     else:
-        return OfflineCascadedProcessor(tool_executor=tool_executor), None, None
+        return OfflineCascadedProcessor(tool_executor=tool_executor, language=language), None, None
 
     llm.register_function("create_produce_listing", tool_executor.pipecat_tool_handler)
     llm.register_function("check_market_price", tool_executor.pipecat_tool_handler)
     llm.register_function("clarify_missing_fields", tool_executor.pipecat_tool_handler)
 
+    prompt = SYSTEM_PROMPT
+    if language:
+        target = {"en": "Indian English", "hi": "Hindi in Devanagari", "kn": "Kannada in Kannada script"}[language]
+        prompt += f" Always speak and ask clarifying questions in {target}, even for mixed-language input. Keep tool field names unchanged."
     context = LLMContext(
-        messages=[{"role": "system", "content": SYSTEM_PROMPT}],
+        messages=[{"role": "system", "content": prompt}],
         tools=KISANVANI_TOOLS,
     )
     user_params = LLMUserAggregatorParams(
-        vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=0.6))
+        vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=1.0))
     )
     aggregators = LLMContextAggregatorPair(context, user_params=user_params)
     return llm, context, aggregators
@@ -370,6 +409,7 @@ def create_kisanvani_pipecat_pipeline(
     emit_ws: Optional[Any] = None,
     use_ollama: bool = False,
     events_log: Optional[List[Dict[str, Any]]] = None,
+    language: Optional[str] = None,
 ) -> tuple[Pipeline, Optional[LLMContextAggregatorPair]]:
     """
     Assemble the cascaded Pipecat Pipeline:
@@ -381,14 +421,13 @@ def create_kisanvani_pipecat_pipeline(
                [AuditLoggerProcessor]
            )
     """
-    stt = build_stt_service()
-    transcript_forwarder = TranscriptForwarder(emit_ws=emit_ws)
+    stt = build_stt_service(language)
+    transcript_forwarder = TranscriptForwarder(emit_ws=emit_ws, default_language=language or "en")
     llm_or_fallback, _context, aggregators = build_llm_or_fallback(
         tool_executor=tool_executor,
         use_ollama=use_ollama,
+        language=language,
     )
-    sentence_aggregator = SentenceAggregator()
-    tts = build_tts_service(emit_ws=emit_ws)
     audit_logger = AuditLoggerProcessor(events_log=events_log)
 
     stages: List[FrameProcessor] = []
@@ -401,9 +440,10 @@ def create_kisanvani_pipecat_pipeline(
     if aggregators is not None:
         conversation_branch.append(aggregators.user())
     conversation_branch.append(llm_or_fallback)
-    conversation_branch.append(SentenceFlushingBridge())
-    conversation_branch.append(sentence_aggregator)
-    conversation_branch.append(tts)
+    if language:
+        conversation_branch.append(BrowserVoiceReply(language))
+    else:
+        conversation_branch.extend([SentenceFlushingBridge(), SentenceAggregator(), build_tts_service(emit_ws=emit_ws)])
     if transport is not None:
         conversation_branch.append(transport.output())
     if aggregators is not None:
@@ -419,6 +459,7 @@ async def run_voice_agent_session(
     farmer_id: str,
     farmer_jwt: str,
     farmer_district: str = "Bangalore Urban",
+    language: Optional[str] = None,
 ) -> None:
     """Run an authenticated KisanVani Pipecat voice pipeline for a WebSocket client."""
     serializer = KisanVaniFrameSerializer(farmer_id=farmer_id, sample_rate=16000)
@@ -456,6 +497,7 @@ async def run_voice_agent_session(
         transport=transport,
         tool_executor=tool_executor,
         emit_ws=emit_ws_json,
+        language=language,
     )
 
     task = PipelineTask(
@@ -479,7 +521,7 @@ async def run_voice_agent_session(
                 "llm_provider": "groq" if _has_valid_groq_key() else "offline",
             }
         )
-        if aggregators is not None:
+        if aggregators is not None and not language:
             await task.queue_frames([LLMRunFrame()])
 
     @transport.event_handler("on_client_disconnected")

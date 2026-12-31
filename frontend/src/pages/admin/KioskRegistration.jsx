@@ -1,48 +1,16 @@
 // Admin Portal — Village Collection Kiosk & Operator Registry
-import { useRef, useState } from 'react'
+// Kiosks are loaded/created/updated via the FastAPI admin router
+// (/admin/kiosks). Until the kiosks migration is applied the backend
+// serves a process-local store and reports source="memory".
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/ui/Toast'
 import { Modal, StatusBadge } from '../../components/ui'
 import { translateDistrict, translateDataValue } from '../../lib/i18nData'
+import { fetchKiosks, createKiosk, updateKiosk } from '../../lib/adminApi'
 import {
   MapPin, Plus, Phone, User, Edit3, Store
 } from 'lucide-react'
-
-const INITIAL_KIOSKS = [
-  {
-    id: 'KSK-101',
-    name: 'Kolar Mandi Collection Hub',
-    district: 'Kolar',
-    address: 'APMC Yard Gate 2, Kolar, Karnataka 563101',
-    latitude: '13.1362',
-    longitude: '78.1291',
-    operator_name: 'Nagaraj Rao',
-    operator_phone: '+91 98451 11220',
-    is_active: true
-  },
-  {
-    id: 'KSK-102',
-    name: 'Mandya Rice & Cane Weighing Kiosk',
-    district: 'Mandya',
-    address: 'MC Road Agri Plaza, Mandya, Karnataka 571401',
-    latitude: '12.5218',
-    longitude: '76.8951',
-    operator_name: 'Kavitha Shetty',
-    operator_phone: '+91 99002 44812',
-    is_active: true
-  },
-  {
-    id: 'KSK-103',
-    name: 'Nashik Onion Grading Center',
-    district: 'Nashik',
-    address: 'Lasalgaon Mandi Road, Nashik, Maharashtra 422306',
-    latitude: '20.1456',
-    longitude: '74.2392',
-    operator_name: 'Prashant Shinde',
-    operator_phone: '+91 98224 77610',
-    is_active: false
-  }
-]
 
 const EMPTY_FORM = {
   name: '',
@@ -59,11 +27,31 @@ function KioskRegistration() {
   const { t } = useTranslation(['admin', 'common'])
   const { t: td } = useTranslation('data')
   const toast = useToast()
-  const [kiosks, setKiosks] = useState(INITIAL_KIOSKS)
-  const nextId = useRef(104)
+  const [kiosks, setKiosks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [source, setSource] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [formData, setFormData] = useState(EMPTY_FORM)
+
+  const loadKiosks = async () => {
+    setLoading(true)
+    setFailed(false)
+    try {
+      const result = await fetchKiosks()
+      setKiosks(Array.isArray(result?.kiosks) ? result.kiosks : [])
+      setSource(result?.source || null)
+    } catch {
+      setKiosks([])
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { loadKiosks() }, [])
 
   const openCreate = () => {
     setEditingId(null)
@@ -86,25 +74,35 @@ function KioskRegistration() {
     setModalOpen(true)
   }
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault()
-    if (editingId) {
-      setKiosks(prev => prev.map(k => (k.id === editingId ? { ...k, ...formData } : k)))
-      toast.success(t('kiosks.updatedToast'))
-    } else {
-      const nextKiosk = {
-        ...formData,
-        id: `KSK-${nextId.current++}`
+    if (saving) return
+    setSaving(true)
+    try {
+      if (editingId) {
+        await updateKiosk(editingId, formData)
+        toast.success(t('kiosks.updatedToast'))
+      } else {
+        await createKiosk(formData)
+        toast.success(t('kiosks.registeredToast'))
       }
-      setKiosks(prev => [nextKiosk, ...prev])
-      toast.success(t('kiosks.registeredToast'))
+      setModalOpen(false)
+      await loadKiosks()
+    } catch {
+      toast.error(t('kiosks.saveFailed'))
+    } finally {
+      setSaving(false)
     }
-    setModalOpen(false)
   }
 
-  const toggleActive = (id) => {
-    setKiosks(prev => prev.map(k => (k.id === id ? { ...k, is_active: !k.is_active } : k)))
-    toast.info(t('kiosks.statusToast'))
+  const toggleActive = async (kiosk) => {
+    try {
+      await updateKiosk(kiosk.id, { is_active: !kiosk.is_active })
+      setKiosks(prev => prev.map(k => (k.id === kiosk.id ? { ...k, is_active: !k.is_active } : k)))
+      toast.info(t('kiosks.statusToast'))
+    } catch {
+      toast.error(t('kiosks.saveFailed'))
+    }
   }
 
   return (
@@ -128,6 +126,25 @@ function KioskRegistration() {
         </button>
       </div>
 
+      {failed && (
+        <div role="alert" className="plane-1 p-5 bg-status-dispute/5 border-status-dispute/20 flex items-center justify-between gap-3">
+          <p className="text-sm text-status-dispute">{t('kiosks.loadError')}</p>
+          <button type="button" onClick={loadKiosks} className="px-3 py-1.5 rounded-lg border border-status-dispute/30 bg-surface text-xs font-medium text-status-dispute shrink-0">
+            {t('common:actions.refresh')}
+          </button>
+        </div>
+      )}
+
+      {source === 'memory' && (
+        <div className="plane-1 p-4 bg-oat flex items-center gap-2.5 text-xs text-muted">
+          <Store className="w-4 h-4 text-terracotta shrink-0" strokeWidth={1.75} />
+          <span>{t('kiosks.memoryNotice')}</span>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="plane-1 p-10 text-center text-sm text-muted">{t('kiosks.loading')}</div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {kiosks.map((kiosk) => (
           <div key={kiosk.id} className="plane-1 p-5 flex flex-col justify-between gap-4">
@@ -164,7 +181,7 @@ function KioskRegistration() {
             <div className="pt-3 border-t border-hairline flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => toggleActive(kiosk.id)}
+                onClick={() => toggleActive(kiosk)}
                 className="text-xs font-medium text-canopy hover:underline"
               >
                 {kiosk.is_active ? t('kiosks.deactivate') : t('kiosks.activate')}
@@ -181,6 +198,7 @@ function KioskRegistration() {
           </div>
         ))}
       </div>
+      )}
 
       <Modal
         isOpen={modalOpen}
@@ -277,7 +295,7 @@ function KioskRegistration() {
             >
               {t('common:actions.cancel')}
             </button>
-            <button type="submit" className="btn-canopy text-xs px-4 py-2">
+            <button type="submit" disabled={saving} className="btn-canopy text-xs px-4 py-2 disabled:opacity-50">
               {editingId ? t('kiosks.saveChanges') : t('kiosks.register')}
             </button>
           </div>

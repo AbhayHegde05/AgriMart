@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, User, BarChart2, Users, Shield,
   AlertTriangle, Building2, Search, Sprout, ChevronLeft, ChevronRight,
-  LineChart, Bell
+  LineChart, Bell, LayoutDashboard
 } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
@@ -12,6 +12,7 @@ import LanguageSwitcher from './ui/LanguageSwitcher'
 import Notifications from './ui/Notifications'
 
 const navigation = [
+  { name: 'dashboard', href: '/admin', icon: LayoutDashboard, labelKey: 'layout.adminDashboard' },
   { name: 'metrics', href: '/admin/metrics', icon: BarChart2, labelKey: 'layout.systemMetrics' },
   { name: 'analytics', href: '/admin/analytics', icon: LineChart, labelKey: 'layout.analyticsOverview' },
   { name: 'verification', href: '/admin/verification', icon: Users, labelKey: 'layout.userVerification' },
@@ -49,7 +50,7 @@ export default function AdminLayout() {
       >
         <div className="flex flex-col h-full">
           <div className="h-16 px-4 border-b border-hairline flex items-center justify-between">
-            <Link to="/admin/metrics" className="flex items-center gap-3 min-w-0">
+            <Link to="/admin" className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 bg-canopy rounded-xl flex items-center justify-center shrink-0">
                 <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
               </div>
@@ -130,7 +131,7 @@ export default function AdminLayout() {
               <nav aria-label={t('layout.breadcrumb')} className="flex items-center gap-1.5 text-xs text-muted truncate">
                 <Link to="/" className="hover:text-loam font-medium hidden sm:inline">AgriMart</Link>
                 <ChevronRight className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <Link to="/admin/metrics" className="hover:text-loam font-medium hidden sm:inline">{t('profile.admin')}</Link>
+                <Link to="/admin" className="hover:text-loam font-medium hidden sm:inline">{t('profile.admin')}</Link>
                 <ChevronRight className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
                 <span className="font-semibold text-loam truncate">{t(currentNav.labelKey)}</span>
               </nav>

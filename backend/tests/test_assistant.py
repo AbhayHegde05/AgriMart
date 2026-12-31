@@ -43,15 +43,21 @@ def test_assistant_rejects_invalid_prompt(providers, query):
     post.assert_not_awaited()
 
 
-def test_assistant_returns_only_answer(providers):
+@pytest.mark.parametrize(("language", "expected"), [
+    (None, None), ("en", "Indian English"), ("hi", "Hindi in Devanagari"), ("kn", "Kannada in Kannada script"),
+])
+def test_assistant_returns_only_answer(providers, language, expected):
     get_user, post = providers
     post.return_value = httpx.Response(
         200,
         request=httpx.Request("POST", "https://example.invalid"),
         json={"candidates": [{"content": {"parts": [{"text": "Check your orders."}]}}]},
     )
-    response = client.post(endpoint, json=question, headers=headers)
+    body = {**question, "language": language} if language else question
+    response = client.post(endpoint, json=body, headers=headers)
     assert response.status_code == 200
+    if expected:
+        assert expected in post.await_args.kwargs["json"]["system_instruction"]["parts"][0]["text"]
     assert response.json() == {"answer": "Check your orders."}
     get_user.assert_called_once_with("test-session")
     assert "test-provider-value" not in post.await_args.args[0]

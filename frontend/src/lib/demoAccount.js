@@ -1,12 +1,13 @@
 // Explicit demo buttons only. A demo never signs up or sends a password.
+// Admin is deliberately excluded: the admin portal requires a real
+// Supabase session whose users.role is 'admin' (verified server-side).
 const DEMO_KEY = 'agrimart_demo_user'
 
 export function demoAccount(role) {
   const id = `${role}-demo-001`
   const profiles = {
     farmer: { farmer_id: id, full_name: 'Ramesh Gowda (Demo Farmer)', district: 'Bangalore Urban', trust_score: 96 },
-    buyer: { buyer_id: id, full_name: 'Metro Retail Mart (Demo Buyer)', buyer_type: 'Wholesale Buyer' },
-    admin: { user_id: id, full_name: 'AgriMart Admin' }
+    buyer: { buyer_id: id, full_name: 'Metro Retail Mart (Demo Buyer)', buyer_type: 'Wholesale Buyer' }
   }
   if (!Object.hasOwn(profiles, role)) return null
   return {

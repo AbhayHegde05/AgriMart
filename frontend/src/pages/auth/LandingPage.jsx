@@ -133,7 +133,7 @@ function Questions() {
 export default function LandingPage() {
   const { t } = useTranslation('landing')
   const { user, profile } = useAuth()
-  const dashboard = { farmer: '/farmer/dashboard', buyer: '/buyer/market', admin: '/admin/metrics' }[profile?.role]
+  const dashboard = { farmer: '/farmer/dashboard', buyer: '/buyer/market', admin: '/admin' }[profile?.role]
   return (
     <main className="agrimart-home" id="home">
       <HarvestHero dashboard={user && dashboard} />

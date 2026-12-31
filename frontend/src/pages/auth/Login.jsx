@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, ArrowRight,
-  Loader2, AlertCircle, Tractor, Building2, Shield
+  Loader2, AlertCircle, Tractor, Building2
 } from 'lucide-react'
 import GoogleButton from './GoogleButton'
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher'
@@ -169,7 +169,7 @@ export default function Login() {
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
               {t('auth.exploreDemo')}
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={busy || Boolean(user)}
@@ -189,17 +189,9 @@ export default function Login() {
                 <Building2 className="w-4 h-4 text-terracotta" strokeWidth={1.75} />
                 <span className="text-loam font-semibold text-xs">{t('auth.demoBuyer')}</span>
               </button>
-
-              <button
-                type="button"
-                disabled={busy || Boolean(user)}
-                onClick={() => handleDemoSignIn('admin')}
-                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
-              >
-                <Shield className="w-4 h-4 text-loam" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">{t('auth.demoAdmin')}</span>
-              </button>
             </div>
+            {/* Admin access is intentionally not offered as a demo: only a
+                real Supabase account with the admin role can sign in. */}
           </div>
         </div>
       </div>

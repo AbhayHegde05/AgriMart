@@ -2,7 +2,7 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  Menu, X, LogOut, User, Home, Mic, Package, Truck, CreditCard,
+  MessageSquare, Menu, X, LogOut, User, Home, Mic, Package, Truck, CreditCard,
   Settings, Stethoscope, Sprout, ChevronLeft, ChevronRight, ChevronRight as BreadcrumbSep,
   CheckCircle2, Clock, CalendarClock, Users, Bell
 } from 'lucide-react'
@@ -16,6 +16,7 @@ const navigation = [
   { name: 'dashboard', href: '/farmer/dashboard', icon: Home, labelKey: 'nav.dashboard' },
   { name: 'kisanVani', href: '/farmer/kisan-vani', icon: Mic, labelKey: 'layout.kisanVani' },
   { name: 'inventory', href: '/farmer/inventory', icon: Package, labelKey: 'layout.inventory' },
+  { name: 'messages', href: '/farmer/messages', icon: MessageSquare, labelKey: 'contact.messages' },
   { name: 'orders', href: '/farmer/orders', icon: Package, labelKey: 'nav.orders' },
   { name: 'dispatch', href: '/farmer/dispatch', icon: Truck, labelKey: 'layout.dispatch' },
   { name: 'wallet', href: '/farmer/wallet', icon: CreditCard, labelKey: 'layout.wallet' },

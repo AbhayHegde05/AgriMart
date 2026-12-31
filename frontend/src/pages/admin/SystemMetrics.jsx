@@ -1,7 +1,8 @@
 // Admin Portal — Platform Metrics & Marketplace Operations Overview
+// Data comes from the FastAPI admin router (GET /admin/overview).
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { supabase } from '../../lib/supabaseClient'
+import { fetchAdminOverview } from '../../lib/adminApi'
 import {
   translateCrop,
   translateDistrict,
@@ -12,39 +13,28 @@ import {
   TrendingUp, Package, CheckCircle2, Shield, RefreshCw, Tractor, Building2
 } from 'lucide-react'
 
-const DEMO_METRICS = {
-  totalUsers: 184,
-  totalFarmers: 112,
-  verifiedFarmers: 94,
-  totalBuyers: 72,
-  activeListings: 68,
-  totalOrders: 245,
-  completedOrders: 198,
-  pendingOrders: 47,
-  gmv: 1485200,
-  escrowLocked: 264500,
-  avgTrustScore: 93,
-  cropDistribution: [
-    { crop: 'Tomato', count: 22, share: 32 },
-    { crop: 'Onion', count: 16, share: 24 },
-    { crop: 'Wheat', count: 12, share: 18 },
-    { crop: 'Rice', count: 10, share: 15 },
-    { crop: 'Potato', count: 8, share: 11 }
-  ],
-  districtVolume: [
-    { district: 'Kolar', gmv: 428000 },
-    { district: 'Nashik', gmv: 356000 },
-    { district: 'Mandya', gmv: 284000 },
-    { district: 'Ludhiana', gmv: 224000 },
-    { district: 'Ratnagiri', gmv: 193200 }
-  ]
+const EMPTY_METRICS = {
+  totalUsers: 0,
+  totalFarmers: 0,
+  verifiedFarmers: 0,
+  totalBuyers: 0,
+  activeListings: 0,
+  totalOrders: 0,
+  completedOrders: 0,
+  pendingOrders: 0,
+  gmv: 0,
+  escrowLocked: 0,
+  avgTrustScore: 0,
+  cropDistribution: [],
+  districtVolume: []
 }
 
 function SystemMetrics() {
   const { t, i18n } = useTranslation(['admin', 'common'])
   const { t: td } = useTranslation('data')
-  const [metrics, setMetrics] = useState(DEMO_METRICS)
+  const [metrics, setMetrics] = useState(EMPTY_METRICS)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [sourceMode, setSourceMode] = useState('live')
 
   useEffect(() => {
@@ -53,73 +43,28 @@ function SystemMetrics() {
 
   const fetchMetrics = async () => {
     setLoading(true)
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Supabase query timeout')), 5000)
-    )
-
+    setFailed(false)
     try {
-      const queriesPromise = Promise.all([
-        supabase.from('users').select('id, role', { count: 'exact' }),
-        supabase.from('farmers').select('farmer_id, is_verified, trust_score'),
-        supabase.from('buyers').select('buyer_id, is_verified'),
-        supabase.from('produce_listings').select('crop_type, qty_avail, price'),
-        supabase.from('orders').select('id, status, total_amt')
-      ])
-
-      const [usersRes, farmersRes, buyersRes, listingsRes, ordersRes] = await Promise.race([
-        queriesPromise,
-        timeoutPromise
-      ])
-
-      const farmers = farmersRes.data || []
-      const buyers = buyersRes.data || []
-      const listings = listingsRes.data || []
-      const orders = ordersRes.data || []
-
-      if (farmers.length === 0 && listings.length === 0 && orders.length === 0) {
-        setMetrics(DEMO_METRICS)
-        setSourceMode('demo')
-        return
-      }
-
-      const gmv = orders.reduce((s, o) => s + Number(o.total_amt || 0), 0)
-      const escrowLocked = orders
-        .filter(o => o.status !== 'Completed')
-        .reduce((s, o) => s + Number(o.total_amt || 0), 0)
-      const avgTrust = farmers.length > 0
-        ? Math.round(farmers.reduce((s, f) => s + Number(f.trust_score || 90), 0) / farmers.length)
-        : 92
-
-      const cropMap = {}
-      listings.forEach(l => {
-        const key = l.crop_type || t('metrics.otherCrop')
-        cropMap[key] = (cropMap[key] || 0) + 1
-      })
-      const totalL = listings.length || 1
-      const cropDistribution = Object.entries(cropMap)
-        .map(([crop, count]) => ({ crop, count, share: Math.round((count / totalL) * 100) }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 5)
-
+      const overview = await fetchAdminOverview()
       setMetrics({
-        totalUsers: usersRes.count || farmers.length + buyers.length,
-        totalFarmers: farmers.length,
-        verifiedFarmers: farmers.filter(f => f.is_verified).length,
-        totalBuyers: buyers.length,
-        activeListings: listings.filter(l => Number(l.qty_avail) > 0).length,
-        totalOrders: orders.length,
-        completedOrders: orders.filter(o => o.status === 'Completed').length,
-        pendingOrders: orders.filter(o => o.status !== 'Completed').length,
-        gmv: gmv || DEMO_METRICS.gmv,
-        escrowLocked: escrowLocked || DEMO_METRICS.escrowLocked,
-        avgTrustScore: avgTrust,
-        cropDistribution: cropDistribution.length > 0 ? cropDistribution : DEMO_METRICS.cropDistribution,
-        districtVolume: DEMO_METRICS.districtVolume
+        totalUsers: overview.total_users || 0,
+        totalFarmers: overview.farmers?.total || 0,
+        verifiedFarmers: overview.farmers?.verified || 0,
+        totalBuyers: overview.buyers?.total || 0,
+        activeListings: overview.listings?.active || 0,
+        totalOrders: overview.orders?.total || 0,
+        completedOrders: overview.orders?.completed || 0,
+        pendingOrders: overview.orders?.pending || 0,
+        gmv: overview.orders?.gmv || 0,
+        escrowLocked: overview.escrow_locked || 0,
+        avgTrustScore: overview.avg_trust_score || 0,
+        cropDistribution: overview.crop_distribution || [],
+        districtVolume: overview.district_volume || []
       })
       setSourceMode('live')
     } catch {
-      setMetrics(DEMO_METRICS)
-      setSourceMode('demo')
+      setFailed(true)
+      setSourceMode('error')
     } finally {
       setLoading(false)
     }
@@ -163,6 +108,12 @@ function SystemMetrics() {
         </div>
       </div>
 
+      {failed && (
+        <div role="alert" className="plane-1 p-5 bg-status-dispute/5 border-status-dispute/20">
+          <p className="text-sm text-status-dispute">{t('metrics.loadError')}</p>
+        </div>
+      )}
+
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpiCards.map((kpi) => {
@@ -194,6 +145,9 @@ function SystemMetrics() {
           </div>
 
           <div className="space-y-4">
+            {metrics.cropDistribution.length === 0 && !loading && (
+              <p className="text-sm text-muted">{t('metrics.empty')}</p>
+            )}
             {metrics.cropDistribution.map((row) => (
               <div key={row.crop} className="space-y-1.5">
                 <div className="flex justify-between text-xs">
@@ -221,6 +175,9 @@ function SystemMetrics() {
           </div>
 
           <div className="space-y-3">
+            {metrics.districtVolume.length === 0 && !loading && (
+              <p className="text-sm text-muted">{t('metrics.empty')}</p>
+            )}
             {metrics.districtVolume.map((row, idx) => (
               <div key={row.district} className="flex items-center justify-between p-3 rounded-lg bg-oat/70 border border-hairline">
                 <div className="flex items-center gap-3">
