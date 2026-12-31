@@ -87,11 +87,9 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list:
         """CORS allowlist: frontend origin plus explicitly configured extras. Never "*"."""
-        # Origins never carry a trailing slash; normalize so a configured
-        # "https://app.example.com/" still matches the browser's Origin header.
-        origins = [self.FRONTEND_URL.rstrip("/")]
+        origins = [self.FRONTEND_URL]
         for extra in (self.CORS_EXTRA_ORIGINS or "").split(","):
-            candidate = extra.strip().rstrip("/")
+            candidate = extra.strip()
             if candidate and candidate != "*" and candidate not in origins:
                 origins.append(candidate)
         return origins
