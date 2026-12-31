@@ -55,7 +55,7 @@ import AnalyticsOverview from './pages/admin/AnalyticsOverview'
 
 // Shared authenticated pages
 import NotificationsPage from './pages/shared/NotificationsPage'
-import TransportMarketplace from './pages/shared/TransportMarketplace'
+import DeliveryTracker from './pages/shared/DeliveryTracker'
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { t } = useTranslation('common')
@@ -162,7 +162,7 @@ function App() {
         <Route path="/farmer/crop-doctor" element={<CropDoctor />} />
         <Route path="/farmer/bookings" element={<IncomingBookings />} />
         <Route path="/farmer/pools" element={<PooledListings />} />
-        <Route path="/farmer/transport" element={<TransportMarketplace />} />
+        <Route path="/farmer/track-delivery" element={<DeliveryTracker />} />
       </Route>
       
       {/* Buyer Routes */}
@@ -180,7 +180,7 @@ function App() {
         <Route path="/buyer/profile" element={<BusinessProfile />} />
         <Route path="/buyer/chatbot" element={<DemandChatbot />} />
         <Route path="/buyer/bookings" element={<ForwardBookings />} />
-        <Route path="/buyer/transport" element={<TransportMarketplace />} />
+        <Route path="/buyer/track-delivery" element={<DeliveryTracker />} />
       </Route>
       
       {/* Admin Routes */}

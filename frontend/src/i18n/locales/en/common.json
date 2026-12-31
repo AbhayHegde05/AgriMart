@@ -208,12 +208,38 @@
     "alreadyConfirmed": "Already confirmed?",
     "verificationFailed": "Verification failed"
   },
+  "trackDelivery": {
+    "eyebrow": "Live Tracking",
+    "title": "Live Delivery Tracker",
+    "subtitle": "Follow your shipment on the map — courier position, distance travelled and arrival estimate update live.",
+    "loading": "Loading live deliveries…",
+    "loadError": "Could not load deliveries from the backend. Check the API server and try again.",
+    "activeDeliveries": "Active Deliveries",
+    "noDeliveries": "No active deliveries right now. Dispatched orders will appear here for live tracking.",
+    "demoNotice": "Demo simulation — no live shipment found for your account yet. The truck below moves along a sample Kolar to Bengaluru route. Real dispatched orders with GPS pings appear here automatically.",
+    "demoBadge": "Demo",
+    "live": "Live",
+    "waitingForPing": "Waiting for the courier's first GPS update…",
+    "distanceTravelled": "Distance travelled",
+    "currentSpeed": "Current speed",
+    "remainingDistance": "Remaining",
+    "estimatedArrival": "ETA",
+    "origin": "Origin",
+    "destination": "Destination",
+    "sendLocation": "Send my live location",
+    "sendingLocation": "Sending location…",
+    "locationSent": "Live location sent to the tracker.",
+    "locationError": "Could not send the location. Try again.",
+    "locationDenied": "Location permission denied — allow location access to send your position.",
+    "locationUnavailable": "Geolocation is not available on this device."
+  },
   "profile": {
     "farmer": "Farmer",
     "buyer": "Buyer",
     "admin": "Admin"
   },
   "layout": {
+    "trackDelivery": "Track Delivery",
     "farmerPortal": "Farmer Portal",
     "buyerCommerce": "Buyer Commerce",
     "governanceDesk": "Governance Desk",

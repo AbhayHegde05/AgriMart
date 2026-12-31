@@ -16,7 +16,7 @@ const navigation = [
   { name: 'messages', href: '/buyer/messages', icon: MessageSquare, labelKey: 'contact.messages' },
   { name: 'orders', href: '/buyer/orders', icon: Truck, labelKey: 'layout.activeOrders' },
   { name: 'bookings', href: '/buyer/bookings', icon: CalendarClock, labelKey: 'layout.forwardBookings' },
-  { name: 'transport', href: '/buyer/transport', icon: Truck, labelKey: 'layout.transportMarketplace' },
+  { name: 'trackDelivery', href: '/buyer/track-delivery', icon: Truck, labelKey: 'layout.trackDelivery' },
   { name: 'notifications', href: '/notifications', icon: Bell, labelKey: 'layout.notifications' },
   { name: 'chatbot', href: '/buyer/chatbot', icon: MessageSquare, labelKey: 'layout.demandForecast' },
   { name: 'profile', href: '/buyer/profile', icon: User, labelKey: 'layout.businessProfile' },

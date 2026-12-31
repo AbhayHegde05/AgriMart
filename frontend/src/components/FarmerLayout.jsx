@@ -23,7 +23,7 @@ const navigation = [
   { name: 'cropDoctor', href: '/farmer/crop-doctor', icon: Stethoscope, labelKey: 'layout.cropDoctor' },
   { name: 'bookings', href: '/farmer/bookings', icon: CalendarClock, labelKey: 'layout.incomingBookings' },
   { name: 'pools', href: '/farmer/pools', icon: Users, labelKey: 'layout.groupPools' },
-  { name: 'transport', href: '/farmer/transport', icon: Truck, labelKey: 'layout.transportMarketplace' },
+  { name: 'trackDelivery', href: '/farmer/track-delivery', icon: Truck, labelKey: 'layout.trackDelivery' },
   { name: 'notifications', href: '/notifications', icon: Bell, labelKey: 'layout.notifications' },
   { name: 'profile', href: '/farmer/profile', icon: User, labelKey: 'nav.profile' },
 ]

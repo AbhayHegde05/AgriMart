@@ -394,6 +394,72 @@ async def get_job_tracking(
     return {"job": job, **_tracking_payload(client, transport)}
 
 
+@router.get("/my-deliveries")
+async def my_deliveries(
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    """Active deliveries for the signed-in farmer/buyer (delivery tracker).
+
+    AgriMart does not recruit transporters: tracking only. Returns the
+    caller's in-transit orders (Accepted/Dispatched/Disputed), each with
+    its transport row + GPS trail when one exists.
+    """
+    client = _require_client(supabase_client)
+    role = user.get("role")
+    query = (
+        client.table("orders")
+        .select("*")
+        .in_("status", ["Accepted", "Dispatched", "Disputed"])
+        .order("created_at", desc=True)
+        .limit(50)
+    )
+    if role == "farmer":
+        orders = _execute(query.eq("farmer_id", user["id"]))
+    elif role == "buyer":
+        orders = _execute(query.eq("buyer_id", user["id"]))
+    elif role == "admin":
+        orders = _execute(query)
+    else:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+
+    if not orders:
+        return []
+
+    order_ids = [o["id"] for o in orders if o.get("id")]
+    transports = _execute(
+        client.table("transports").select("*").in_("order_id", order_ids)
+    )
+    transport_by_order = {t.get("order_id"): t for t in transports}
+    listings = _execute(
+        client.table("produce_listings")
+        .select("id, crop_type, district")
+        .in_("id", [o.get("listing_id") for o in orders if o.get("listing_id")])
+    ) if any(o.get("listing_id") for o in orders) else []
+    listing_by_id = {l.get("id"): l for l in listings}
+
+    deliveries = []
+    for order in orders:
+        listing = listing_by_id.get(order.get("listing_id")) or {}
+        transport = transport_by_order.get(order.get("id"))
+        deliveries.append(
+            {
+                "id": order.get("id"),
+                "order_id": order.get("id"),
+                "status": order.get("status"),
+                "created_at": order.get("created_at"),
+                "total_amt": order.get("total_amt") if order.get("total_amt") is not None else order.get("total_cost"),
+                "qty": order.get("qty") if order.get("qty") is not None else (order.get("quantity") or order.get("quantity_kg")),
+                "crop_type": listing.get("crop_type"),
+                "district": listing.get("district"),
+                "farmer_id": order.get("farmer_id"),
+                "buyer_id": order.get("buyer_id"),
+                "transport": _tracking_payload(client, transport) if transport else None,
+            }
+        )
+    return deliveries
+
+
 @router.get("/by-order/{order_id}")
 async def get_transport_by_order(
     order_id: str,

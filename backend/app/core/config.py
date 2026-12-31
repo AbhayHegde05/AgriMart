@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     SENTRY_ENVIRONMENT: str = "development"
     SENTRY_TRACES_SAMPLE_RATE: float = 0.0
     GEMINI_API_KEY: Optional[str] = None
-    GEMINI_TTS_MODEL: str = "gemini-3.8-flash-lite-tts"
+    GEMINI_TTS_MODEL: str = "gemini-2.5-flash-preview-tts"
     GEMINI_VISION_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_MODEL: str = "gemini-1.5-flash"
     WHISPER_API_KEY: Optional[str] = None

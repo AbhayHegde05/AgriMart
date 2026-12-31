@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, Droplet, Move } from 'lucide-react'
+import { ArrowDown, Droplet } from 'lucide-react'
 import { frames } from '@landing-media'
 import { createTomatoModel } from './tomatoModel'
 
@@ -102,7 +102,6 @@ function trackPointer(stage, model, layer) {
 export default function TomatoPlant({ reduced, replay }) {
   const [phase, setPhase] = useState(reduced ? 'still' : replay ? 'growing' : 'waiting')
   const [watered, setWatered] = useState(false)
-  const [interactive, setInteractive] = useState(false)
   const [failed, setFailed] = useState(false)
   const sequence = useRef(null)
   const modelCanvas = useRef(null)
@@ -134,7 +133,6 @@ export default function TomatoPlant({ reduced, replay }) {
     function lost() {
       disconnect?.()
       disconnect = null
-      setInteractive(false)
     }
     canvas.addEventListener('webglcontextlost', lost)
     photo.src = frames[last]
@@ -143,7 +141,6 @@ export default function TomatoPlant({ reduced, replay }) {
       const model = createTomatoModel(canvas, photo)
       if (!model) return
       disconnect = trackPointer(holder.parentElement, model, holder)
-      setInteractive(true)
     }).catch(lost)
     return () => {
       cancelled = true
@@ -171,7 +168,6 @@ export default function TomatoPlant({ reduced, replay }) {
           }}><Droplet /> {watered ? 'Growing faster' : 'Add more water'}</button>
           <button onClick={() => setPhase('mature')}>Skip growth</button>
         </>}
-        {interactive && <span><Move /> Move to explore</span>}
       </div>
     </>
   )

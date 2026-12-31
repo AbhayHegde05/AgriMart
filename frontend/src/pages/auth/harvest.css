@@ -131,8 +131,9 @@
 .farm-nav nav [role=group] button { min-height: 34px }
 
 /* A stationary camera during growth, then a small orbit around the plant. */
-.market-stage { --reveal: 0; --sweep: 0; --fill: 0; --leave: 0; height: 530svh; color: var(--paper) }
-.market-stage.with-plant { height: 655svh }
+/* Release the sticky panel at 2.6 viewports, plus 1.25 for plant growth. */
+.market-stage { --sweep: 0; --fill: 0; height: 360svh; color: var(--paper) }
+.market-stage.with-plant { height: 485svh }
 .market-sticky {
   position: sticky;
   top: 0;
@@ -182,13 +183,13 @@
   justify-content: space-between;
   gap: 1em;
 }
-.agrimart-home h2, .market-question p {
+.agrimart-home h2 {
   font-size: clamp(40px,3.3vw,92px);
   font-weight: 400;
   line-height: .99;
   letter-spacing: -.054em;
 }
-.market-heading, .growth-controls, .corner-note, .market-down, .market-question {
+.market-heading, .growth-controls, .corner-note, .market-down {
   position: absolute;
   z-index: 1;
 }
@@ -243,16 +244,6 @@
 .growth-controls button:hover { background: #f4ede41c }
 .growth-controls button + button { padding-inline: 1.2em; border-radius: 99px }
 .market-down { right: var(--edge); bottom: var(--edge) }
-.market-question {
-  top: 22%;
-  left: var(--edge);
-  max-width: 25vw;
-  transform: translateY(calc(14svh - 14svh * var(--reveal)));
-  visibility: hidden;
-}
-.market-question p { font-size: min(3.45vw,7svh); margin-bottom: .8em }
-.market-stage[data-focus]:not([data-covered]) .market-question { visibility: visible }
-/* Swap to the farmer photo while the trade tiles still cover the whole hero. */
 .market-stage[data-focus] :is(.tomato-plant,.market-heading,.market-down,.corner-note,.growth-controls) { visibility: hidden }
 
 /* Stagger the 5 x 3 wipe from the lower right. The plant fills bottom up. */
@@ -261,7 +252,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transform: translateY(calc(-101% * var(--leave)));
   color: var(--olive);
 }
 .trade-tiles {
@@ -446,8 +436,6 @@
   .growth-controls { top: calc(var(--nav) + 9svh + min(17vw,11svh)); font-size: 11px }
   .growth-controls :is(button,span):first-child { padding: 0 .85em; gap: 6px }
   .market-down { min-height: 30px }
-  .market-question { top: calc(var(--nav) + 3svh); max-width: 90vw }
-  .market-question p { font-size: min(9.4vw,6.1svh) }
   .trade-diagram { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding-block: 1.4em }
   .trade-diagram > p { font-size: min(8vw,5svh) }
   .trade-diagram > svg { max-width: 36svh }
@@ -466,8 +454,6 @@
   .tomato-plant > * { height: 68svh }
   .corner-note p { display: none }
   .corner-note .seed-link { margin-top: 0 }
-  .market-question { max-width: 70vw }
-  .market-question p { font-size: min(6vw,5svh) }
 }
 @media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
   .corner-note { width: 17vw }
@@ -481,8 +467,6 @@
   .market-heading { top: var(--nav) }
   .market-heading h1 { font-size: min(8vw,13svh) }
   .market-heading .caption { margin-top: .45em }
-  .market-question { top: 23%; max-width: 25vw }
-  .market-question p { font-size: 3.5vw }
   .trade-diagram { grid-template-columns: 1fr 36% 1fr; grid-template-rows: 1fr }
   .growth-controls { top: var(--nav); font-size: 10px }
   .corner-note { top: auto; bottom: var(--edge); width: 23vw }

@@ -7,7 +7,6 @@ import './harvest.css'
 
 import { hasGrowth, maize } from '@landing-media'
 import TomatoPlant from './TomatoPlant'
-import field from './field.png'
 
 const motion = '(prefers-reduced-motion: reduce)'
 
@@ -71,12 +70,9 @@ export default function HarvestHero({ dashboard }) {
       const hold = hasGrowth ? 1.25 : 0
       const t = reduced ? 0 : Math.max(0, -rect.top / height - hold)
       stage.toggleAttribute('data-focus', t >= 1.55)
-      stage.toggleAttribute('data-covered', t > .12 && t < 3.25)
       stage.style.setProperty('--sweep', clamp(t / 1.5))
       stage.style.setProperty('--fill', clamp((t - 1.5) / .95))
-      stage.style.setProperty('--leave', clamp((t - 2.6) / 1.05))
-      stage.style.setProperty('--reveal', clamp((t - 2.6) / 1.7))
-      nav.current.classList.toggle('over-grid', t >= 1.25 && t < 2.71)
+      nav.current.classList.toggle('over-grid', t >= 1.25 && rect.bottom > height * .1)
       setPastHero(rect.bottom < height * .75)
     }
     function schedule() {
@@ -139,7 +135,7 @@ export default function HarvestHero({ dashboard }) {
         </nav>
       </header>
       <section className={`market-stage${hasGrowth ? ' with-plant' : ''}`} ref={scene} aria-label={t('hero.stageAria')}>
-        <div className="market-sticky" style={{ backgroundImage: `url(${field})` }}>
+        <div className="market-sticky">
           {hasGrowth && <TomatoPlant key={`${playback}-${reduced}`} reduced={reduced} replay={playback > 0} />}
           <div className="market-heading">
             <h1>{t('common:appName')}</h1>
@@ -151,10 +147,6 @@ export default function HarvestHero({ dashboard }) {
             <Link className="seed-link" to="/register">{t('hero.getStarted')}</Link>
           </div>
           <a href="#marketplace" className="market-down">{t('hero.explore')} <ArrowDown size={14}/></a>
-          <div className="market-question">
-            <p>{t('hero.question')}</p>
-            <a className="seed-link" href="#marketplace">{t('hero.meet')}</a>
-          </div>
           {!reduced && <TradeSequence />}
         </div>
       </section>

@@ -1,7 +1,10 @@
 # AgriMart Backend - Voice Router
 import base64
+import io
 import subprocess
 import sys
+import time
+import wave
 from pathlib import Path
 from threading import BoundedSemaphore
 
@@ -21,58 +24,175 @@ class KannadaSpeechRequest(BaseModel):
 
 
 _speech_slots = BoundedSemaphore(2)
+_gemini_unavailable_until = 0.0
 
 
-@router.post("/kannada-speech/local")
-def local_kannada_speech(request: KannadaSpeechRequest):
+def _render_espeak(text: str) -> bytes:
+    """Local eSpeak Kannada render via the isolated worker (robotic but offline)."""
     if not _speech_slots.acquire(timeout=2):
-        raise HTTPException(503, "Speech busy")
+        raise RuntimeError("Speech busy")
     try:
         worker = Path(__file__).resolve().parents[1] / "ai" / "kannada_speech.py"
         result = subprocess.run(
-            [sys.executable, str(worker)], input=request.text.encode("utf-8"),
+            [sys.executable, str(worker)], input=text.encode("utf-8"),
             capture_output=True, timeout=10, check=True,
         )
         if not result.stdout.startswith(b"RIFF"):
-            raise HTTPException(503, "Invalid local audio")
-        return Response(result.stdout, media_type="audio/wav", headers={"Cache-Control": "no-store"})
-    except (OSError, subprocess.SubprocessError):
-        raise HTTPException(503, "Local speech unavailable") from None
+            raise RuntimeError("Invalid local audio")
+        return result.stdout
     finally:
         _speech_slots.release()
 
 
+@router.post("/kannada-speech/local")
+def local_kannada_speech(request: KannadaSpeechRequest):
+    try:
+        wav = _render_espeak(request.text)
+    except (OSError, subprocess.SubprocessError, RuntimeError):
+        raise HTTPException(503, "Local speech unavailable") from None
+    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+async def _gemini_kannada_audio(text: str, settings: Settings) -> bytes:
+    """Gemini neural TTS (natural Kannada accent). Returns WAV bytes.
+
+    Uses the documented generateContent shape; the API returns raw PCM
+    (24 kHz/16-bit/mono) which is wrapped in a WAV container here.
+    """
+    payload = {
+        "contents": [{"parts": [{"text": text}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}},
+        },
+    }
+    async with httpx.AsyncClient(timeout=25) as client:
+        result = await client.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_TTS_MODEL}:generateContent",
+            headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json=payload,
+        )
+        result.raise_for_status()
+        data = result.json()
+        encoded = next(
+            part["inlineData"]["data"]
+            for candidate in data["candidates"]
+            for part in candidate["content"]["parts"]
+            if part.get("inlineData", {}).get("data")
+        )
+        pcm = base64.b64decode(encoded, validate=True)
+        if len(pcm) < 1000:
+            raise ValueError("Invalid speech response")
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setparams((1, 2, 24000, 0, "NONE", ""))
+        wav.writeframes(pcm)
+    return output.getvalue()
+
+
+async def _edge_kannada_audio(text: str) -> bytes:
+    """Microsoft Edge neural Kannada voice (kn-IN-GaganNeural). No API key."""
+    import edge_tts
+
+    audio = bytearray()
+    async for chunk in edge_tts.Communicate(text, "kn-IN-GaganNeural").stream():
+        if chunk["type"] == "audio":
+            audio.extend(chunk["data"])
+    if not audio:
+        raise RuntimeError("Edge speech unavailable")
+    return bytes(audio)
+
+
+# In-process audio cache: agent confirmations repeat constantly
+# ("Opening Orders…"), so cached phrases reply instantly.
+from collections import OrderedDict
+
+_audio_cache: "OrderedDict[str, tuple[bytes, str]]" = OrderedDict()
+_AUDIO_CACHE_MAX = 128
+
+
+def _cache_get(text: str):
+    hit = _audio_cache.get(text)
+    if hit:
+        _audio_cache.move_to_end(text)
+    return hit
+
+
+def _cache_put(text: str, payload: tuple[bytes, str]):
+    _audio_cache[text] = payload
+    _audio_cache.move_to_end(text)
+    while len(_audio_cache) > _AUDIO_CACHE_MAX:
+        _audio_cache.popitem(last=False)
+
+
+async def _first_successful(factories):
+    """Run engine coroutines concurrently; return the first success."""
+    import asyncio
+
+    tasks = [asyncio.ensure_future(factory()) for factory in factories]
+    pending = set(tasks)
+    try:
+        while pending:
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                if not task.cancelled() and task.exception() is None and task.result():
+                    return task.result()
+        return None
+    finally:
+        for task in pending:
+            task.cancel()
+
+
 @router.post("/kannada-speech", dependencies=[Depends(get_current_user)])
 async def kannada_speech(request: KannadaSpeechRequest, settings: Settings = Depends(get_settings)):
-    if not settings.GEMINI_API_KEY:
-        raise HTTPException(503, "Speech unavailable")
-    payload = {
-        "model": settings.GEMINI_TTS_MODEL,
-        "store": False,
-        "input": [{"type": "user_input", "content": [{
-            "type": "text", "text": request.text,
-            "annotations": [{"type": "speech_metadata", "style": "Clear, natural Kannada from Karnataka"}],
-        }]}],
-        "response_format": {"type": "audio"},
-        "generation_config": {"speech_config": [{"voice": "Kore"}]},
-    }
+    """Kannada speech with a proper local accent, fastest good engine first:
+    cache -> (Gemini neural ∥ Edge neural) race -> local eSpeak (offline)."""
+    global _gemini_unavailable_until
+    text = request.text
+    cached = _cache_get(text)
+    if cached:
+        audio, media_type = cached
+        return Response(audio, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+    async def _gemini():
+        global _gemini_unavailable_until
+        try:
+            wav = await _gemini_kannada_audio(text, settings)
+            return wav, "audio/wav"
+        except Exception:
+            _gemini_unavailable_until = time.time() + 3600
+            raise
+
+    async def _edge():
+        mp3 = await _edge_kannada_audio(text)
+        return mp3, "audio/mpeg"
+
+    factories = []
+    gemini_eligible = bool(settings.GEMINI_API_KEY) and time.time() >= _gemini_unavailable_until
+    if gemini_eligible:
+        factories.append(_gemini)
+    factories.append(_edge)
+    raced = await _first_successful(factories)
+    if raced is None and gemini_eligible:
+        # Leaked/quota-limited key etc. — skip Gemini for an hour so every
+        # utterance does not pay the failed-call latency.
+        _gemini_unavailable_until = time.time() + 3600
+    if raced:
+        _cache_put(text, raced)
+        audio, media_type = raced
+        return Response(audio, media_type=media_type, headers={"Cache-Control": "no-store"})
+
     try:
-        async with httpx.AsyncClient(timeout=25) as client:
-            result = await client.post(
-                "https://generativelanguage.googleapis.com/v1beta/interactions",
-                headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json=payload,
-            )
-            result.raise_for_status()
-            audio = next(
-                part["data"] for step in result.json()["steps"] if step["type"] == "model_output"
-                for part in step["content"] if part["type"] == "audio"
-            )
-            wav = base64.b64decode(audio, validate=True)
-            if len(wav) <= 44 or wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
-                raise ValueError("Invalid speech response")
-    except (httpx.HTTPError, ValueError, TypeError, KeyError, StopIteration):
-        raise HTTPException(502, "Speech unavailable") from None
-    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+        wav = await _run_espeak(text)
+        _cache_put(text, (wav, "audio/wav"))
+        return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
+    except Exception:
+        raise HTTPException(503, "Speech unavailable") from None
+
+
+async def _run_espeak(text: str) -> bytes:
+    import asyncio
+
+    return await asyncio.to_thread(_render_espeak, text)
 
 
 class VoiceParseRequest(BaseModel):

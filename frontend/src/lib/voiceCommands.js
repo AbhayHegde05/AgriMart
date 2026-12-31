@@ -172,9 +172,9 @@ function parseNavigation(text, role) {
   if (has(text, ['crop doctor', 'crop disease', 'फसल रोग', 'ಬೆಳೆ ರೋಗ'])) {
     return isFarmer ? nav('/farmer/crop-doctor', 'cropDoctor') : nav('/admin', 'dashboard')
   }
-  if (has(text, ['transport', 'ट्रांसपोर्ट', 'ಸಾರಿಗೆ'])) {
-    if (isFarmer) return nav('/farmer/transport', 'transport')
-    if (isBuyer) return nav('/buyer/transport', 'transport')
+  if (has(text, ['transport', 'ट्रांसपोर्ट', 'सारಿಗೆ', 'track delivery', 'delivery tracking', 'live tracking', 'track my delivery', 'डिलीवरी ट्रैक', 'डिलीवरी कहाँ', 'ट्रैकिंग', 'ಡೆಲ್ಲಿವರಿ ಟ್ರ್ಯಾಕಿಂಗ್', 'ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್', 'ವಿತರಣೆ'])) {
+    if (isFarmer) return nav('/farmer/track-delivery', 'trackDelivery')
+    if (isBuyer) return nav('/buyer/track-delivery', 'trackDelivery')
     return nav('/admin', 'dashboard')
   }
   if (has(text, ['booking', 'बुकिंग', 'ಬುಕಿಂಗ್'])) {

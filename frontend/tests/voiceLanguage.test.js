@@ -3,25 +3,24 @@ import { playSpeech } from '../src/lib/speechPlayback.js'
 import assert from 'node:assert/strict'
 import { preferredVoice, recognitionText, parseListingOfflineFallback } from '../src/lib/voiceLanguage.js'
 
-test('Kannada uses a native voice first and recovers from synthesis failure', async () => {
-  let item, player, done
+test('Kannada uses backend audio first and falls back to a native voice', async () => {
+  let item, done
   globalThis.window = { speechSynthesis: {
     getVoices: () => [{ lang: 'kn_IN' }], speak: value => { item = value },
   } }
   globalThis.SpeechSynthesisUtterance = class {}
   globalThis.Audio = class {
-    play() { player = this }
+    play() { return Promise.resolve() }
     pause() {}
   }
   const stop = playSpeech({
     text: 'ನಮಸ್ಕಾರ', lang: 'kn', onDone: failed => { done = failed },
-    loadAudio: async () => new Blob(['audio']),
+    loadAudio: async () => { throw new Error('backend down') },
   })
-  assert.equal(item.lang, 'kn-IN')
-  assert.equal(player, undefined)
-  item.onerror()
   await Promise.resolve()
-  player.onended()
+  await Promise.resolve()
+  assert.equal(item.lang, 'kn-IN')
+  item.onend()
   assert.equal(done, false)
   stop()
 })

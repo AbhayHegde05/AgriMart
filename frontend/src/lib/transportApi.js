@@ -53,6 +53,19 @@ export async function fetchJobTracking(jobId) {
   return { job: normalizeTransportJob(row.job || row), transport: normalizeTransport(row.transport || row) }
 }
 
+// Active deliveries for the signed-in farmer/buyer (live tracker list).
+export async function fetchMyDeliveries() {
+  const rows = await call('/transport/my-deliveries', null, [])
+  return (Array.isArray(rows) ? rows : []).map((row) => ({
+    ...row,
+    transport: row.transport ? normalizeTransport({
+      ...row.transport,
+      locations: row.transport.locations,
+      latest_location: row.transport.latest_location,
+    }) : null,
+  }))
+}
+
 export async function fetchTransportByOrder(orderId) {
   const row = await call(`/transport/by-order/${encodeURIComponent(String(orderId))}`, null, null)
   if (!row) return null

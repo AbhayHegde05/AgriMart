@@ -253,6 +253,7 @@
         "wallet": "Wallet",
         "bookings": "Bookings",
         "transport": "Transport",
+        "trackDelivery": "Track Delivery",
         "cropDoctor": "Crop Doctor",
         "market": "Market",
         "createListing": "Create Listing",
