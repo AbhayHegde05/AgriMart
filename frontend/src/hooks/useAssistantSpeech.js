@@ -1,3 +1,5 @@
+import { fetchKannadaAudio } from '../lib/kannadaAudio'
+import { playSpeech } from '../lib/speechPlayback'
 import { useEffect, useRef, useState } from 'react'
 import { LANG_BCP47, matchingVoices, preferredVoice, recognitionText } from '../lib/voiceLanguage'
 
@@ -27,18 +29,14 @@ export function useAssistantSpeech({ language, open, onText, onSubmit }) {
       const current = recognition.current
       recognition.current = null
       current?.abort()
-      if (speech.current) {
-        speech.current = null
-        synth?.cancel()
-      }
+      speech.current?.()
+      speech.current = null
     }
   }, [language, open])
 
   function stopSpeaking() {
-    if (speech.current) {
-      speech.current = null
-      window.speechSynthesis?.cancel()
-    }
+    speech.current?.()
+    speech.current = null
     setSpeaking(false)
   }
 
@@ -52,31 +50,16 @@ export function useAssistantSpeech({ language, open, onText, onSubmit }) {
     if (!open || recognition.current) return
     stopSpeaking()
     setWarning('')
-    const synth = window.speechSynthesis
-    const list = synth?.getVoices() || []
-    const selected = matchingVoices(list, lang).find(item => item.voiceURI === choices[lang])
-      || preferredVoice(list, lang)
-    if (!synth || (list.length && !selected)) return setWarning('common:contact.noVoice')
-    try {
-      const words = text.replace(/[*#_`]/g, '').replace(/₹/g, { hi: ' रुपये ', kn: ' ರೂಪಾಯಿ ', en: ' rupees ' }[lang])
-      const utterance = new SpeechSynthesisUtterance(words)
-      if (selected) utterance.voice = selected
-      utterance.lang = selected?.lang.replace('_', '-') || LANG_BCP47[lang]
-      utterance.rate = lang === 'en' ? 0.96 : 0.92
-      speech.current = utterance
-      utterance.onend = utterance.onerror = event => {
-        if (speech.current !== utterance) return
+    setSpeaking(true)
+    speech.current = playSpeech({
+      loadAudio: fetchKannadaAudio,
+      text, lang, uri: choices[lang], rate: lang === 'en' ? 0.96 : 0.92,
+      onDone: failed => {
         speech.current = null
         setSpeaking(false)
-        if (event.error) setWarning('common:contact.noVoice')
-      }
-      setSpeaking(true)
-      synth.speak(utterance)
-    } catch {
-      speech.current = null
-      setSpeaking(false)
-      setWarning('common:contact.noVoice')
-    }
+        if (failed) setWarning('common:contact.noVoice')
+      },
+    })
   }
 
   function toggleListening() {
@@ -88,7 +71,7 @@ export function useAssistantSpeech({ language, open, onText, onSubmit }) {
     const rec = new Recognition()
     recognition.current = rec
     rec.interimResults = true
-    rec.lang = voice?.lang.replace('_', '-') || LANG_BCP47[language]
+    rec.lang = LANG_BCP47[language]
     let result
     rec.onresult = event => {
       if (recognition.current !== rec) return

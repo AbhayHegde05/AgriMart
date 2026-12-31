@@ -1,6 +1,48 @@
 import test from 'node:test'
+import { playSpeech } from '../src/lib/speechPlayback.js'
 import assert from 'node:assert/strict'
 import { preferredVoice, recognitionText, parseListingOfflineFallback } from '../src/lib/voiceLanguage.js'
+
+test('Kannada uses a native voice first and recovers from synthesis failure', async () => {
+  let item, player, done
+  globalThis.window = { speechSynthesis: {
+    getVoices: () => [{ lang: 'kn_IN' }], speak: value => { item = value },
+  } }
+  globalThis.SpeechSynthesisUtterance = class {}
+  globalThis.Audio = class {
+    play() { player = this }
+    pause() {}
+  }
+  const stop = playSpeech({
+    text: 'ನಮಸ್ಕಾರ', lang: 'kn', onDone: failed => { done = failed },
+    loadAudio: async () => new Blob(['audio']),
+  })
+  assert.equal(item.lang, 'kn-IN')
+  assert.equal(player, undefined)
+  item.onerror()
+  await Promise.resolve()
+  player.onended()
+  assert.equal(done, false)
+  stop()
+})
+
+test('missing Kannada voice requests online audio and stop cancels pending playback', async () => {
+  globalThis.window = { speechSynthesis: { getVoices: () => [{ lang: 'en-IN' }] } }
+  let signal, spoken, completed = false
+  const stop = playSpeech({
+    text: 'ಬೆಲೆ ₹25', lang: 'kn', onDone: () => { completed = true },
+    loadAudio: async (text, requestSignal) => {
+      spoken = text
+      signal = requestSignal
+      return new Blob(['audio'])
+    },
+  })
+  stop()
+  await Promise.resolve()
+  assert.match(spoken, /ರೂಪಾಯಿ/)
+  assert.equal(signal.aborted, true)
+  assert.equal(completed, false)
+})
 
 test('prefer natural Indian voices and avoid unrelated languages', () => {
   const voices = ['en-US', 'hi-IN', 'kn_IN', 'en-IN', 'en-IN'].map((lang, i) => ({

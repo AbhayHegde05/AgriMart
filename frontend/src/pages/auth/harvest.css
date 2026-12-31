@@ -252,7 +252,8 @@
 }
 .market-question p { font-size: min(3.45vw,7svh); margin-bottom: .8em }
 .market-stage[data-focus]:not([data-covered]) .market-question { visibility: visible }
-.market-stage[data-focus] :is(.market-heading,.market-down,.corner-note,.growth-controls) { visibility: hidden }
+/* Swap to the farmer photo while the trade tiles still cover the whole hero. */
+.market-stage[data-focus] :is(.tomato-plant,.market-heading,.market-down,.corner-note,.growth-controls) { visibility: hidden }
 
 /* Stagger the 5 x 3 wipe from the lower right. The plant fills bottom up. */
 .trade-sequence {

@@ -10,7 +10,6 @@ import {
   ShoppingBag, Plus, Tractor, ShieldCheck, Layers, ChevronRight
 } from 'lucide-react'
 import { LoadingSkeleton } from '../../components/ui/LoadingScreen'
-import AgriGeminiVoiceAssistant from '../../components/ai/AgriGeminiVoiceAssistant'
 import { fetchYieldForecast } from '../../lib/marketApi'
 import { translateCrop, translateDistrict, translateBuyerType, formatLocalizedNumber } from '../../lib/i18nData'
 
@@ -508,7 +507,6 @@ export default function FarmerDashboard() {
             </div>
           </div>
 
-          <AgriGeminiVoiceAssistant userRole="farmer" />
         </>
       )}
     </div>

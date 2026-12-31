@@ -11,6 +11,7 @@ import FarmerLayout from './components/FarmerLayout'
 import BuyerLayout from './components/BuyerLayout'
 import AdminLayout from './components/AdminLayout'
 import LoadingScreen from './components/ui/LoadingScreen'
+import AgriAssistant from './components/ai/AgriAssistant'
 
 // Landing + Auth
 import LandingPage from './pages/auth/LandingPage'
@@ -111,7 +112,7 @@ function GoogleCallback() {
 
 function App() {
   const { t } = useTranslation('common')
-  const { user, profileError, retryProfile, signOut } = useAuth()
+  const { user, profile, profileError, retryProfile, signOut } = useAuth()
 
   // Correlate crashes with the signed-in account id only (no PII).
   useEffect(() => { setSentryUser(user?.id) }, [user?.id])
@@ -130,6 +131,7 @@ function App() {
   }
 
   return (
+    <>
     <Routes>
       {/* Root: Landing or Dashboard */}
       <Route path="/" element={<RootRedirect />} />
@@ -212,6 +214,9 @@ function App() {
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    {/* Voice agent: available on every signed-in screen (renders null for guests) */}
+    <AgriAssistant userRole={profile?.role || 'farmer'} />
+    </>
   )
 }
 

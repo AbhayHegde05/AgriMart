@@ -1,6 +1,6 @@
 // Buyer Portal — Market Catalogue (Editorial Agricultural Commerce Grid)
 import { useState, useEffect, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
@@ -15,7 +15,6 @@ import {
   toDataKey,
 } from '../../lib/i18nData'
 import FarmerConnectModal from '../../components/farmer/FarmerConnectModal'
-import AgriGeminiVoiceAssistant from '../../components/ai/AgriGeminiVoiceAssistant'
 import PriceInsightsPanel from '../../components/market/PriceInsightsPanel'
 import {
   readSavedSearches, saveSearch, removeSavedSearch, applySavedSearch, savedSearchLabel,
@@ -125,8 +124,15 @@ function MarketCatalog() {
 
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
+  const [searchParams] = useSearchParams()
+  const queryParam = searchParams.get('q') || ''
   const [activeTab, setActiveTab] = useState('all')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(queryParam)
+
+  // Voice agent navigates here with ?q=<crop> — keep the box in sync.
+  useEffect(() => {
+    if (queryParam) setSearch(queryParam)
+  }, [queryParam])
   const [showFilters, setShowFilters] = useState(false)
   const [isListening, setIsListening] = useState(false)
   const [connectListing, setConnectListing] = useState(null)
@@ -699,11 +705,6 @@ function MarketCatalog() {
         />
       )}
 
-      <AgriGeminiVoiceAssistant
-        user={user}
-        userRole="buyer"
-        onVoiceFilter={(query) => processSpokenVoiceQuery(query)}
-      />
     </div>
   )
 }

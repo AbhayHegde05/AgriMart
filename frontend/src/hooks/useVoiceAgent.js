@@ -1,3 +1,5 @@
+import { fetchKannadaAudio } from '../lib/kannadaAudio'
+import { playSpeech } from '../lib/speechPlayback'
 // Real-time Pipecat Cascaded Voice Agent Hook (STT -> LLM w/ Function Calling -> TTS)
 // Streams 16kHz PCM mic audio over WS /voice/agent-stream, renders live transcripts &
 // execution_status action cards, and plays streaming PCM audio with barge-in interruption.
@@ -7,7 +9,7 @@ import { API_BASE } from '../lib/api'
 
 import i18n from '../i18n'
 import { translateCrop, translateDistrict } from '../lib/i18nData'
-import { LANG_BCP47, preferredVoice, recognitionText, normalizeSpeech, parseListingOfflineFallback } from '../lib/voiceLanguage'
+import { LANG_BCP47, recognitionText, normalizeSpeech, parseListingOfflineFallback } from '../lib/voiceLanguage'
 
 const voiceText = (lang, key, params) => i18n.t('farmer:kisanVani.' + key, { lng: lang, ...params })
 
@@ -82,7 +84,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
   const micCtxRef = useRef(null)
   const workletRef = useRef(null)
   const captureId = useRef(0)
-  const replyId = useRef(0)
+  const stopReply = useRef(null)
   const recognitionRef = useRef(null)
   const turnId = useRef(0)
 
@@ -96,7 +98,8 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
   }, [selectedLanguage])
 
   const clearAudioQueue = useCallback(() => {
-    replyId.current++
+    stopReply.current?.()
+    stopReply.current = null
     activeSourcesRef.current.forEach((src) => {
       try {
         src.stop()
@@ -107,41 +110,23 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
     if (playbackCtxRef.current) {
       nextPlayTimeRef.current = playbackCtxRef.current.currentTime
     }
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      try {
-        window.speechSynthesis.cancel()
-      } catch {}
-    }
     setAudioPlaying(false)
   }, [])
 
   const speakBrowserFallback = useCallback((text, lang = 'en') => {
     if (!text) return
     setLastSpokenReply(text)
-    const id = ++replyId.current
-    const unavailable = () => {
-      if (replyId.current !== id) return
-      setAudioPlaying(false)
-      setError(voiceText(lang, 'voiceUnavailable'))
-    }
-    const synth = window.speechSynthesis
-    if (!synth) return unavailable()
-    try {
-      synth.cancel()
-      const utter = new SpeechSynthesisUtterance(text)
-      const voices = synth.getVoices()
-      const voice = preferredVoice(voices, lang)
-      if (voice) utter.voice = voice
-      else if (voices.length) return unavailable()
-      utter.lang = LANG_BCP47[lang]
-      utter.rate = 0.95
-      utter.onstart = () => { if (id === replyId.current) setAudioPlaying(true) }
-      utter.onend = () => { if (id === replyId.current) setAudioPlaying(false) }
-      utter.onerror = unavailable
-      synth.speak(utter)
-    } catch {
-      unavailable()
-    }
+    stopReply.current?.()
+    setAudioPlaying(true)
+    stopReply.current = playSpeech({
+      loadAudio: fetchKannadaAudio,
+      text, lang, rate: 0.95,
+      onDone: failed => {
+        stopReply.current = null
+        setAudioPlaying(false)
+        if (failed) setError(voiceText(lang, 'voiceUnavailable'))
+      },
+    })
   }, [])
 
   const enqueuePCM16Audio = useCallback(async (arrayBuffer) => {

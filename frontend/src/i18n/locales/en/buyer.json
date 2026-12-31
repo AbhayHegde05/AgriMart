@@ -240,11 +240,60 @@
     }
   },
   "assistant": {
-    "title": "AgriGemini Assistant",
+    "agent": {
+      "opening": "Opening {{area}}…",
+      "searching": "Searching the market for {{crop}}…",
+      "areas": {
+        "dashboard": "Dashboard",
+        "orders": "Orders",
+        "inventory": "Inventory",
+        "profile": "Profile",
+        "notifications": "Notifications",
+        "cart": "Cart",
+        "wallet": "Wallet",
+        "bookings": "Bookings",
+        "transport": "Transport",
+        "cropDoctor": "Crop Doctor",
+        "market": "Market",
+        "createListing": "Create Listing",
+        "voice": "Voice Assistant",
+        "verification": "Verification",
+        "escrow": "Escrow",
+        "disputes": "Disputes",
+        "kiosks": "Kiosks",
+        "fraud": "Fraud Detection",
+        "analytics": "Analytics",
+        "metrics": "System Metrics"
+      },
+      "listingCreated": "Done! Listed {{qty}} kg of {{crop}} at ₹{{price}}/kg.",
+      "editedListing": "Done! {{crop}} updated — ₹{{price}}/kg, {{qty}} kg available.",
+      "removedListing": "Removed the {{crop}} listing from your inventory.",
+      "listingNotFound": "I could not find your {{crop}} listing to update.",
+      "actionFailed": "That action failed. Please try again.",
+      "missingDetails": "I need a bit more: {{fields}}.",
+      "missing": {
+        "crop": "crop name",
+        "quantityKg": "quantity in kg",
+        "pricePerKg": "price per kg"
+      },
+      "addedToCart": "Added {{qty}} kg of {{crop}} (₹{{price}}/kg) to your cart.",
+      "cartNotFound": "No active {{crop}} listing found right now.",
+      "priceAnswer": "{{crop}} median price: ₹{{price}}/kg{{district}}.",
+      "priceUnavailable": "I could not find a market price for {{crop}} right now.",
+      "languageSet": "Language changed.",
+      "farmerOnly": "Only farmers can sell crops. Say 'search tomato' and I will show you the market.",
+      "buyerOnly": "Only buyers can add items to the cart.",
+      "adminOnly": "That area is for administrators only.",
+      "helpText": "Say things like: 'add inventory 30kg tomato at 25 rupees per kg', 'edit tomato price to 30', 'update onion quantity to 100kg', 'add 10kg onion to cart', 'open my orders', or 'tomato price in Kolar'.",
+      "chipFarmer": "List 30kg tomato @ ₹25/kg",
+      "chipBuyer": "Add 10kg onion to cart",
+      "chipAdmin": "Open verification"
+    },
+    "title": "Agri Assistant",
     "subtitle": "Live catalog and mandi intelligence",
     "welcome": {
-      "farmer": "Namaste! I am AgriGemini AI Voice Assistant. Speak your question and I will automatically answer and speak back!",
-      "buyer": "Hello! I am AgriGemini Procurement AI. Speak your question about produce prices or farmers and I will automatically answer!"
+      "farmer": "Namaste! I am Agri Assistant. Tell me what to do — say 'list 30kg tomato at 25rs per kg' or 'open my orders' — and I will do it and speak back!",
+      "buyer": "Hello! I am Agri Assistant. Tell me what to do — say 'add 10kg onion to cart' or 'search tomato' — and I will do it and speak back!"
     },
     "listening": "Listening... Auto-sends when you finish speaking",
     "tapToSpeak": "Tap microphone and speak",
