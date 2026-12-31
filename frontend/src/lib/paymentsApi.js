@@ -23,6 +23,10 @@ export function verifyPayment(payload) {
   return call('/payments/verify', { method: 'POST', timeoutMs: 20000, body: payload }, null)
 }
 
+export function confirmReceipt(orderId) {
+  return call(`/payments/orders/${encodeURIComponent(String(orderId))}/confirm-receipt`, { method: 'POST', timeoutMs: 10000 }, null)
+}
+
 export function requestRefund(orderId, reason) {
   return call('/payments/refunds', { method: 'POST', body: { order_id: orderId, reason } }, null)
 }

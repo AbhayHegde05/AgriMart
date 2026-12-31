@@ -19,7 +19,7 @@ import {
 import {
   PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock, FileText, Printer, Download, CreditCard, Loader2, RotateCcw
 } from 'lucide-react'
-import { fetchPaymentConfig, demoSimulate } from '../../lib/paymentsApi'
+import { fetchPaymentConfig, demoSimulate, confirmReceipt } from '../../lib/paymentsApi'
 import { payOrderWithRazorpay } from '../../lib/razorpayCheckout'
 
 const STATUS_STAGES = ['Pending', 'Accepted', 'Dispatched', 'Completed']
@@ -72,6 +72,7 @@ function ActiveOrders() {
   const [payingOrderId, setPayingOrderId] = useState(null)
   const [demoSimulateId, setDemoSimulateId] = useState(null)
   const [demoStep, setDemoStep] = useState({}) // orderId -> current step label
+  const [releasingOrderId, setReleasingOrderId] = useState(null)
 
   useEffect(() => {
     fetchOrders()
@@ -202,35 +203,45 @@ function ActiveOrders() {
   }
 
   const releaseEscrow = async (orderId) => {
-    if (!isDemo) {
-      const { error, data } = await supabase.from('orders').update({ status: 'Completed' })
-        .eq('id', orderId).eq('status', 'Dispatched').select('id').single()
-      if (error || !data) return toast.error(t('orders.loadFailed'))
-    }
-    const updated = orders.map(ord =>
-      String(ord.id) === String(orderId)
-        ? { ...ord, status: 'Completed', escrow_status: 'Released' }
-        : ord
-    )
-    setOrders(updated)
+    if (releasingOrderId) return
+    setReleasingOrderId(orderId)
     try {
-      const localRaw = localStorage.getItem('agrimart_active_orders')
-      if (localRaw) {
-        const localOrders = JSON.parse(localRaw)
-        const updatedLocal = localOrders.map(ord =>
-          String(ord.id) === String(orderId)
-            ? { ...ord, status: 'Completed', escrow_status: 'Released' }
-            : ord
-        )
-        localStorage.setItem('agrimart_active_orders', JSON.stringify(updatedLocal))
+      if (!isDemo) {
+        const confirmed = await confirmReceipt(orderId)
+        if (!confirmed) {
+          toast.error(t('orders.releaseFailed'))
+          await Promise.all([fetchOrders(), fetchPaymentConfig()])
+          return
+        }
       }
-    } catch {
-      // Ignore malformed local cache
-    }
 
-    toast.success(t('orders.releaseToast'))
-    if (selectedOrder && String(selectedOrder.id) === String(orderId)) {
-      setSelectedOrder({ ...selectedOrder, status: 'Completed', escrow_status: 'Released' })
+      const updated = orders.map(ord =>
+        String(ord.id) === String(orderId)
+          ? { ...ord, status: 'Completed', escrow_status: 'Released' }
+          : ord
+      )
+      setOrders(updated)
+      try {
+        const localRaw = localStorage.getItem('agrimart_active_orders')
+        if (localRaw) {
+          const localOrders = JSON.parse(localRaw)
+          const updatedLocal = localOrders.map(ord =>
+            String(ord.id) === String(orderId)
+              ? { ...ord, status: 'Completed', escrow_status: 'Released' }
+              : ord
+          )
+          localStorage.setItem('agrimart_active_orders', JSON.stringify(updatedLocal))
+        }
+      } catch {
+        // Ignore malformed local cache
+      }
+
+      toast.success(t('orders.releaseToast'))
+      if (selectedOrder && String(selectedOrder.id) === String(orderId)) {
+        setSelectedOrder({ ...selectedOrder, status: 'Completed', escrow_status: 'Released' })
+      }
+    } finally {
+      setReleasingOrderId(null)
     }
   }
 
@@ -415,10 +426,13 @@ function ActiveOrders() {
                       {order.escrow_status === 'Locked' && order.status === 'Dispatched' && (
                         <button
                           type="button"
+                          disabled={releasingOrderId === order.id}
                           onClick={() => releaseEscrow(order.id)}
-                          className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
+                          className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-60"
                         >
-                          <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          {releasingOrderId === order.id
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                            : <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />}
                           {t('orders.confirmRelease')}
                         </button>
                       )}
@@ -557,8 +571,9 @@ function ActiveOrders() {
               {selectedOrder.escrow_status === 'Locked' && selectedOrder.status === 'Dispatched' && (
                 <button
                   type="button"
+                  disabled={releasingOrderId === selectedOrder.id}
                   onClick={() => releaseEscrow(selectedOrder.id)}
-                  className="btn-canopy text-xs px-4 py-2"
+                  className="btn-canopy text-xs px-4 py-2 disabled:opacity-60"
                 >
                   {t('orders.confirmDeliveryRelease')}
                 </button>

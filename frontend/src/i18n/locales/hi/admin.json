@@ -149,6 +149,7 @@
       "transaction": "लेन-देन / ऑर्डर",
       "lotDetails": "लॉट विवरण",
       "amount": "राशि",
+      "dispatchAutoRelease": "डिस्पैच / स्वतः जारी",
       "settlementActions": "निपटान कार्रवाई"
     },
     "loading": "एस्क्रो लेजर लोड हो रहा है...",

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.core.deps import get_current_user, get_supabase, require_role
+from app.services.escrow_release import sweep_auto_releases
 from app.services.notification_dispatch import notify_best_effort
 from app.services.payments import (
     PaymentsDisabledError,
@@ -73,7 +74,7 @@ def _order_for_party(client, order_id, user):
         raise HTTPException(status_code=404, detail="Order not found")
     order = rows[0]
     listings = _execute(client.table("produce_listings").select("farmer_id").eq("id", order.get("listing_id")).limit(1))
-    farmer_id = listings[0].get("farmer_id") if listings else None
+    farmer_id = (listings[0].get("farmer_id") if listings else None) or order.get("farmer_id")
     is_party = user.get("role") == "admin" or order.get("buyer_id") == user["id"] or farmer_id == user["id"]
     if not is_party:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
@@ -101,8 +102,15 @@ def _released_amounts(client, farmer_id):
 
 
 @router.get("/config")
-async def payment_config():
+async def payment_config(supabase_client=Depends(get_supabase)):
     settings = get_settings()
+    # Lazy escrow sweep: buyer order pages call this on load, so captured
+    # escrow past its dispute window is released without a cron worker.
+    if supabase_client is not None:
+        try:
+            sweep_auto_releases(supabase_client, settings)
+        except Exception:
+            pass
     return {
         "enabled": settings.razorpay_enabled,
         "key_id": settings.RAZORPAY_KEY_ID if settings.razorpay_enabled else None,
@@ -578,6 +586,118 @@ async def demo_simulate(
         }
 
     raise HTTPException(status_code=422, detail="Unknown demo step")
+
+
+# ---------------------------------------------------------------------------
+# Buyer confirm-receipt: the explicit buyer-side of the escrow trust model.
+#
+# When the buyer calls this endpoint:
+#   - order moves to Completed
+#   - locked+captured escrow transaction moves to Released
+#   - both parties receive a notification
+#
+# The backend auto-release sweep (sweep_auto_releases) handles the silent
+# timeout path; this is the explicit buyer action path.
+# ---------------------------------------------------------------------------
+
+@router.post("/orders/{order_id}/confirm-receipt", status_code=200)
+async def buyer_confirm_receipt(
+    order_id: str,
+    user: dict = Depends(require_role("buyer")),
+    supabase_client=Depends(get_supabase),
+):
+    """
+    Buyer confirms delivery received. Moves the order to Completed and
+    releases the captured escrow to the farmer.
+
+    Rules:
+    - Caller must be the buyer for this order.
+    - Order must be in Dispatched status.
+    - Transaction must exist and be Locked with a captured payment (paid_at
+      set). Unpaid/pending escrow rows are rejected with 409.
+    - An open dispute on the order freezes this path (409); the buyer
+      should raise/resolve the dispute via /admin/disputes instead.
+    """
+    client = _require_client(supabase_client)
+    settings = get_settings()
+
+    order, farmer_id = _order_for_party(client, order_id, user)
+    if order.get("buyer_id") != user["id"]:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+
+    if order.get("status") != "Dispatched":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot confirm receipt for an order in '{order.get('status')}' status.",
+        )
+
+    # Check for open dispute — buyer should resolve through dispute flow.
+    disputes = _execute(
+        client.table("disputes")
+        .select("id")
+        .eq("order_id", order_id)
+        .neq("status", "Resolved")
+        .limit(1)
+    )
+    if disputes:
+        raise HTTPException(
+            status_code=409,
+            detail="This order has an open dispute. Resolve it before confirming receipt.",
+        )
+
+    txn = _txn_by_order(client, order_id)
+    if not txn:
+        raise HTTPException(status_code=409, detail="No escrow transaction found for this order.")
+    if txn.get("status") != "Locked":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Escrow is already {txn.get('status', 'settled')}; cannot confirm receipt again.",
+        )
+    if not txn.get("paid_at"):
+        raise HTTPException(
+            status_code=409,
+            detail="Escrow has not been captured yet. Complete payment before confirming receipt.",
+        )
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    # Complete the order first: if the escrow update then fails, the lazy
+    # sweep still sees a Completed order and can finish the release.
+    completed = _execute(
+        client.table("orders")
+        .update({"status": "Completed", "updated_at": now})
+        .eq("id", order_id)
+        .eq("status", "Dispatched")
+        .select()
+    )
+    if not completed:
+        raise HTTPException(status_code=409, detail="Order status changed concurrently; please refresh.")
+
+    released = _execute(
+        client.table("transactions")
+        .update({"status": "Released", "updated_at": now})
+        .eq("id", txn["id"])
+        .eq("status", "Locked")
+        .select()
+    )
+    if not released:
+        raise HTTPException(status_code=409, detail="Escrow status changed concurrently; please refresh.")
+
+    # Notify both parties.
+    for recipient in (user["id"], farmer_id):
+        if recipient:
+            notify_best_effort(
+                client, settings, recipient_id=recipient,
+                title="Delivery confirmed",
+                body=f"Buyer confirmed receipt for order {order_id}. Escrow has been released.",
+            )
+
+    return {
+        "order_id": order_id,
+        "order_status": "Completed",
+        "escrow_status": "Released",
+        "transaction_id": txn["id"],
+    }
 
 
 @router.post("/payouts/run-due")

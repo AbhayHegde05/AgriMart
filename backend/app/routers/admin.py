@@ -11,7 +11,7 @@
 # router falls back to a process-local store seeded with the original
 # demo kiosks and reports source="memory" so the UI can say so honestly.
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional
 from uuid import uuid4
 
@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from app.core.config import get_settings
 from app.core.deps import get_supabase, require_role
+from app.services.escrow_release import sweep_auto_releases
 from app.services.notification_dispatch import notify_best_effort
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
@@ -348,6 +349,7 @@ def shape_escrow(
     transactions: List[Dict[str, Any]],
     orders: List[Dict[str, Any]],
     listings: List[Dict[str, Any]],
+    window_hours: float = 72,
 ) -> List[Dict[str, Any]]:
     order_by_id = {o.get("id"): o for o in orders}
     listing_by_id = {l.get("id"): l for l in listings}
@@ -355,16 +357,27 @@ def shape_escrow(
     for txn in transactions:
         order = order_by_id.get(txn.get("order_id")) or {}
         listing = listing_by_id.get(order.get("listing_id")) or {}
+        dispatched_at = order.get("dispatched_at")
+        escrow_status = "Pending" if _awaiting_capture(txn) else txn.get("status") or "Locked"
+        auto_release_at = None
+        if escrow_status == "Locked" and dispatched_at:
+            try:
+                anchor = datetime.fromisoformat(str(dispatched_at).replace("Z", "+00:00"))
+                auto_release_at = (anchor + timedelta(hours=window_hours)).isoformat()
+            except (TypeError, ValueError):
+                auto_release_at = None
         shaped.append(
             {
                 "id": txn.get("id"),
                 "order_id": txn.get("order_id"),
                 "amount": _amount(txn),
-                "escrow_status": "Pending" if _awaiting_capture(txn) else txn.get("status") or "Locked",
+                "escrow_status": escrow_status,
                 "crop_type": listing.get("crop_type") or "Produce",
                 "qty": _order_qty(order),
                 "listing_id": order.get("listing_id"),
                 "order_status": order.get("status"),
+                "dispatched_at": dispatched_at,
+                "auto_release_at": auto_release_at,
                 "created_at": txn.get("created_at"),
             }
         )
@@ -374,15 +387,23 @@ def shape_escrow(
 @router.get("/escrow")
 async def admin_escrow(
     _admin: dict = Depends(require_role("admin")),
+    settings=Depends(get_settings),
     supabase_client=Depends(get_supabase),
 ):
     client = _require_client(supabase_client)
+    # Settle anything past its dispute window before listing, so the admin
+    # sees (and can still override) the freshest escrow states.
+    try:
+        sweep_auto_releases(client, settings)
+    except Exception:
+        pass
+    window_hours = float(getattr(settings, "ESCROW_DISPUTE_WINDOW_HOURS", 72) or 72)
     transactions = _rows(
         client, "transactions", lambda q: q.select("*").order("created_at", desc=True).limit(500)
     )
-    orders = _rows(client, "orders", lambda q: q.select("id, listing_id, qty, quantity, quantity_kg, status"))
+    orders = _rows(client, "orders", lambda q: q.select("id, listing_id, qty, quantity, quantity_kg, status, dispatched_at"))
     listings = _rows(client, "produce_listings", lambda q: q.select("id, crop_type"))
-    return shape_escrow(transactions, orders, listings)
+    return shape_escrow(transactions, orders, listings, window_hours=window_hours)
 
 
 def _get_transaction(client, txn_id: str) -> Dict[str, Any]:

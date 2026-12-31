@@ -53,6 +53,10 @@ class FakeQuery:
         self.filters.append(lambda row: row.get(column) == value)
         return self
 
+    def neq(self, column, value):
+        self.filters.append(lambda row: row.get(column) != value)
+        return self
+
     def is_(self, column, value):
         self.filters.append(lambda row: row.get(column) is value)
         return self
@@ -268,9 +272,9 @@ def test_razorpay_client_over_mock_transport():
 
 # --- Payment endpoints -------------------------------------------------------
 
-def _seed_order(db, total=2800):
+def _seed_order(db, total=2800, status="Accepted"):
     db.seed("produce_listings", [{"id": "l1", "farmer_id": "farmer-1", "crop_type": "Tomato"}])
-    db.seed("orders", [{"id": "o1", "buyer_id": "buyer-1", "listing_id": "l1", "quantity": 100, "total_cost": total, "status": "Accepted"}])
+    db.seed("orders", [{"id": "o1", "buyer_id": "buyer-1", "listing_id": "l1", "quantity": 100, "total_cost": total, "status": status}])
 
 
 def test_create_order_verify_and_refund_flow(fake, payment_settings):
@@ -313,6 +317,54 @@ def test_payment_order_requires_buyer_ownership(fake, payment_settings):
     db = fake(FARMER)
     _seed_order(db)
     assert client.post("/payments/orders", json={"order_id": "o1"}).status_code == 403
+
+
+def test_confirm_receipt_releases_captured_escrow(fake, payment_settings):
+    db = fake(BUYER)
+    _seed_order(db, status="Dispatched")
+    db.seed("transactions", [{
+        "id": "t1", "order_id": "o1", "amount": 2800, "status": "Locked",
+        "paid_at": "2027-01-10T10:00:00+00:00", "razorpay_payment_id": "pay_9",
+    }])
+
+    response = client.post("/payments/orders/o1/confirm-receipt")
+    assert response.status_code == 200, response.text
+    assert response.json()["order_status"] == "Completed"
+    assert response.json()["escrow_status"] == "Released"
+    assert db.store["orders"][0]["status"] == "Completed"
+    assert db.store["transactions"][0]["status"] == "Released"
+
+
+def test_confirm_receipt_rejects_uncaptured_or_wrong_status(fake, payment_settings):
+    db = fake(BUYER)
+    _seed_order(db, status="Accepted")
+    db.seed("transactions", [{
+        "id": "t1", "order_id": "o1", "amount": 2800, "status": "Locked",
+        "paid_at": "2027-01-10T10:00:00+00:00", "razorpay_payment_id": "pay_9",
+    }])
+    assert client.post("/payments/orders/o1/confirm-receipt").status_code == 409
+
+    db.store["orders"][0]["status"] = "Dispatched"
+    db.store["transactions"][0]["paid_at"] = None
+    response = client.post("/payments/orders/o1/confirm-receipt")
+    assert response.status_code == 409
+    assert db.store["orders"][0]["status"] == "Dispatched"
+    assert db.store["transactions"][0]["status"] == "Locked"
+
+
+def test_confirm_receipt_blocked_by_open_dispute(fake, payment_settings):
+    db = fake(BUYER)
+    _seed_order(db, status="Dispatched")
+    db.seed("transactions", [{
+        "id": "t1", "order_id": "o1", "amount": 2800, "status": "Locked",
+        "paid_at": "2027-01-10T10:00:00+00:00", "razorpay_payment_id": "pay_9",
+    }])
+    db.seed("disputes", [{"id": "d1", "order_id": "o1", "status": "Open"}])
+
+    response = client.post("/payments/orders/o1/confirm-receipt")
+    assert response.status_code == 409
+    assert db.store["orders"][0]["status"] == "Dispatched"
+    assert db.store["transactions"][0]["status"] == "Locked"
 
 
 def test_webhook_capture_idempotent_and_signature_checked(fake, payment_settings):

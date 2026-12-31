@@ -149,6 +149,7 @@
       "transaction": "ವಹಿವಾಟು / ಆರ್ಡರ್",
       "lotDetails": "ಲಾಟ್ ವಿವರಗಳು",
       "amount": "ಮೊತ್ತ",
+      "dispatchAutoRelease": "ರವಾನೆ / Auto-release",
       "settlementActions": "ಸೆಟಲ್‌ಮೆಂಟ್ ಕ್ರಿಯೆಗಳು"
     },
     "loading": "ಎಸ್ಕ್ರೋ ಲೆಡ್ಜರ್ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",

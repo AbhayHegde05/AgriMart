@@ -128,6 +128,7 @@
       "transaction": "Transaction / Order",
       "lotDetails": "Lot Details",
       "amount": "Amount",
+      "dispatchAutoRelease": "Dispatch / Auto-release",
       "settlementActions": "Settlement Actions"
     },
     "loading": "Loading escrow ledger...",

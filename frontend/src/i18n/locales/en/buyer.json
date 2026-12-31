@@ -85,6 +85,7 @@
     "track": "Track",
     "confirmRelease": "Confirm & Release",
     "releaseToast": "Delivery confirmed and escrow funds released to the farmer.",
+    "releaseFailed": "Could not confirm delivery. Please refresh and try again.",
     "modalTitle": "Order #{{id}}",
     "cropVariety": "Crop Variety",
     "quantity": "Quantity",

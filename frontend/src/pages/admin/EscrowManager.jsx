@@ -8,8 +8,41 @@ import { StatusBadge } from '../../components/ui'
 import { translateCrop, formatLocalizedNumber } from '../../lib/i18nData'
 import { fetchAdminEscrow, releaseEscrow, refundEscrow } from '../../lib/adminApi'
 import {
-  Search, Lock, CheckCircle2, RotateCcw, ShieldCheck
+  Search, Lock, CheckCircle2, RotateCcw, ShieldCheck, Clock, Truck
 } from 'lucide-react'
+
+function formatTs(iso) {
+  if (!iso) return '—'
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium', timeStyle: 'short',
+    }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+function AutoReleaseCell({ dispatched_at, auto_release_at }) {
+  if (!dispatched_at) return <span className="text-muted text-xs">—</span>
+  const now = Date.now()
+  const releaseMs = auto_release_at ? new Date(auto_release_at).getTime() : null
+  const overdue = releaseMs !== null && releaseMs <= now
+  return (
+    <div className="space-y-0.5">
+      <div className="flex items-center gap-1 text-xs text-muted">
+        <Truck className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+        <span className="font-mono">{formatTs(dispatched_at)}</span>
+      </div>
+      {auto_release_at && (
+        <div className={`flex items-center gap-1 text-xs font-medium ${overdue ? 'text-status-dispute' : 'text-canopy'}`}>
+          <Clock className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+          <span className="font-mono">{formatTs(auto_release_at)}</span>
+          {overdue && <span className="text-[10px] font-semibold uppercase tracking-wide">(due)</span>}
+        </div>
+      )}
+    </div>
+  )
+}
 
 function EscrowManager() {
   const { t, i18n } = useTranslation(['admin', 'common'])
@@ -75,8 +108,8 @@ function EscrowManager() {
   const handleExportCsv = () => {
     const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
     const content = [
-      ['transaction_id', 'order_id', 'crop_type', 'quantity_kg', 'amount_inr', 'escrow_status', 'order_status', 'created_at'].map(esc).join(','),
-      ...transactions.map((txn) => [txn.id, txn.order_id, txn.crop_type, txn.qty, txn.amount, txn.escrow_status, txn.order_status, txn.created_at].map(esc).join(',')),
+      ['transaction_id', 'order_id', 'crop_type', 'quantity_kg', 'amount_inr', 'escrow_status', 'order_status', 'dispatched_at', 'auto_release_at', 'created_at'].map(esc).join(','),
+      ...transactions.map((txn) => [txn.id, txn.order_id, txn.crop_type, txn.qty, txn.amount, txn.escrow_status, txn.order_status, txn.dispatched_at ?? '', txn.auto_release_at ?? '', txn.created_at].map(esc).join(',')),
     ].join('\n')
     const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }))
     const a = document.createElement('a')
@@ -195,17 +228,18 @@ function EscrowManager() {
                 <th className="py-3.5 px-4">{t('escrow.table.lotDetails')}</th>
                 <th className="py-3.5 px-4">{t('escrow.table.amount')}</th>
                 <th className="py-3.5 px-4">{t('common:layout.status')}</th>
+                <th className="py-3.5 px-4 hidden lg:table-cell">{t('escrow.table.dispatchAutoRelease')}</th>
                 <th className="py-3.5 px-5 text-right">{t('escrow.table.settlementActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">{t('escrow.loading')}</td>
+                  <td colSpan={6} className="py-10 text-center text-muted">{t('escrow.loading')}</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">{t('escrow.empty')}</td>
+                  <td colSpan={6} className="py-10 text-center text-muted">{t('escrow.empty')}</td>
                 </tr>
               ) : (
                 filtered.map(txn => (
@@ -225,6 +259,9 @@ function EscrowManager() {
                     </td>
                     <td className="py-4 px-4">
                       <StatusBadge status={txn.escrow_status} />
+                    </td>
+                    <td className="py-4 px-4 hidden lg:table-cell">
+                      <AutoReleaseCell dispatched_at={txn.dispatched_at} auto_release_at={txn.auto_release_at} />
                     </td>
                     <td className="py-4 px-5 text-right">
                       {txn.escrow_status === 'Locked' ? (

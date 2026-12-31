@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     PAYOUT_WEEKDAY: int = 5
     PAYOUT_MIN_AMOUNT_INR: float = 100.0
     PAYOUT_HOLD_DAYS: int = 0
+    # Hours a captured escrow stays locked after dispatch before the
+    # backend auto-releases it (buyer can confirm earlier or dispute).
+    ESCROW_DISPUTE_WINDOW_HOURS: int = 72
     RESEND_API_KEY: Optional[str] = None
     RESEND_FROM_EMAIL: Optional[str] = None
 

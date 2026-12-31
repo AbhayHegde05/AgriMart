@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.deps import get_current_user, get_supabase
 from app.main import app
-from app.routers.admin import summarize_overview
+from app.routers.admin import shape_escrow, summarize_overview
 
 client = TestClient(app)
 HEADERS = {"Authorization": "Bearer fixture-session"}
@@ -217,6 +217,21 @@ def test_summarize_overview_is_pure():
     data = summarize_overview([], [], [], [], [], [], [], 0)
     assert data["total_users"] == 0
     assert data["crop_distribution"] == []
+
+
+def test_shape_escrow_includes_dispatch_window():
+    rows = shape_escrow(
+        [{
+            "id": "t1", "order_id": "o1", "amount": 100, "status": "Locked",
+            "paid_at": "2027-01-01T00:00:00+00:00", "razorpay_payment_id": "pay_1",
+        }],
+        [{"id": "o1", "listing_id": "l1", "status": "Dispatched", "qty": 5,
+          "dispatched_at": "2027-01-01T00:00:00+00:00"}],
+        [{"id": "l1", "crop_type": "Tomato"}],
+        window_hours=72,
+    )
+    assert rows[0]["dispatched_at"] == "2027-01-01T00:00:00+00:00"
+    assert rows[0]["auto_release_at"] == "2027-01-04T00:00:00+00:00"
 
 
 def test_users_exclude_admin_and_verify_toggles(admin_client):
