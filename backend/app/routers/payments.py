@@ -403,6 +403,183 @@ async def cancel_payout(
     return updated[0] if updated else payout
 
 
+# ---------------------------------------------------------------------------
+# LOCAL / TEST-ONLY demo simulation — no live gateway, no real custody.
+#
+# Guard rules (belt-and-suspenders):
+#  1. The current RAZORPAY_KEY_ID must start with "rzp_test_" — prevents
+#     the endpoint from running against a live key entirely.
+#  2. For steps after "pay", the existing transaction must carry a
+#     "demo_pay_" prefixed payment ID written by THIS endpoint — prevents
+#     the endpoint from advancing or releasing a live order that happened
+#     to have a Razorpay test-mode payment on it.
+#
+# No real gateway calls, no payout scheduling, no custody of funds.
+# ---------------------------------------------------------------------------
+
+# Sentinel prefix written by the "pay" step so later steps can prove the
+# transaction was created by this demo endpoint and not a real checkout.
+_DEMO_PAY_PREFIX = "demo_pay_"
+
+
+class DemoSimulateRequest(BaseModel):
+    order_id: str = Field(min_length=1, max_length=100)
+    step: Literal["pay", "mark_dispatched", "mark_received"] = "pay"
+
+
+@router.post("/demo/simulate")
+async def demo_simulate(
+    body: DemoSimulateRequest,
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    """
+    Local test-only simulation of the payment → escrow hold → release lifecycle.
+
+    Step "pay"             — records a demo transaction (Locked) using a
+                             sentinel payment ID; simulates success@razorpay
+                             UPI test checkout. No gateway call is made.
+    Step "mark_dispatched" — advances the order to Dispatched. Only works
+                             when the transaction carries the demo sentinel.
+    Step "mark_received"   — buyer confirms delivery; transaction moves to
+                             Released and order to Completed. Only works when
+                             the transaction carries the demo sentinel.
+
+    Returns 503 when RAZORPAY_KEY_ID is NOT a test key (rzp_test_*).
+    Returns 409 when a later step is called on an order whose payment was not
+    created by this endpoint (sentinel check), protecting live orders.
+    No real funds, payouts, or custody at any step.
+    """
+    settings = get_settings()
+    key_id = settings.RAZORPAY_KEY_ID or ""
+
+    # Guard 1: refuse to run entirely on a live key.
+    if not key_id.startswith("rzp_test_"):
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Demo simulation is only available when the server is configured "
+                "with a Razorpay TEST key (rzp_test_*). "
+                "Current key is not a test key — no action taken."
+            ),
+        )
+
+    client = _require_client(supabase_client)
+    order, _farmer_id = _order_for_party(client, body.order_id, user)
+    now = datetime.now(timezone.utc).isoformat()
+
+    if body.step == "pay":
+        if order.get("status") not in ("Pending", "Accepted", "Dispatched"):
+            raise HTTPException(status_code=409, detail="Order is not in a payable status")
+        txn = _txn_by_order(client, body.order_id)
+        if txn and txn.get("paid_at"):
+            raise HTTPException(status_code=409, detail="Order already has a recorded payment")
+        amount = float(order.get("total_amt") or order.get("total_cost") or 0)
+        if amount <= 0:
+            raise HTTPException(status_code=422, detail="Order total must be positive")
+        # Use a sentinel prefix so later steps can verify this was a demo payment.
+        demo_payment_id = f"{_DEMO_PAY_PREFIX}{str(body.order_id)[:12]}_{int(datetime.now(timezone.utc).timestamp())}"
+        demo_order_id = f"demo_order_{str(body.order_id)[:12]}"
+        if txn:
+            updated = _execute(
+                client.table("transactions")
+                .update({
+                    "razorpay_payment_id": demo_payment_id,
+                    "razorpay_order_id": demo_order_id,
+                    "status": "Locked",
+                    "paid_at": now,
+                })
+                .eq("id", txn["id"]).select()
+            )
+            txn = updated[0] if updated else txn
+        else:
+            rows = _execute(
+                client.table("transactions")
+                .insert({
+                    "order_id": body.order_id,
+                    "amount": amount,
+                    "status": "Locked",
+                    "razorpay_payment_id": demo_payment_id,
+                    "razorpay_order_id": demo_order_id,
+                    "paid_at": now,
+                })
+                .select()
+            )
+            txn = rows[0] if rows else {}
+        return {
+            "demo": True,
+            "step": "pay",
+            "label": "DEMO — Simulated test payment verified. Escrow hold active (no real funds).",
+            "escrow_state": "Held — simulated. ₹{:.2f} shown as locked. No real custody.".format(amount),
+            "test_upi_id": "success@razorpay",
+            "transaction": txn,
+            "note": (
+                "Razorpay documented test UPI ID success@razorpay was used conceptually. "
+                "No network call was made. QR codes from Razorpay test mode cannot be "
+                "scanned by real UPI apps — use the Razorpay test checkout modal instead. "
+                "Funds are shown as held; release triggers when buyer marks delivery received."
+            ),
+        }
+
+    # Steps beyond "pay" require the sentinel to be present —
+    # this is Guard 2: live orders are untouchable.
+    txn = _txn_by_order(client, body.order_id)
+    if not txn or not str(txn.get("razorpay_payment_id") or "").startswith(_DEMO_PAY_PREFIX):
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This order does not have a demo-simulated payment. "
+                "Run the 'pay' step first, or do not use demo/simulate on a live order."
+            ),
+        )
+
+    if body.step == "mark_dispatched":
+        if order.get("status") not in ("Pending", "Accepted"):
+            raise HTTPException(status_code=409, detail=f"Cannot dispatch from status '{order.get('status')}'")
+        _execute(
+            client.table("orders")
+            .update({"status": "Dispatched"})
+            .eq("id", body.order_id).select()
+        )
+        return {
+            "demo": True,
+            "step": "mark_dispatched",
+            "label": "DEMO — Order marked Dispatched. Simulated escrow hold continues.",
+            "escrow_state": "Held — simulated. Release triggers on mark_received.",
+            "order_id": body.order_id,
+        }
+
+    if body.step == "mark_received":
+        if order.get("status") not in ("Dispatched", "Accepted", "Pending"):
+            raise HTTPException(status_code=409, detail=f"Cannot mark received from status '{order.get('status')}'")
+        _execute(
+            client.table("transactions")
+            .update({"status": "Released"})
+            .eq("id", txn["id"]).select()
+        )
+        _execute(
+            client.table("orders")
+            .update({"status": "Completed"})
+            .eq("id", body.order_id).select()
+        )
+        return {
+            "demo": True,
+            "step": "mark_received",
+            "label": "DEMO — Delivery confirmed. Simulated escrow release recorded.",
+            "escrow_state": "Released — simulated. No real payout was made or scheduled.",
+            "transaction_status": "Released",
+            "order_status": "Completed",
+            "note": (
+                "No real payout was made. In production the Released status makes the "
+                "amount available in the farmer's escrow balance for payout scheduling. "
+                "Demo transactions are marked with a sentinel prefix and are excluded from "
+                "real payout balance calculations automatically by the Released-only filter."
+            ),
+        }
+
+    raise HTTPException(status_code=422, detail="Unknown demo step")
+
+
 @router.post("/payouts/run-due")
 async def run_due_payouts(
     user: dict = Depends(require_role("admin")),

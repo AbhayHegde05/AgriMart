@@ -903,6 +903,38 @@ async def order_invoice(
 
     quantity = float(order.get("quantity") or 0)
     total = round(float(order.get("total_cost") or 0), 2)
+
+    # Fetch transaction for payment reference.
+    # is_test is derived exclusively from the server's key ID prefix
+    # (rzp_test_* = test mode, rzp_live_* = live). This is the only
+    # trustworthy signal: payment IDs and status can be absent or
+    # intermediate and must not influence the flag.
+    settings = get_settings()
+    key_id = settings.RAZORPAY_KEY_ID or ""
+    is_test: bool = key_id.startswith("rzp_test_") or not key_id
+
+    txns = _execute(
+        client.table("transactions").select("*").eq("order_id", order_id).limit(1)
+    )
+    txn = txns[0] if txns else {}
+    razorpay_payment_id = txn.get("razorpay_payment_id") or ""
+    razorpay_order_id = txn.get("razorpay_order_id") or ""
+    escrow_status = txn.get("status") or ""
+    paid_at = txn.get("paid_at") or ""
+
+    # Only attach payment block when there is verified payment data.
+    # Fail closed: omit the block rather than guess at Locked/Released.
+    payment_block = None
+    if razorpay_payment_id and paid_at:
+        payment_block = {
+            "razorpay_payment_id": razorpay_payment_id,
+            "razorpay_order_id": razorpay_order_id,
+            "paid_at": paid_at,
+            "escrow_status": escrow_status or "Locked",
+        }
+
+    issued_at = paid_at or order.get("updated_at") or order.get("created_at") or ""
+
     return {
         "invoice_number": f"INV-{str(order_id)[:8].upper()}",
         "order_id": order_id,
@@ -920,6 +952,10 @@ async def order_invoice(
         "subtotal": total,
         "taxes": 0,
         "total": total,
-        "issued_at": order.get("updated_at") or order.get("created_at") or "",
+        "issued_at": issued_at,
         "currency": "INR",
+        "payment": payment_block,
+        "order_status": order.get("status") or "",
+        "district": listing.get("district") or "",
+        "is_test": is_test,
     }
