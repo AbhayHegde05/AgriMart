@@ -90,7 +90,10 @@ function latinTokens(text) {
 // Kannada vowel signs are marks, so splitting on letters only would shred
 // e.g. "पचास" -> ["पच","स"] and "ಕ್ವಿಂಟಾಲ್" -> single consonants.
 function allTokens(text) {
-  return String(text).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
+  // Split on non-letter/non-mark/non-digit, but first separate ₹ from adjacent digits
+  // so "₹20" becomes ["₹", "20"] and the currency symbol isn't lost.
+  const normalized = String(text).replace(/₹(\d)/g, '₹ $1').replace(/(\d)₹/g, '$1 ₹')
+  return normalized.split(/[^\p{L}\p{M}\p{N}₹]+/u).filter(Boolean)
 }
 
 function phraseMatchesTokens(tokens, phrase) {
@@ -398,6 +401,7 @@ function quantityKg(text) {
 const CURRENCY_WORDS = ['rs', 'rupees', 'rupee', 'rupayi', 'rupaayi', 'rupai', 'roopayi', 'rupay']
 
 function isCurrencyToken(token) {
+  if (token === '₹') return true
   if (token.startsWith('ರೂಪಾಯಿ') || token.startsWith('रुपये') || token.startsWith('रुपया')) return true
   if (!/^[a-z]+$/i.test(token)) return false
   return CURRENCY_WORDS.some((w) => tokenMatchesKey(phoneticKey(token), phoneticKey(w)))
@@ -405,19 +409,33 @@ function isCurrencyToken(token) {
 
 function pricePerKg(text) {
   const patterns = [
-    /(\d+(?:\.\d+)?)\s*(?:rs\.?|rupees?|rupaye|rupayi|₹|रुपये|रूपए|ರೂಪಾಯಿ)\s*(?:per|for|prati|प्रति|ಪ್ರತಿ)?\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)/,
-    /(?:per|prati|प्रति|ಪ್ರತಿ)\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)[^\d]{0,12}(\d+(?:\.\d+)?)/,
-    /(\d+(?:\.\d+)?)\s*(?:per|\/)\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)/,
-    /(?:price|rate|belei?|bhav|(?<![a-z])dar|(?<![a-z])at|@|भाव|दर|ಬೆಲೆ|ದರ)[^\d]{0,8}?(\d+(?:\.\d+)?)/,
-    /(\d+(?:\.\d+)?)\s*(?:rs\.?|rupees?|rupaye|rupayi|रुपये|ರೂಪಾಯಿ)/,
+    // digit before currency + optional per/kg: "20rs/kg", "20₹ per kg", "20 rupees per kg"
+    /(\d+(?:\.\d+)?)\s*(?:rs\.?|rupees?|rupaye|rupayi|₹|रुपये|रूपए|ರೂಪಾಯಿ)\s*(?:per|for|prati|par|प्रति|ಪ್ರತಿ|ಪರ್)?\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)/i,
+    // currency before digit + per/kg: "₹20 per kg", "₹20 ಪರ್ ಕೆಜಿ", "Rs 20/kg"
+    /(?:rs\.?|₹|रुपये|ರೂಪಾಯಿ)\s*(\d+(?:\.\d+)?)\s*(?:per|for|prati|par|प्रति|ಪ್ರತಿ|ಪರ್|\/)\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)/i,
+    // per/kg before price (rate after unit): "per kg 20", "prati kilo 32"
+    /(?:per|prati|par|प्रति|ಪ್ರತಿ|ಪರ್)\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)[^\d]{0,12}(\d+(?:\.\d+)?)/i,
+    // digit per unit no currency: "20/kg", "20 per kg"
+    /(\d+(?:\.\d+)?)\s*(?:per|\/)\s*(?:kg|kilo|kilogram|किलो|ಕಿಲೋ|ಕೆಜಿ)/i,
+    // price label then digit: "@20", "rate 20", "bele 32", "ದರ 25"
+    /(?:price|rate|belei?|bhav|(?<![a-z])dar|(?<![a-z])at|@|भाव|दर|ಬೆಲೆ|ದರ)[^\d]{0,8}?(\d+(?:\.\d+)?)/i,
+    // digit then currency, no unit: "20 rupees", "20rs"
+    /(\d+(?:\.\d+)?)\s*(?:rs\.?|rupees?|rupaye|rupayi|रुपये|ರೂಪಾಯಿ)/i,
+    // currency then digit, no unit: "₹20"
+    /₹\s*(\d+(?:\.\d+)?)/,
   ]
   for (const pattern of patterns) {
     const m = text.match(pattern)
     if (m) return Number(m[1])
   }
-  // Spoken amounts: "thirty rupees", "bele iruvattu aidu", "at forty paanch".
+  // Spoken word amounts: "thirty rupees", "bele iruvattu aidu", "at forty paanch"
   const tokens = allTokens(text)
   for (let i = 0; i < tokens.length; i++) {
+    // Handle "₹" as a standalone token (after allTokens splits it)
+    if (tokens[i] === '₹') {
+      const after = numberAfter(tokens, i)
+      if (after != null) return after
+    }
     if (isCurrencyToken(tokens[i])) {
       const before = numberBefore(tokens, i)
       if (before != null) return before
@@ -426,7 +444,7 @@ function pricePerKg(text) {
     }
   }
   for (let i = 0; i < tokens.length; i++) {
-    if (/^(?:per|prati|प्रति|ಪ್ರತಿ)$/.test(tokens[i])) {
+    if (/^(?:per|prati|par|प्रति|ಪ್ರತಿ|ಪರ್)$/i.test(tokens[i])) {
       const before = numberBefore(tokens, i)
       if (before != null) return before
     }
@@ -468,7 +486,15 @@ export function parseEditDetails(text) {
   }
 }
 
-const VERBS_OPEN = ['open', 'opens', 'opening', 'go to', 'show', 'take me', 'visit', 'खोलो', 'खोलिए', 'दिखाओ', 'जाओ', 'खोल', 'ತೆರೆಯಿರಿ', 'ತೋರಿಸಿ', 'ಹೋಗಿ', 'ನೋಡಿ']
+const VERBS_OPEN = ['open', 'opens', 'opening', 'go to', 'show', 'take me', 'visit',
+  // Hindi
+  'खोलो', 'खोलिए', 'दिखाओ', 'जाओ', 'खोल', 'दिखाइए', 'चलो', 'ले जाओ',
+  // Kannada script — imperative stems cover ತೆರೆ/ತೆರೆಯಿ/ತೆರೆಯಿರಿ inflections
+  'ತೆರೆಯಿರಿ', 'ತೆರೆಯಿ', 'ತೆರೆ', 'ತೋರಿಸಿ', 'ತೋರಿಸು', 'ಹೋಗಿ', 'ನೋಡಿ', 'ನೋಡು',
+  'ತೋರು', 'ತೋರಿ',
+  // Kanglish transliterations
+  'tereyiri', 'tere', 'toreesi', 'hogi', 'nodi',
+]
 
 // Inventory action phrases in English, Hindi and Kannada (script plus the
 // Latin transliterations Kanglish/Hinglish speakers produce). Entries are
@@ -543,49 +569,49 @@ function parseNavigation(text, role) {
   }
   if (isAdmin && has(text, ['admin', 'एडमिन', 'ಅಡ್ಮಿನ್'])) return nav('/admin', 'dashboard')
 
-  if (has(text, ['notification', 'सूचना', 'ಅಧಿಸೂಚನೆ'])) return nav('/notifications', 'notifications')
-  if (has(text, ['wallet', 'payout', 'payment', 'वॉलेट', 'पैसे निकाल', 'ಪಾವತಿ'])) {
+  if (has(text, ['notification', 'सूचना', 'ಅಧಿಸೂಚನೆ', 'ನೋಟಿಫಿಕೇಶನ್', 'ಸೂಚನೆ'])) return nav('/notifications', 'notifications')
+  if (has(text, ['wallet', 'payout', 'payment', 'वॉलेट', 'पैसे निकाल', 'ಪಾವತಿ', 'ವಾಲೆಟ್', 'ಹಣ ತೆಗೆ'])) {
     return isFarmer ? nav('/farmer/wallet', 'wallet') : nav(isBuyer ? '/buyer/orders' : '/admin', 'wallet')
   }
-  if (has(text, ['crop doctor', 'crop disease', 'फसल रोग', 'ಬೆಳೆ ರೋಗ'])) {
+  if (has(text, ['crop doctor', 'crop disease', 'फसल रोग', 'ಬೆಳೆ ರೋಗ', 'ಕ್ರಾಪ್ ಡಾಕ್ಟರ್', 'ಬೆಳೆ ವೈದ್ಯ', 'फसल डॉक्टर'])) {
     return isFarmer ? nav('/farmer/crop-doctor', 'cropDoctor') : nav('/admin', 'dashboard')
   }
-  if (has(text, ['transport', 'ट्रांसपोर्ट', '\u0C8E\u0CBE\u0CB0\u0CBF\u0C97\u0CC6', 'track delivery', 'delivery tracking', 'live tracking', 'track my delivery', 'डिलीवरी ट्रैक', 'डिलीवरी कहाँ', 'ट्रैकिंग', 'ಡೆಲ್ಲಿವರಿ ಟ್ರ್ಯಾಕಿಂಗ್', 'ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್', 'ವಿತರಣೆ'])) {
+  if (has(text, ['transport', 'ट्रांसपोर्ट', '\u0C8E\u0CBE\u0CB0\u0CBF\u0C97\u0CC6', 'track delivery', 'delivery tracking', 'live tracking', 'track my delivery', 'डिलीवरी ट्रैक', 'डिलीवरी कहाँ', 'ट्रैकिंग', 'ಡೆಲ್ಲಿವರಿ ಟ್ರ್ಯಾಕಿಂಗ್', 'ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್', 'ವಿತರಣೆ', 'ಟ್ರ್ಯಾಕಿಂಗ್', 'ಡೆಲಿವರಿ ಟ್ರ್ಯಾಕ್'])) {
     if (isFarmer) return nav('/farmer/track-delivery', 'trackDelivery')
     if (isBuyer) return nav('/buyer/track-delivery', 'trackDelivery')
     return nav('/admin', 'dashboard')
   }
-  if (has(text, ['booking', 'बुकिंग', 'ಬುಕಿಂಗ್'])) {
+  if (has(text, ['booking', 'बुकिंग', 'ಬುಕಿಂಗ್', 'ಮುಂಗಡ', 'अग्रिम बुकिंग', 'ಮುಂಗಡ ಬುಕಿಂಗ್'])) {
     if (isFarmer) return nav('/farmer/bookings', 'bookings')
     if (isBuyer) return nav('/buyer/bookings', 'bookings')
     return nav('/admin', 'dashboard')
   }
-  if (has(text, ['profile', 'प्रोफ़ाइल', 'प्रोफाइल', 'ಮಾದರಿ', 'ಪ್ರೊಫೈಲ್'])) {
+  if (has(text, ['profile', 'प्रोफ़ाइल', 'प्रोफाइल', 'ಮಾದರಿ', 'ಪ್ರೊಫೈಲ್', 'खाता सेटिंग', 'ಖಾತೆ ಸೆಟ್ಟಿಂಗ್'])) {
     if (isFarmer) return nav('/farmer/profile', 'profile')
     if (isBuyer) return nav('/buyer/profile', 'profile')
     return nav('/admin', 'dashboard')
   }
-  if (has(text, ['inventory', 'my listings', 'my listing', 'मेरी लिस्टिंग', 'सूची', 'ದಾಸ್ತಾನು'])) {
-    return isFarmer ? nav('/farmer/inventory', 'inventory') : nav('/farmer/inventory', 'inventory')
+  if (has(text, ['inventory', 'my listings', 'my listing', 'मेरी लिस्टिंग', 'इन्वेंटरी', 'इन्वेन्टरी', 'सूची', 'ದಾಸ್ತಾನು', 'ಇನ್ವೆಂಟರಿ', 'ಇನ್ವೆಂಟ್ರಿ', 'ಪಟ್ಟಿ ತೆರೆ', 'ನನ್ನ ಪಟ್ಟಿ'])) {
+    return isFarmer ? nav('/farmer/inventory', 'inventory') : nav('/buyer/market', 'market')
   }
-  if (has(text, ['cart', 'टोकरी', 'कार्ट', 'ಕಾರ್ಟ್'])) {
+  if (has(text, ['cart', 'टोकरी', 'कार्ट', 'ಕಾರ್ಟ್', 'ಖರೀದಿ ಕಾರ್ಟ್'])) {
     return isBuyer ? nav('/buyer/cart', 'cart') : nav('/buyer/cart', 'cart')
   }
-  if (has(text, ['order', 'ऑर्डर', 'आर्डर', 'ಆರ್ಡರ್'])) {
+  if (has(text, ['order', 'ऑर्डर', 'आर्डर', 'ಆರ್ಡರ್', 'ನನ್ನ ಆರ್ಡರ್', 'मेरे ऑर्डर', 'ಆರ್ಡರ್ ಇತಿಹಾಸ'])) {
     if (isFarmer) return nav('/farmer/orders', 'orders')
     if (isBuyer) return nav('/buyer/orders', 'orders')
     return nav('/admin/escrow', 'orders')
   }
-  if (has(text, ['create listing', 'new listing', 'add listing', 'लिस्टिंग बनाओ', 'लिस्टिंग जोड़ो', 'ಹೊಸ ಪಟ್ಟಿ'])) {
+  if (has(text, ['create listing', 'new listing', 'add listing', 'लिस्टिंग बनाओ', 'लिस्टिंग जोड़ो', 'ಹೊಸ ಪಟ್ಟಿ', 'ಹೊಸ ಲಿಸ್ಟಿಂಗ್'])) {
     return isFarmer ? nav('/farmer/create-listing', 'createListing') : { type: 'forbidden', area: 'createListing' }
   }
-  if (has(text, ['voice', 'kisanvani', 'kisan vani', 'आवाज़', 'आवाज', 'ಧ್ವನಿ']) && has(text, ['open', 'go', 'खोल', 'ತೆರೆ'])) {
+  if (has(text, ['voice', 'kisanvani', 'kisan vani', 'आवाज़', 'आवाज', 'ಧ್ವನಿ', 'ಕಿಸಾನ್ ವಾಣಿ']) && has(text, ['open', 'go', 'खोल', 'ತೆರೆ', 'ಹೋಗಿ'])) {
     return isFarmer ? nav('/farmer/kisan-vani', 'voice') : nav('/farmer/kisan-vani', 'voice')
   }
-  if (has(text, ['market', 'catalog', 'बाज़ार', 'बाजार', 'ಮಾರುಕಟ್ಟೆ'])) {
+  if (has(text, ['market', 'catalog', 'बाज़ार', 'बाजार', 'ಮಾರುಕಟ್ಟೆ', 'ಕ್ಯಾಟಲಾಗ್', 'मंडी कैटलॉग'])) {
     return isBuyer ? nav('/buyer/market', 'market') : nav('/buyer/market', 'market')
   }
-  if (has(text, ['dashboard', 'home', 'डैशबोर्ड', 'होम', 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್'])) {
+  if (has(text, ['dashboard', 'home', 'डैशबोर्ड', 'होम', 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್', 'ಮುಖ್ಯ ಪುಟ', 'ಹೋಮ್', 'मुख्य पेज'])) {
     if (isFarmer) return nav('/farmer/dashboard', 'dashboard')
     if (isBuyer) return nav('/buyer/market', 'dashboard')
     return nav('/admin', 'dashboard')
@@ -616,7 +642,7 @@ export function parseVoiceCommand(rawText, { role = 'farmer' } = {}) {
   const inventoryWord = hasAny(text, [
     'inventory', 'stock', 'listing', 'listings',
     'इन्वेंटरी', 'स्टॉक', 'लिस्टिंग',
-    '\u0CA6\u0CBE\u0CB8\u0CCD\u0CA4\u0CBE\u0CA8\u0CC1', 'ಸ್ಟಾಕ್', 'ಪಟ್ಟಿ',
+    '\u0CA6\u0CBE\u0CB8\u0CCD\u0CA4\u0CBE\u0CA8\u0CC1', 'ಸ್ಟಾಕ್', 'ಪಟ್ಟಿ', 'ಇನ್ವೆಂಟರಿ', 'ಇನ್ವೆಂಟ್ರಿ',
   ])
   const cartVerb = hasAny(text, [
     'add to cart', 'add cart', 'cart mein', 'cart me', 'cart ge serisi', 'cart li haaki',
@@ -742,7 +768,7 @@ export function parseVoiceCommand(rawText, { role = 'farmer' } = {}) {
 
   const navigation = parseNavigation(text, role)
   if (navigation) {
-    if (has(text, VERBS_OPEN) || navigation.type === 'forbidden' || ['orders', 'profile', 'notifications', 'cart'].includes(navigation.area)) {
+    if (has(text, VERBS_OPEN) || navigation.type === 'forbidden' || ['orders', 'profile', 'notifications', 'cart', 'inventory', 'market', 'dashboard', 'wallet', 'bookings', 'trackDelivery', 'cropDoctor'].includes(navigation.area)) {
       return navigation
     }
   }

@@ -11,7 +11,7 @@ import { useAuth } from '../hooks/useAuth'
 import { formatLocalizedNumber } from '../lib/i18nData'
 import Notifications from './ui/Notifications'
 import LanguageSwitcher from './ui/LanguageSwitcher'
-import { PortalBackground, PortalModeSwitcher } from './theme/PortalThemeProvider'
+import { PortalBackground } from './theme/PortalThemeProvider'
 
 const navigation = [
   { name: 'dashboard', href: '/farmer/dashboard', icon: Home, labelKey: 'nav.dashboard' },
@@ -185,7 +185,6 @@ export default function FarmerLayout() {
             </div>
 
             <div className="flex items-center gap-3">
-              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">

@@ -9,7 +9,7 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import Notifications from './ui/Notifications'
 import LanguageSwitcher from './ui/LanguageSwitcher'
-import { PortalBackground, PortalModeSwitcher } from './theme/PortalThemeProvider'
+import { PortalBackground } from './theme/PortalThemeProvider'
 
 const navigation = [
   { name: 'market', href: '/buyer/market', icon: Store, labelKey: 'layout.marketCatalog' },
@@ -141,7 +141,6 @@ export default function BuyerLayout() {
             </div>
 
             <div className="flex items-center gap-3">
-              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">

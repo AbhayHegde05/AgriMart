@@ -80,29 +80,45 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
   const getAgriMartSmartAnswer = (query) => {
     const q = query.toLowerCase()
 
-    if (q.includes('cheapest tomato') || (q.includes('tomato') && (q.includes('cheap') || q.includes('price') || q.includes('rate')))) {
+    // Tomato price — English, Kannada (ಟೊಮ್ಯಾಟೊ/ಟೊಮೆಟೊ), Hindi (टमाटर), transliteration
+    if (q.includes('cheapest tomato') || q.includes('ಅಗ್ಗದ ಟೊಮ್ಯಾಟೊ') || q.includes('सस्ता टमाटर') ||
+        ((q.includes('tomato') || q.includes('ಟೊಮ್ಯಾಟೊ') || q.includes('ಟೊಮೆಟೊ') || q.includes('टमाटर') || q.includes('tamatar')) &&
+         (q.includes('cheap') || q.includes('price') || q.includes('rate') || q.includes('bele') || q.includes('ಬೆಲೆ') || q.includes('bhav') || q.includes('भाव') || q.includes('दाम')))) {
       return t('assistant.answers.cheapestTomato')
     }
-    if (q.includes('potato') && (q.includes('cheap') || q.includes('price') || q.includes('100kg') || q.includes('rate'))) {
+    // Potato price — ಆಲೂಗಡ್ಡೆ / आलू / aloo / aalugadde
+    if ((q.includes('potato') || q.includes('ಆಲೂಗಡ್ಡೆ') || q.includes('आलू') || q.includes('aloo') || q.includes('aalugadde')) &&
+        (q.includes('cheap') || q.includes('price') || q.includes('100kg') || q.includes('rate') || q.includes('ಬೆಲೆ') || q.includes('भाव'))) {
       return t('assistant.answers.potato')
     }
-    if (q.includes('which farmer') || q.includes('farmer name') || q.includes('who sells') || q.includes('farmer can i get')) {
-      if (q.includes('tomato')) {
+    // Which farmer sells — English + Kannada + Hindi
+    if (q.includes('which farmer') || q.includes('farmer name') || q.includes('who sells') || q.includes('farmer can i get') ||
+        q.includes('ಯಾವ ರೈತ') || q.includes('ರೈತರ ಹೆಸರು') || q.includes('ಯಾರು ಮಾರುತ್ತಾರೆ') ||
+        q.includes('कौन सा किसान') || q.includes('किसान का नाम') || q.includes('कौन बेचता')) {
+      if (q.includes('tomato') || q.includes('ಟೊಮ್ಯಾಟೊ') || q.includes('ಟೊಮೆಟೊ') || q.includes('टमाटर') || q.includes('tamatar')) {
         return t('assistant.answers.farmerTomato')
-      } else if (q.includes('onion')) {
+      } else if (q.includes('onion') || q.includes('ಈರುಳ್ಳಿ') || q.includes('प्याज') || q.includes('eerulli')) {
         return t('assistant.answers.farmerOnion')
-      } else if (q.includes('rice')) {
+      } else if (q.includes('rice') || q.includes('ಅಕ್ಕಿ') || q.includes('ಭತ್ತ') || q.includes('चावल') || q.includes('akki')) {
         return t('assistant.answers.farmerRice')
       }
       return t('assistant.answers.farmerGeneric')
     }
-    if (q.includes('escrow') || q.includes('payment') || q.includes('payout')) {
+    // Escrow / payment — ಎಸ್ಕ್ರೋ / एस्क्रो
+    if (q.includes('escrow') || q.includes('ಎಸ್ಕ್ರೋ') || q.includes('एस्क्रो') ||
+        q.includes('payment') || q.includes('ಪಾವತಿ') || q.includes('पावती') ||
+        q.includes('payout') || q.includes('ಪೇಔಟ್') || q.includes('भुगतान')) {
       return t('assistant.answers.escrow')
     }
-    if (q.includes('kisan') || q.includes('voice') || q.includes('speak')) {
+    // KisanVani / voice — ಕಿಸಾನ್ ವಾಣಿ / ಧ್ವನಿ / आवाज़
+    if (q.includes('kisan') || q.includes('ಕಿಸಾನ್') || q.includes('किसानवाणी') ||
+        q.includes('voice') || q.includes('ಧ್ವನಿ') || q.includes('आवाज') ||
+        q.includes('speak') || q.includes('ಮಾತನಾಡಿ') || q.includes('बोलो')) {
       return t('assistant.answers.kisanVani')
     }
-    if (q.includes('pool') || q.includes('group')) {
+    // Pool / group buying — ಗುಂಪು / समूह
+    if (q.includes('pool') || q.includes('group') || q.includes('ಪೂಲ್') || q.includes('ಗುಂಪು') ||
+        q.includes('पूल') || q.includes('समूह') || q.includes('group buy')) {
       return t('assistant.answers.pool')
     }
 
@@ -314,11 +330,13 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             ...(!merged.pricePerKg ? ['pricePerKg'] : []),
           ]
           if (missing.length > 0) {
+            // Store what we have so the next utterance only needs to supply what's missing
             pendingRef.current = { kind: 'create', ...merged }
             const fields = missing.map(f => t(`assistant.agent.missing.${f}`)).join(', ')
             agentRespond(t('assistant.agent.missingDetails', { fields }))
             return true
           }
+          // All three fields present — clear pending and proceed
           pendingRef.current = null
           const { data: sessionData } = await supabase.auth.getSession().catch(() => ({ data: {} }))
           if (isDemo || !sessionData?.session) {
@@ -476,11 +494,13 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
         : pending?.kind === 'edit' ? 'edit_listing' : null
       if (pending && (!parsed || parsed.type === pendingType)) {
         const details = pending.kind === 'edit' ? parseEditDetails(query) : parseListingDetails(query)
+        // Merge: new values override stored ones, but stored values fill gaps — never wipe known fields with null
         const handled = await executeAgentCommand({
           type: pendingType,
           crop: details.crop || pending.crop,
-          quantityKg: details.quantityKg,
-          pricePerKg: details.pricePerKg,
+          quantityKg: details.quantityKg || pending.quantityKg,
+          pricePerKg: details.pricePerKg || pending.pricePerKg,
+          district: details.district || pending.district,
         })
         if (handled) { setLoading(false); return }
       }

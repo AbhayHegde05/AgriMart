@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 import Notifications from './ui/Notifications'
-import { PortalBackground, PortalModeSwitcher } from './theme/PortalThemeProvider'
+import { PortalBackground } from './theme/PortalThemeProvider'
 import LoadingScreen from './ui/LoadingScreen'
 
 const navigation = [
@@ -158,7 +158,6 @@ export default function AdminLayout() {
             </div>
 
             <div className="flex items-center gap-3">
-              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">

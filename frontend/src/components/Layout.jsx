@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 import Notifications from './ui/Notifications'
-import { PortalBackground, PortalModeSwitcher, usePortalTheme } from './theme/PortalThemeProvider'
+import { PortalBackground, usePortalTheme } from './theme/PortalThemeProvider'
 
 export default function Layout() {
   const { t } = useTranslation('common')
@@ -108,7 +108,6 @@ export default function Layout() {
               </h1>
             </div>
             <div className="flex items-center gap-3">
-              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">
