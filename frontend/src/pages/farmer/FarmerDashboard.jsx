@@ -12,6 +12,9 @@ import {
 import { LoadingSkeleton } from '../../components/ui/LoadingScreen'
 import { fetchYieldForecast } from '../../lib/marketApi'
 import { translateCrop, translateDistrict, translateBuyerType, formatLocalizedNumber } from '../../lib/i18nData'
+import { cropsInSeason } from '../../lib/cropSeasons'
+import { badgesForProfile } from '../../lib/trustBadges'
+import { Sprout, CalendarDays } from 'lucide-react'
 
 // Structured so prices and trends format with the active locale
 const MANDI_BENCHMARKS = [
@@ -37,6 +40,7 @@ export default function FarmerDashboard() {
   const [loading, setLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
   const [forecast, setForecast] = useState(null)
+  const [lowStock, setLowStock] = useState([])
 
   useEffect(() => {
     fetchDashboardData()
@@ -92,6 +96,15 @@ export default function FarmerDashboard() {
         .order('created_at', { ascending: false })
         .limit(1)
 
+      const lowStockPromise = supabase
+        .from('produce_listings')
+        .select('crop_type, qty_avail')
+        .eq('farmer_id', profile.farmer_id)
+        .eq('is_active', true)
+        .lt('qty_avail', 10)
+        .order('qty_avail', { ascending: true })
+        .limit(5)
+
       const ordersPromise = supabase
         .from('orders')
         .select(`
@@ -107,14 +120,15 @@ export default function FarmerDashboard() {
         setTimeout(() => reject(new Error('Request timeout')), 5000)
       )
 
-      const [listingsResult, ordersResult, latestCropResult] = await Promise.race([
-        Promise.all([listingsPromise, ordersPromise, latestCropPromise]),
+      const [listingsResult, ordersResult, latestCropResult, lowStockResult] = await Promise.race([
+        Promise.all([listingsPromise, ordersPromise, latestCropPromise, lowStockPromise]),
         timeout,
       ])
 
       if (listingsResult.count !== null) {
         setStats((prev) => ({ ...prev, activeListings: listingsResult.count }))
       }
+      if (lowStockResult?.data) setLowStock(lowStockResult.data)
 
       if (ordersResult.data && ordersResult.data.length > 0) {
         setRecentOrders(ordersResult.data)
@@ -243,6 +257,17 @@ export default function FarmerDashboard() {
                     <CheckCircle2 className="w-4 h-4 text-status-verified" strokeWidth={1.75} />
                     <span>{t('dashboard.escrowProtected')}</span>
                   </div>
+                  {badgesForProfile({
+                    role: 'farmer',
+                    is_verified: profile?.is_verified,
+                    trust_score: stats.trustScore,
+                    completed_orders: profile?.completed_orders,
+                  }).map((badge) => (
+                    <span key={badge} className="inline-flex items-center gap-1 bg-canopy-tint text-canopy px-3 py-1.5 rounded-xl border border-canopy/20 text-xs font-semibold">
+                      <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      {tc(`badges.${badge}`)}
+                    </span>
+                  ))}
                 </div>
               </div>
 
@@ -352,6 +377,54 @@ export default function FarmerDashboard() {
               </div>
             </Link>
           </div>
+
+          {lowStock.length > 0 && (
+            <div className="plane-1 p-5 bg-status-escrow/5 border-status-escrow/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-status-escrow shrink-0 mt-0.5" strokeWidth={1.75} />
+                <div>
+                  <p className="text-sm font-semibold text-loam">{t('dashboard.lowStockTitle', { count: formatLocalizedNumber(lowStock.length, i18n.language) })}</p>
+                  <p className="text-xs text-muted num-tabular">
+                    {lowStock.map((l) => `${translateCrop(td, l.crop_type)} · ${formatLocalizedNumber(l.qty_avail, i18n.language)} ${tc('units.kg')}`).join('  |  ')}
+                  </p>
+                </div>
+              </div>
+              <Link to="/farmer/inventory" className="px-3.5 py-2 rounded-lg border border-status-escrow/30 bg-surface text-xs font-medium text-loam inline-flex items-center gap-1.5 shrink-0">
+                {t('dashboard.lowStockAction')}
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+              </Link>
+            </div>
+          )}
+
+          {(() => {
+            const month = new Date().getMonth() + 1
+            const season = cropsInSeason(month)
+            const monthLabel = new Intl.DateTimeFormat(i18n.language, { month: 'long' }).format(new Date(2024, month - 1, 1))
+            return (
+              <div className="plane-1 p-5 space-y-3">
+                <h2 className="font-display text-base font-semibold text-loam flex items-center gap-2">
+                  <CalendarDays className="w-5 h-5 text-canopy" strokeWidth={1.75} />
+                  {t('dashboard.seasonPlannerTitle', { month: monthLabel })}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5">
+                      <Sprout className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
+                      {t('dashboard.sowingNow')}
+                    </p>
+                    <p className="text-loam">{season.sowingNow.length ? season.sowingNow.map((c) => translateCrop(td, c)).join(', ') : t('dashboard.seasonNone')}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5">
+                      <Package className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} />
+                      {t('dashboard.harvestingNow')}
+                    </p>
+                    <p className="text-loam">{season.harvestingNow.length ? season.harvestingNow.map((c) => translateCrop(td, c)).join(', ') : t('dashboard.seasonNone')}</p>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
 
           {/* Action Center + Active Orders */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

@@ -55,7 +55,7 @@ export function playSpeech({ text, lang, uri, rate, onDone, loadAudio }) {
   async function playBackendAudio() {
     if (signal.aborted) return
     try {
-      const blob = await loadAudio(words, signal)
+      const blob = await loadAudio(words, signal, lang)
       if (signal.aborted) return
       playAudioBlob(blob)
     } catch {
@@ -90,7 +90,10 @@ export function playSpeech({ text, lang, uri, rate, onDone, loadAudio }) {
     }
   }
 
-  if (lang === 'kn' && loadAudio) {
+  // Backend neural voices (Indian accents for en/hi/kn) first whenever a
+  // loader is available; browser voices are only a fallback — their
+  // accents are often robotic or missing for Indian languages.
+  if (loadAudio) {
     playBackendAudio()
   } else {
     playSynth()

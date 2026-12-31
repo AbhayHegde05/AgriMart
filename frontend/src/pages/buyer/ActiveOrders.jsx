@@ -1,6 +1,6 @@
 // Buyer Portal — Active Orders & Escrow Release Manager
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { normalizeOrder, readOrderCache } from '../../lib/orderData'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
@@ -15,7 +15,7 @@ import {
   formatLocalizedNumber,
 } from '../../lib/i18nData'
 import {
-  PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock, FileText, Printer, Download, CreditCard, Loader2
+  PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock, FileText, Printer, Download, CreditCard, Loader2, RotateCcw
 } from 'lucide-react'
 import { fetchPaymentConfig } from '../../lib/paymentsApi'
 import { payOrderWithRazorpay } from '../../lib/razorpayCheckout'
@@ -54,6 +54,8 @@ function ActiveOrders() {
   const { t: td } = useTranslation('data')
   const { user } = useAuth()
   const toast = useToast()
+  const navigate = useNavigate()
+  const [reorderingId, setReorderingId] = useState(null)
 
   const translateStatus = (status) => t(`common:status.${String(status || '').toLowerCase()}`, { defaultValue: status })
   const translateEscrowStatus = (status) => translateStatus(status || 'Locked')
@@ -109,6 +111,7 @@ function ActiveOrders() {
         if (!error && data) {
           remoteOrders = data.map(normalizeOrder).map(row => ({
             id: row.id,
+            listing_id: row.listing_id || data.find((d) => String(d.id) === String(row.id))?.listing_id || null,
             crop_type: row.produce_listings?.crop_type || t('common:defaults.produce'),
             qty: row.qty,
             price_per_kg: row.produce_listings?.price || Math.round(row.total_amt / (row.qty || 1)),
@@ -172,6 +175,49 @@ function ActiveOrders() {
     toast.success(t('orders.releaseToast'))
     if (selectedOrder && String(selectedOrder.id) === String(orderId)) {
       setSelectedOrder({ ...selectedOrder, status: 'Completed', escrow_status: 'Released' })
+    }
+  }
+
+  const handleReorder = async (order) => {
+    if (reorderingId) return
+    setReorderingId(order.id)
+    try {
+      let listing = null
+      if (order.listing_id) {
+        const { data } = await supabase
+          .from('produce_listings')
+          .select('*, farmers(full_name, district)')
+          .eq('id', order.listing_id)
+          .maybeSingle()
+        listing = data
+      }
+      if (!listing) {
+        toast.error(t('orders.reorderFailed'))
+        return
+      }
+      const qty = Math.max(1, Math.min(Number(order.qty) || 50, Number(listing.qty_avail) || 50))
+      const existing = readOrderCache('agrimart_cart_items')
+      const filtered = existing.filter(item => String(item.listing_id ?? item.id) !== String(listing.id))
+      const cartEntry = {
+        id: listing.id,
+        farmer_id: listing.farmer_id || listing.farmers?.id || null,
+        crop_type: listing.crop_type,
+        price: Number(listing.price),
+        qty,
+        qty_avail: listing.qty_avail,
+        ai_grade: listing.ai_grade || 'A',
+        district: listing.district || listing.farmers?.district || '',
+        farmer_name: listing.farmers?.full_name || '',
+        pooling_joined: false,
+        buyer_id: user?.id || null,
+      }
+      localStorage.setItem('agrimart_cart_items', JSON.stringify([cartEntry, ...filtered]))
+      toast.success(t('orders.reorderAdded', { crop: translateCrop(td, listing.crop_type) }))
+      navigate('/buyer/cart')
+    } catch {
+      toast.error(t('orders.reorderFailed'))
+    } finally {
+      setReorderingId(null)
     }
   }
 
@@ -300,6 +346,7 @@ function ActiveOrders() {
                         </button>
                       )}
                       {order.status === 'Completed' && (
+                        <>
                         <button
                           type="button"
                           onClick={() => handleOpenInvoice(order)}
@@ -308,6 +355,18 @@ function ActiveOrders() {
                           <FileText className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
                           {invoiceLoading ? t('invoice.loading') : t('invoice.download')}
                         </button>
+                        <button
+                          type="button"
+                          disabled={reorderingId === order.id}
+                          onClick={() => handleReorder(order)}
+                          className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-60"
+                        >
+                          {reorderingId === order.id
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                            : <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                          {t('orders.reorder')}
+                        </button>
+                        </>
                       )}
                     </div>
                   </div>

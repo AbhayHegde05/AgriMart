@@ -44,6 +44,7 @@
     "apmcAbove": "{{percent}}% above APMC"
   },
   "listing": {
+    "poolStatus": "{{count}} buyer(s) · {{qty}} kg committed to this pool",
     "notFound": "Harvest lot not found.",
     "backToCatalogue": "Back to Catalogue",
     "backToMarketplace": "Back to Marketplace Catalogue",
@@ -69,6 +70,9 @@
     "addedToast": "Added {{qty}} {{unit}} of {{crop}} to procurement cart."
   },
   "orders": {
+    "reorder": "Reorder",
+    "reorderAdded": "{{crop}} added to cart for reorder.",
+    "reorderFailed": "Could not reorder — this listing is unavailable.",
     "eyebrow": "Logistics & Escrow",
     "title": "Active Orders",
     "subtitle": "Monitor dispatch milestones and release locked escrow funds upon delivery inspection.",
@@ -92,6 +96,16 @@
     "paymentFailed": "Payment could not be verified."
   },
   "tracking": {
+    "raiseDispute": "Raise dispute",
+    "disputeModalTitle": "Raise a dispute",
+    "disputeReasonLabel": "What went wrong?",
+    "disputeReasonPlaceholder": "e.g. Quality was poor, delivery was late…",
+    "disputeEvidenceLabel": "Evidence link (photo/document URL, optional)",
+    "disputeEvidencePlaceholder": "https://…",
+    "disputeSubmit": "Submit dispute",
+    "disputeSubmitting": "Submitting…",
+    "disputeSubmittedToast": "Dispute submitted. Our team will review it.",
+    "disputeFailedToast": "Could not submit the dispute. Try again.",
     "steps": {
       "pending": {
         "title": "Order Placed & Escrow Locked",
@@ -241,6 +255,21 @@
   },
   "assistant": {
     "agent": {
+      "confirmPrompt": "Say yes to confirm: {{summary}}",
+      "confirmSummary": {
+        "create": "list {{qty}} kg {{crop}} at ₹{{price}}/kg",
+        "edit": "update {{crop}} to ₹{{price}}/kg, {{qty}} kg",
+        "delete": "remove the {{crop}} listing from inventory"
+      },
+      "cancelled": "Cancelled. Nothing was changed.",
+      "read": {
+        "inventory": "{{count}} active listings · {{qty}} kg in stock · {{low}} low-stock",
+        "orders": "{{total}} orders · {{dispatched}} dispatched · {{completed}} completed",
+        "wallet": "Earned ₹{{earned}} · ₹{{locked}} still in escrow",
+        "kyc": "Your KYC status: {{status}}",
+        "kycNone": "No KYC submitted yet.",
+        "cartCount": "{{count}} items in your cart"
+      },
       "opening": "Opening {{area}}…",
       "searching": "Searching the market for {{crop}}…",
       "areas": {

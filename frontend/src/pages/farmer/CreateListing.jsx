@@ -8,6 +8,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { Camera, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react'
 import { translateCrop, translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 import { refreshPriceInsights } from '../../lib/marketApi'
+import { fetchMyListings, createListingItem, updateListingItem } from '../../lib/inventoryApi'
+import PriceInsightsPanel from '../../components/market/PriceInsightsPanel'
 
 const CROPS = [
   'Tomato', 'Onion', 'Potato', 'Rice', 'Wheat', 'Maize', 'Ragi',
@@ -27,7 +29,7 @@ export default function CreateListing() {
   const { t: tc } = useTranslation('common')
   const { t: td } = useTranslation('data')
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, isDemo } = useAuth()
   const [searchParams] = useSearchParams()
   const editId = searchParams.get('edit')
   const isEditing = !!editId
@@ -56,33 +58,46 @@ export default function CreateListing() {
 
   const fetchListing = async (id) => {
     try {
-      const { data, error: fetchErr } = await supabase
-        .from('produce_listings')
-        .select('*')
-        .eq('id', id)
-        .single()
-
-      if (fetchErr) throw fetchErr
-      if (data) {
-        setFormData({
-          crop_type: data.crop_type,
-          qty_avail: data.qty_avail,
-          price: data.price,
-          district: data.district || '',
-          pooling_enabled: data.pooling_enabled,
-          pooling_threshold: data.pooling_threshold || '',
-          ai_grade: data.ai_grade || '',
-        })
-        if (data.ai_grade) {
-          setGradeResult({
-            ai_grade: data.ai_grade,
-            confidence: 0.9,
-            suggested_price_range: { min: data.price * 0.9, max: data.price * 1.1 },
-          })
+      let data = null
+      if (isDemo) {
+        try {
+          const stored = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
+          data = (Array.isArray(stored) ? stored : []).find((row) => String(row.id) === String(id)) || null
+        } catch { data = null }
+        if (!data) {
+          const demoDefaults = {
+            'lst-demo-1': { id: 'lst-demo-1', crop_type: 'Tomato', qty_avail: 500, price: 28, district: 'Bangalore Urban', pooling_enabled: false, pooling_threshold: '', ai_grade: 'A' },
+            'lst-demo-2': { id: 'lst-demo-2', crop_type: 'Rice', qty_avail: 1200, price: 44, district: 'Mandya', pooling_enabled: true, pooling_threshold: 1000, ai_grade: 'A' },
+          }
+          data = demoDefaults[id] || null
         }
+      } else {
+        const mine = await fetchMyListings()
+        data = mine.find((row) => String(row.id) === String(id)) || null
+      }
+      if (!data) {
+        setError(t('createListing.loadFailed'))
+        return
+      }
+      setFormData({
+        crop_type: data.crop_type,
+        qty_avail: data.qty_avail,
+        price: data.price,
+        district: data.district || '',
+        pooling_enabled: data.pooling_enabled,
+        pooling_threshold: data.pooling_threshold || '',
+        ai_grade: data.ai_grade || '',
+      })
+      if (data.ai_grade) {
+        setGradeResult({
+          ai_grade: data.ai_grade,
+          confidence: 0.9,
+          suggested_price_range: { min: data.price * 0.9, max: data.price * 1.1 },
+        })
       }
     } catch (err) {
       console.error('Failed to fetch listing:', err)
+      setError(t('createListing.loadFailed'))
     }
   }
 
@@ -142,28 +157,45 @@ export default function CreateListing() {
 
     try {
       const payload = {
-        farmer_id: user.id,
         crop_type: formData.crop_type,
         qty_avail: parseFloat(formData.qty_avail),
-        qty_reserved: 0,
         price: parseFloat(formData.price),
         district: formData.district,
         pooling_enabled: formData.pooling_enabled,
         pooling_threshold: formData.pooling_threshold ? parseFloat(formData.pooling_threshold) : null,
         ai_grade: formData.ai_grade || null,
-        is_active: true,
       }
 
-      let dbError
-      if (isEditing) {
-        const res = await supabase.from('produce_listings').update(payload).eq('id', editId)
-        dbError = res.error
+      if (isDemo) {
+        let stored = []
+        try {
+          const parsed = JSON.parse(localStorage.getItem('agrimart_custom_listings') || '[]')
+          if (Array.isArray(parsed)) stored = parsed
+        } catch { stored = [] }
+        if (isEditing) {
+          stored = stored.map((row) => (String(row.id) === String(editId)
+            ? { ...row, ...payload, qty_reserved: row.qty_reserved || 0, is_active: row.is_active !== false }
+            : row))
+        } else {
+          stored = [{
+            id: `local-${Date.now()}`,
+            farmer_id: 'farmer-demo-001',
+            ...payload,
+            qty_reserved: 0,
+            is_active: true,
+          }, ...stored]
+        }
+        localStorage.setItem('agrimart_custom_listings', JSON.stringify(stored))
+      } else if (isEditing) {
+        await updateListingItem(editId, payload)
       } else {
-        const res = await supabase.from('produce_listings').insert(payload)
-        dbError = res.error
+        await createListingItem({
+          ...payload,
+          qty_reserved: 0,
+          is_active: true,
+          farmer_id: user.id,
+        })
       }
-
-      if (dbError) throw dbError
 
       // Best-effort: recompute the district price-insights cache through the
       // backend (service-role RPC) so buyers see fresh medians.
@@ -172,7 +204,8 @@ export default function CreateListing() {
       setSuccess(true)
       setTimeout(() => navigate('/farmer/inventory'), 1500)
     } catch (err) {
-      setError(err.message)
+      console.error('Failed to save listing:', err)
+      setError(t('createListing.saveFailed'))
     } finally {
       setSubmitting(false)
     }
@@ -244,6 +277,12 @@ export default function CreateListing() {
             ))}
           </select>
         </div>
+
+        <PriceInsightsPanel
+          cropType={formData.crop_type}
+          district={formData.district}
+          price={parseFloat(formData.price) || undefined}
+        />
 
         <div className="border-t border-hairline pt-6 space-y-3">
           <label className="block text-sm font-semibold text-loam">{t('createListing.aiGrade')}</label>

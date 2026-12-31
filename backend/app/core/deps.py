@@ -19,7 +19,7 @@ _supabase_client: Optional[Client] = None
 # that dominated every authenticated endpoint. Cache verified results
 # briefly, keyed by (client identity, token hash). TTL is short so role
 # changes and revocations propagate within a minute.
-_AUTH_CACHE_TTL_SECONDS = 60
+_AUTH_CACHE_TTL_SECONDS = 300
 _AUTH_CACHE_MAX = 512
 _auth_cache: dict = {}
 

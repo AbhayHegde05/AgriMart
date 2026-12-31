@@ -9,6 +9,7 @@ import {
   fetchPendingKycDocuments, decideKycDocument,
 } from '../../lib/marketApi'
 import { fetchAdminUsers, setUserVerified } from '../../lib/adminApi'
+import { badgesForProfile } from '../../lib/trustBadges'
 import { translateDistrict, formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
 import {
   Search, ShieldCheck, ShieldX, CheckCircle2, Clock, MapPin, UserCheck, FileText
@@ -52,6 +53,7 @@ function UserVerification() {
   const [kycActingId, setKycActingId] = useState(null)
   const [verifyingId, setVerifyingId] = useState(null)
   const [usersFailed, setUsersFailed] = useState(false)
+  const [bulkActing, setBulkActing] = useState(false)
 
   useEffect(() => {
     fetchUsers()
@@ -84,6 +86,39 @@ function UserVerification() {
     } finally {
       setKycActingId(null)
     }
+  }
+
+  const handleBulkApprove = async () => {
+    if (bulkActing || kycDocs.length === 0) return
+    setBulkActing(true)
+    let ok = 0
+    for (const doc of kycDocs) {
+      try {
+        const result = await decideKycDocument(doc.id, 'approve')
+        if (result) ok++
+      } catch { /* count successes only */ }
+    }
+    await loadKycDocuments()
+    setBulkActing(false)
+    if (ok > 0) toast.success(t('kycPanel.bulkApproved', { count: formatLocalizedNumber(ok, i18n.language) }))
+    else toast.error(t('kycPanel.failedToast'))
+  }
+
+  const downloadCsv = (filename, headers, rows) => {
+    const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
+    const content = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n')
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const handleExportUsers = () => {
+    downloadCsv('agrimart-users.csv',
+      ['id', 'email', 'role', 'full_name', 'district', 'is_verified', 'trust_score', 'created_at'],
+      users.map((u) => [u.id, u.email, u.role, u.full_name, u.district, u.is_verified ? 'verified' : 'pending', u.trust_score, u.created_at]))
   }
 
   const fetchUsers = async () => {
@@ -171,6 +206,15 @@ function UserVerification() {
           ))}
         </div>
 
+        <button
+          type="button"
+          onClick={handleExportUsers}
+          disabled={users.length === 0}
+          className="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam shrink-0 disabled:opacity-50"
+        >
+          {t('verification.exportCsv')}
+        </button>
+
         <div className="relative w-full md:w-72">
           <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
           <input
@@ -225,6 +269,15 @@ function UserVerification() {
                         <div>
                           <p className="font-semibold text-loam">{item.full_name}</p>
                           <p className="text-xs text-muted">{item.email}</p>
+                          {badgesForProfile(item).length > 0 && (
+                            <span className="flex flex-wrap gap-1 mt-1">
+                              {badgesForProfile(item).map((badge) => (
+                                <span key={badge} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-canopy-tint text-canopy border border-canopy/20">
+                                  {t(`common:badges.${badge}`)}
+                                </span>
+                              ))}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -289,9 +342,21 @@ function UserVerification() {
             </h2>
             <p className="text-xs text-muted mt-0.5">{t('kycPanel.subtitle')}</p>
           </div>
-          <span className="px-3 py-1.5 rounded-lg bg-oat border border-hairline text-xs font-semibold text-loam num-tabular">
-            {t('kycPanel.pendingCount', { count: formatLocalizedNumber(kycDocs.length, i18n.language) })}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-3 py-1.5 rounded-lg bg-oat border border-hairline text-xs font-semibold text-loam num-tabular">
+              {t('kycPanel.pendingCount', { count: formatLocalizedNumber(kycDocs.length, i18n.language) })}
+            </span>
+            {kycDocs.length > 1 && (
+              <button
+                type="button"
+                onClick={handleBulkApprove}
+                disabled={bulkActing || kycActingId}
+                className="px-3 py-1.5 rounded-lg bg-canopy text-white text-xs font-semibold hover:bg-canopy-hover disabled:opacity-50"
+              >
+                {bulkActing ? t('kycPanel.bulkApproving') : t('kycPanel.bulkApprove', { count: formatLocalizedNumber(kycDocs.length, i18n.language) })}
+              </button>
+            )}
+          </div>
         </div>
 
         {kycLoading ? (

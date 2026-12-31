@@ -72,6 +72,20 @@ function EscrowManager() {
     }
   }
 
+  const handleExportCsv = () => {
+    const esc = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`
+    const content = [
+      ['transaction_id', 'order_id', 'crop_type', 'quantity_kg', 'amount_inr', 'escrow_status', 'order_status', 'created_at'].map(esc).join(','),
+      ...transactions.map((txn) => [txn.id, txn.order_id, txn.crop_type, txn.qty, txn.amount, txn.escrow_status, txn.order_status, txn.created_at].map(esc).join(',')),
+    ].join('\n')
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'agrimart-escrow.csv'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const filtered = transactions.filter(t => {
     if (filter !== 'all' && t.escrow_status.toLowerCase() !== filter) return false
     if (search.trim()) {
@@ -111,6 +125,14 @@ function EscrowManager() {
               ₹{formatLocalizedNumber(totalLocked, i18n.language)}
             </span>
           </div>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={transactions.length === 0}
+            className="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam disabled:opacity-50"
+          >
+            {t('escrow.exportCsv')}
+          </button>
           <div className="px-3.5 py-2 rounded-lg bg-canopy-tint border border-canopy/20 text-xs">
             <span className="text-canopy">{`${t('common:status.released')}: `}</span>
             <span className="font-mono font-bold text-canopy num-tabular">

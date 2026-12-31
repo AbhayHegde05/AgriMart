@@ -108,10 +108,29 @@ function ListingDetail() {
   const [qty, setQty] = useState(50)
   const [joinPool, setJoinPool] = useState(false)
   const [showConnect, setShowConnect] = useState(false)
+  const [poolStatus, setPoolStatus] = useState(null)
 
   useEffect(() => {
     loadListing()
   }, [id])
+
+  // Live group-pool participation for this listing (buyer contributions).
+  useEffect(() => {
+    if (!listing?.pooling_enabled || !listing?.id) return undefined
+    let active = true
+    supabase
+      .from('pooled_contributions')
+      .select('quantity')
+      .eq('listing_id', listing.id)
+      .then(({ data, error }) => {
+        if (!active || error || !data) return
+        setPoolStatus({
+          count: data.length,
+          qty: data.reduce((sum, row) => sum + Number(row.quantity || 0), 0),
+        })
+      })
+    return () => { active = false }
+  }, [listing?.id, listing?.pooling_enabled])
 
   const loadListing = async () => {
     setLoading(true)
@@ -367,6 +386,14 @@ function ListingDetail() {
                   <p className="text-muted mt-0.5">
                     {t('listing.joinPoolDesc')}
                   </p>
+                  {poolStatus && poolStatus.count > 0 && (
+                    <p className="text-canopy font-semibold mt-1 num-tabular">
+                      {t('listing.poolStatus', {
+                        count: formatLocalizedNumber(poolStatus.count, i18n.language),
+                        qty: formatLocalizedNumber(poolStatus.qty, i18n.language),
+                      })}
+                    </p>
+                  )}
                 </div>
               </label>
             )}

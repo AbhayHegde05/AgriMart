@@ -1,6 +1,14 @@
 {
   "orderNumber": "Order #{{id}}",
   "dashboard": {
+    "announceTitle": "Broadcast announcement",
+    "announceSubject": "Subject",
+    "announceMessage": "Message",
+    "announceSend": "Send to all users",
+    "announceSending": "Sending…",
+    "announceHint": "Delivered as in-app notifications to every farmer and buyer.",
+    "announceSent": "Announcement sent to {{count}} users.",
+    "announceFailed": "Could not send the announcement.",
     "eyebrow": "Governance Desk",
     "title": "Admin Dashboard",
     "subtitle": "Platform overview, verification queues, escrow health, and quick access to every admin desk.",
@@ -77,6 +85,7 @@
     "totalAccounts": "{{total}} Total Accounts"
   },
   "verification": {
+    "exportCsv": "Export CSV",
     "eyebrow": "KYC Compliance",
     "title": "User Verification",
     "subtitle": "Review farmer land records and buyer GSTIN credentials before marketplace clearance.",
@@ -107,6 +116,7 @@
     "footerPending": "Pending accounts remain rate-limited until reviewed"
   },
   "escrow": {
+    "exportCsv": "Export CSV",
     "eyebrow": "Treasury & Settlement",
     "title": "Escrow Manager",
     "subtitle": "Monitor held buyer funds, authorize farmer payouts, and process verified order refunds.",
@@ -261,6 +271,9 @@
     }
   },
   "kycPanel": {
+    "bulkApprove": "Approve all ({{count}})",
+    "bulkApproving": "Approving…",
+    "bulkApproved": "{{count}} documents approved.",
     "documentTypes": {
       "farmer_credentials": "Farmer credentials"
     },

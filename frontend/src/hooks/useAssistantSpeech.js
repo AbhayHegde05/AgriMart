@@ -1,4 +1,4 @@
-import { fetchKannadaAudio } from '../lib/kannadaAudio'
+import { fetchSpeechAudio } from '../lib/kannadaAudio'
 import { playSpeech } from '../lib/speechPlayback'
 import { useEffect, useRef, useState } from 'react'
 import { LANG_BCP47, matchingVoices, preferredVoice, recognitionText } from '../lib/voiceLanguage'
@@ -52,7 +52,7 @@ export function useAssistantSpeech({ language, open, onText, onSubmit }) {
     setWarning('')
     setSpeaking(true)
     speech.current = playSpeech({
-      loadAudio: fetchKannadaAudio,
+      loadAudio: (text, signal, lang) => fetchSpeechAudio(text, lang, signal),
       text, lang, uri: choices[lang], rate: lang === 'en' ? 0.96 : 0.92,
       onDone: failed => {
         speech.current = null

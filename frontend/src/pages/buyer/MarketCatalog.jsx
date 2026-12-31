@@ -16,6 +16,7 @@ import {
 } from '../../lib/i18nData'
 import FarmerConnectModal from '../../components/farmer/FarmerConnectModal'
 import PriceInsightsPanel from '../../components/market/PriceInsightsPanel'
+import PriceAlerts from '../../components/market/PriceAlerts'
 import {
   readSavedSearches, saveSearch, removeSavedSearch, applySavedSearch, savedSearchLabel,
 } from '../../lib/savedSearches'
@@ -574,6 +575,7 @@ function MarketCatalog() {
       {(filters.crop || filters.district) && (
         <PriceInsightsPanel cropType={filters.crop} district={filters.district} />
       )}
+      <PriceAlerts cropType={filters.crop} district={filters.district} />
 
       {/* Catalogue Grid */}
       {loading ? (

@@ -8,6 +8,7 @@ import { Badge } from '../../components/ui/Badge'
 import { translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 import { submitKycDocument, submitFarmerCredentials, fetchKycStatus } from '../../lib/marketApi'
 import FarmLocation from '../../components/farmer/FarmLocation'
+import { badgesForProfile } from '../../lib/trustBadges'
 import CreditScoreCard from '../../components/credit/CreditScoreCard'
 import { samePoint } from '../../lib/farmLocation'
 import { phoneLink } from '../../lib/contact'
@@ -248,6 +249,17 @@ export default function FarmerProfile() {
               <Badge variant="primary" size="sm">
                 <span className="num-tabular">{t('profile.trustScore')}: {formatLocalizedNumber(profile?.trust_score || 50, i18n.language)}%</span>
               </Badge>
+              {badgesForProfile({
+                role: 'farmer',
+                is_verified: profile?.is_verified,
+                trust_score: profile?.trust_score,
+                completed_orders: profile?.completed_orders,
+              }).map((badge) => (
+                <Badge key={badge} variant="success" size="sm">
+                  <ShieldCheck className="w-3 h-3 mr-1" strokeWidth={1.75} />
+                  {tc(`badges.${badge}`)}
+                </Badge>
+              ))}
             </div>
           </div>
         </div>

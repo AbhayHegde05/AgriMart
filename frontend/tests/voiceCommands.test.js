@@ -100,6 +100,15 @@ test('delete inventory command', () => {
   assert.equal(cmd.crop, 'Onion')
 })
 
+test('read-back summary intents', () => {
+  assert.deepEqual(parseVoiceCommand('how many listings do I have?', { role: 'farmer' }), { type: 'read_summary', topic: 'inventory' })
+  assert.equal(parseVoiceCommand('how many orders are pending?', { role: 'buyer' }).topic, 'orders')
+  assert.equal(parseVoiceCommand('what is my wallet balance?', { role: 'farmer' }).topic, 'wallet')
+  assert.equal(parseVoiceCommand('what is my KYC status?', { role: 'farmer' }).topic, 'kyc')
+  // Plain navigation still wins for "open my orders"
+  assert.equal(parseVoiceCommand('open my orders', { role: 'buyer' }).type, 'navigate')
+})
+
 test('unrelated chat falls through to the assistant', () => {
   assert.equal(parseVoiceCommand('how does escrow work', { role: 'buyer' }), null)
   assert.equal(parseVoiceCommand('thank you very much', { role: 'farmer' }), null)

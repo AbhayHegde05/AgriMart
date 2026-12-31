@@ -208,6 +208,32 @@
     "alreadyConfirmed": "Already confirmed?",
     "verificationFailed": "Verification failed"
   },
+  "badges": {
+    "verified_farmer": "Verified Farmer",
+    "verified_buyer": "Verified Buyer",
+    "top_seller": "Top Seller",
+    "trusted_farmer": "Trusted Farmer",
+    "experienced_farmer": "Experienced",
+    "regular_buyer": "Regular Buyer",
+    "quick_payer": "Quick Payer"
+  },
+  "priceAlerts": {
+    "title": "Price alerts",
+    "subtitle": "Get notified when the district median drops to your target price.",
+    "targetLabel": "Target price (₹/kg)",
+    "targetPlaceholder": "e.g. 20",
+    "create": "Alert me",
+    "checkNow": "Check now",
+    "loading": "Loading alerts…",
+    "empty": "No active price alerts yet.",
+    "delete": "Delete alert",
+    "triggered": "triggered",
+    "formIncomplete": "Enter a target price above zero.",
+    "createdToast": "Price alert set for {{crop}} at ₹{{price}}/kg.",
+    "failedToast": "Could not save the price alert.",
+    "checkedToast": "{{count}} alert(s) triggered.",
+    "pickCropHint": "Select a crop in the catalogue filters above to set an alert for it."
+  },
   "trackDelivery": {
     "eyebrow": "Live Tracking",
     "title": "Live Delivery Tracker",
@@ -373,6 +399,15 @@
     "preferencesSaved": "Alert preferences saved"
   },
   "priceInsights": {
+    "fair": {
+      "fair": "₹{{price}}/kg is fair — within {{pct}}% of the ₹{{median}} median.",
+      "high": "₹{{price}}/kg is {{pct}}% above the ₹{{median}} median.",
+      "veryHigh": "₹{{price}}/kg is well above the ₹{{median}} median (+{{pct}}%).",
+      "low": "₹{{price}}/kg is {{pct}}% below the ₹{{median}} median.",
+      "veryLow": "₹{{price}}/kg is well below the ₹{{median}} median (−{{pct}}%)."
+    },
+    "trendTitle": "Price trend (recent weeks)",
+    "trendRange": "{{min}} – {{max}} /kg",
     "title": "APMC Price Insights",
     "median": "District median",
     "range": "Observed range",

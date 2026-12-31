@@ -3,7 +3,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { fetchAdminOverview, fetchAdminActivity } from '../../lib/adminApi'
+import { fetchAdminOverview, fetchAdminActivity, fetchAdminUsers } from '../../lib/adminApi'
+import { dispatchNotification } from '../../lib/marketApi'
+import { useToast } from '../../components/ui/Toast'
 import { formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
 import {
   Users, ShoppingBag, IndianRupee, ShieldCheck, AlertTriangle, Shield,
@@ -13,6 +15,10 @@ import {
 
 function AdminDashboard() {
   const { t, i18n } = useTranslation(['admin', 'common'])
+  const toast = useToast()
+  const [announceTitle, setAnnounceTitle] = useState('')
+  const [announceBody, setAnnounceBody] = useState('')
+  const [announceSending, setAnnounceSending] = useState(false)
   const [overview, setOverview] = useState(null)
   const [activity, setActivity] = useState([])
   const [loading, setLoading] = useState(true)
@@ -44,6 +50,36 @@ function AdminDashboard() {
   }, [])
 
   useEffect(() => { loadDashboard() }, [loadDashboard])
+
+  const handleSendAnnouncement = async () => {
+    const title = announceTitle.trim()
+    if (!title || announceSending) return
+    setAnnounceSending(true)
+    try {
+      const users = await fetchAdminUsers()
+      let sent = 0
+      for (const user of users || []) {
+        if (!user?.id) continue
+        const result = await dispatchNotification({
+          recipient_id: user.id,
+          title,
+          body: announceBody.trim() || null,
+        })
+        if (result) sent++
+      }
+      if (sent > 0) {
+        toast.success(t('dashboard.announceSent', { count: formatLocalizedNumber(sent, i18n.language) }))
+        setAnnounceTitle('')
+        setAnnounceBody('')
+      } else {
+        toast.error(t('dashboard.announceFailed'))
+      }
+    } catch {
+      toast.error(t('dashboard.announceFailed'))
+    } finally {
+      setAnnounceSending(false)
+    }
+  }
 
   const num = (value) => formatLocalizedNumber(value || 0, i18n.language)
   const money = (value) => `₹${num(value)}`
@@ -134,6 +170,36 @@ function AdminDashboard() {
             </Link>
           )
         })}
+      </div>
+
+      {/* Broadcast announcement to all farmers and buyers */}
+      <div className="plane-1 p-5 space-y-3">
+        <h2 className="font-display text-base font-semibold text-loam">{t('dashboard.announceTitle')}</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto] gap-2">
+          <input
+            type="text"
+            value={announceTitle}
+            onChange={(e) => setAnnounceTitle(e.target.value)}
+            placeholder={t('dashboard.announceSubject')}
+            className="px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
+          />
+          <input
+            type="text"
+            value={announceBody}
+            onChange={(e) => setAnnounceBody(e.target.value)}
+            placeholder={t('dashboard.announceMessage')}
+            className="px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
+          />
+          <button
+            type="button"
+            onClick={handleSendAnnouncement}
+            disabled={announceSending || !announceTitle.trim()}
+            className="btn-canopy text-xs px-4 py-2 disabled:opacity-50"
+          >
+            {announceSending ? t('dashboard.announceSending') : t('dashboard.announceSend')}
+          </button>
+        </div>
+        <p className="text-[11px] text-muted">{t('dashboard.announceHint')}</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

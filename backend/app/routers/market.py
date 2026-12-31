@@ -5,8 +5,10 @@ from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, model_validator
 
+from app.core.config import get_settings
 from app.core.deps import get_current_user, get_supabase, require_role
 from app.services.market_service import MarketService
+from app.services.notification_dispatch import notify_best_effort
 from app.services.price_reference import (
     heuristic_median_price,
     normalize_crop,
@@ -203,6 +205,323 @@ async def refresh_price_insights_endpoint(
     return {"refreshed": True, "crop_type": crop, "district": district_name}
 
 
+# --- Price alerts & trends --------------------------------------------------
+# Alerts live in public.price_alerts (migration 20270117000003); until that
+# migration is applied the router falls back to a process-local store so
+# the feature works end-to-end in the meantime (source="memory").
+
+_price_alerts_memory: list = []
+
+
+def _median_price(client, crop: str, district_name: str) -> float:
+    if client is not None:
+        try:
+            cached = _execute(
+                client.table("price_insights_cache")
+                .select("median_price")
+                .eq("crop_type", crop)
+                .eq("district", district_name)
+                .limit(1)
+            )
+            if cached and cached[0].get("median_price") is not None:
+                return float(cached[0]["median_price"])
+        except Exception:
+            pass
+    return heuristic_median_price(district_name, crop)
+
+
+def _alerts_store(client):
+    try:
+        rows = _execute(client.table("price_alerts").select("*"))
+        return rows, "database"
+    except Exception:
+        return list(_price_alerts_memory), "memory"
+
+
+class PriceAlertCreate(BaseModel):
+    crop_type: str = Field(min_length=1, max_length=100)
+    district: Optional[str] = Field(default=None, max_length=100)
+    target_price: float = Field(gt=0, le=1_000_000)
+
+
+@router.post("/price-alerts", status_code=201)
+async def create_price_alert(
+    body: PriceAlertCreate,
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    if user.get("role") not in ("farmer", "buyer"):
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    client = _require_client(supabase_client)
+    row = {
+        "user_id": user["id"],
+        "crop_type": normalize_crop(body.crop_type),
+        "district": normalize_district(body.district or "") or None,
+        "target_price": body.target_price,
+        "is_active": True,
+    }
+    _, source = _alerts_store(client)
+    if source == "database":
+        rows = _execute(client.table("price_alerts").insert(row).select())
+        return rows[0] if rows else row
+    import uuid
+
+    row = {**row, "id": str(uuid.uuid4()), "triggered_at": None, "created_at": None}
+    _price_alerts_memory.append(row)
+    return row
+
+
+@router.get("/price-alerts/mine")
+async def my_price_alerts(
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    rows, source = _alerts_store(client)
+    mine = [r for r in rows if r.get("user_id") == user["id"]]
+    mine.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
+    return {"alerts": mine, "source": source}
+
+
+@router.delete("/price-alerts/{alert_id}")
+async def delete_price_alert(
+    alert_id: str,
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    rows, source = _alerts_store(client)
+    target = next((r for r in rows if str(r.get("id")) == alert_id and r.get("user_id") == user["id"]), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Price alert not found")
+    if source == "database":
+        _execute(client.table("price_alerts").update({"is_active": False}).eq("id", target["id"]).select())
+    else:
+        _price_alerts_memory[:] = [r for r in _price_alerts_memory if r.get("id") != target["id"]]
+    return {"deleted": True}
+
+
+@router.post("/price-alerts/check")
+async def check_price_alerts(
+    user: dict = Depends(get_current_user),
+    settings=Depends(get_settings),
+    supabase_client=Depends(get_supabase),
+):
+    """Evaluate active alerts against current medians; notify owners once
+    per crossing (re-arms when the price rises back above the target)."""
+    client = _require_client(supabase_client)
+    rows, source = _alerts_store(client)
+    if user.get("role") != "admin":
+        rows = [r for r in rows if r.get("user_id") == user["id"]]
+    triggered = []
+    for alert in rows:
+        if not alert.get("is_active", True):
+            continue
+        median = _median_price(client, alert.get("crop_type") or "", alert.get("district") or "")
+        hit = median <= float(alert.get("target_price") or 0)
+        was_triggered = bool(alert.get("triggered_at"))
+        now_iso = None
+        if hit and not was_triggered:
+            from datetime import datetime, timezone
+
+            now_iso = datetime.now(timezone.utc).isoformat()
+            notify_best_effort(
+                client, settings, recipient_id=alert["user_id"],
+                title=f"Price alert: {alert.get('crop_type')}",
+                body=f"Median price is now ₹{median:.2f} in {alert.get('district') or 'your district'}, at or below your target ₹{float(alert.get('target_price')):.2f}.",
+            )
+            triggered.append(alert.get("id"))
+        elif not hit and was_triggered:
+            now_iso = ""  # re-arm
+        if now_iso is not None:
+            if source == "database":
+                _execute(
+                    client.table("price_alerts")
+                    .update({"triggered_at": now_iso or None})
+                    .eq("id", alert["id"]).select()
+                )
+            else:
+                alert["triggered_at"] = now_iso or None
+    return {"checked": len(rows), "triggered": triggered, "source": source}
+
+
+@router.get("/price-trends")
+async def price_trends(
+    crop_type: str = Query(..., min_length=1, max_length=100),
+    district: Optional[str] = Query(default=None, max_length=100),
+    weeks: int = Query(12, ge=4, le=52),
+    supabase_client=Depends(get_supabase),
+):
+    """Weekly median listing prices for the last N weeks (trend chart)."""
+    from collections import defaultdict
+    from datetime import datetime, timedelta, timezone
+
+    crop = normalize_crop(crop_type)
+    district_name = normalize_district(district or "")
+    points = []
+    source = "listings"
+    if supabase_client is not None:
+        try:
+            since = (datetime.now(timezone.utc) - timedelta(weeks=weeks)).isoformat()
+            query = (
+                supabase_client.table("produce_listings")
+                .select("price, created_at")
+                .eq("crop_type", crop)
+                .gte("created_at", since)
+                .limit(1000)
+            )
+            if district_name:
+                query = query.eq("district", district_name)
+            rows = _execute(query)
+            buckets: dict = defaultdict(list)
+            for row in rows:
+                price = row.get("price")
+                created = str(row.get("created_at") or "")
+                if price is None or len(created) < 10:
+                    continue
+                try:
+                    day = datetime.fromisoformat(created.replace("Z", "+00:00")).date()
+                except ValueError:
+                    continue
+                monday = day - timedelta(days=day.weekday())
+                buckets[monday.isoformat()].append(float(price))
+            for label in sorted(buckets):
+                values = sorted(buckets[label])
+                median = values[len(values) // 2] if len(values) % 2 else (values[len(values) // 2 - 1] + values[len(values) // 2]) / 2
+                points.append({"label": label, "median_price": round(median, 2), "samples": len(values)})
+        except Exception:
+            points = []
+    if len(points) < 2:
+        source = "reference"
+        points = []
+        now = datetime.now(timezone.utc)
+        for back in range(weeks - 1, -1, -1):
+            moment = now - timedelta(weeks=back)
+            monday = (moment.date() - timedelta(days=moment.weekday())).isoformat()
+            points.append({
+                "label": monday,
+                "median_price": round(heuristic_median_price(district_name, crop, month=moment.month), 2),
+                "samples": 0,
+            })
+    return {"crop_type": crop, "district": district_name, "points": points, "source": source}
+
+
+# --- Farmer inventory (produce listings CRUD) -------------------------------
+# Ownership-checked endpoints used by the inventory manager, the create
+# listing form and the voice agent. Deletes soft-deactivate listings that
+# orders still reference, hard-delete the rest.
+
+class ListingCreate(BaseModel):
+    crop_type: str = Field(min_length=1, max_length=100)
+    qty_avail: float = Field(gt=0, le=100_000_000)
+    price: float = Field(gt=0, le=1_000_000)
+    district: Optional[str] = Field(default=None, max_length=100)
+    pooling_enabled: bool = False
+    pooling_threshold: Optional[float] = Field(default=None, ge=0, le=100_000_000)
+    ai_grade: Optional[str] = Field(default=None, max_length=20)
+
+
+class ListingUpdate(BaseModel):
+    crop_type: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    qty_avail: Optional[float] = Field(default=None, ge=0, le=100_000_000)
+    price: Optional[float] = Field(default=None, gt=0, le=1_000_000)
+    district: Optional[str] = Field(default=None, max_length=100)
+    pooling_enabled: Optional[bool] = None
+    pooling_threshold: Optional[float] = Field(default=None, ge=0, le=100_000_000)
+    ai_grade: Optional[str] = Field(default=None, max_length=20)
+    is_active: Optional[bool] = None
+
+
+def _owned_listing(client, listing_id: str, farmer_id: str):
+    rows = _execute(
+        client.table("produce_listings").select("*").eq("id", listing_id).eq("farmer_id", farmer_id).limit(1)
+    )
+    return rows[0] if rows else None
+
+
+@router.post("/listings", status_code=201)
+async def create_listing(
+    body: ListingCreate,
+    user: dict = Depends(require_role("farmer")),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    district = body.district
+    if not district:
+        farmer_rows = _execute(
+            client.table("farmers").select("district").eq("farmer_id", user["id"]).limit(1)
+        )
+        district = (farmer_rows[0].get("district") if farmer_rows else None) or "Bangalore Urban"
+    row = {
+        **body.model_dump(),
+        "farmer_id": user["id"],
+        "district": district,
+        "qty_reserved": 0,
+        "is_active": True,
+    }
+    rows = _execute(client.table("produce_listings").insert(row).select())
+    if not rows:
+        raise HTTPException(status_code=503, detail="Marketplace data unavailable")
+    return rows[0]
+
+
+@router.get("/listings/mine")
+async def my_listings(
+    user: dict = Depends(require_role("farmer")),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    return _execute(
+        client.table("produce_listings").select("*").eq("farmer_id", user["id"])
+        .order("created_at", desc=True).limit(200)
+    )
+
+
+@router.patch("/listings/{listing_id}")
+async def update_listing(
+    listing_id: str,
+    body: ListingUpdate,
+    user: dict = Depends(require_role("farmer")),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    if not _owned_listing(client, listing_id, user["id"]):
+        raise HTTPException(status_code=404, detail="Listing not found")
+    payload = {k: v for k, v in body.model_dump().items() if v is not None}
+    if not payload:
+        raise HTTPException(status_code=422, detail="No fields to update")
+    if body.crop_type:
+        payload["crop_type"] = normalize_crop(body.crop_type)
+    updated = _execute(
+        client.table("produce_listings").update(payload).eq("id", listing_id).select()
+    )
+    if not updated:
+        raise HTTPException(status_code=503, detail="Marketplace data unavailable")
+    return updated[0]
+
+
+@router.delete("/listings/{listing_id}")
+async def delete_listing(
+    listing_id: str,
+    user: dict = Depends(require_role("farmer")),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    listing = _owned_listing(client, listing_id, user["id"])
+    if not listing:
+        raise HTTPException(status_code=404, detail="Listing not found")
+    referencing = _execute(
+        client.table("orders").select("id").eq("listing_id", listing_id).limit(1)
+    )
+    if referencing:
+        _execute(
+            client.table("produce_listings").update({"is_active": False}).eq("id", listing_id).select()
+        )
+        return {"deleted": True, "mode": "soft", "id": listing_id}
+    _execute(client.table("produce_listings").delete().eq("id", listing_id).select())
+    return {"deleted": True, "mode": "hard", "id": listing_id}
+
+
 # --- Forward bookings (contract farming) -----------------------------------
 # Escrow is handled by DB triggers (lock on accept, release on fulfil, refund
 # on cancel) into forward_booking_escrow; this router only moves the booking
@@ -301,6 +620,7 @@ async def act_on_forward_booking(
     booking_id: str,
     body: ForwardBookingAction,
     user: dict = Depends(get_current_user),
+    settings=Depends(get_settings),
     supabase_client=Depends(get_supabase),
 ):
     client = _require_client(supabase_client)
@@ -342,6 +662,38 @@ async def act_on_forward_booking(
     )
     if not updated:
         raise HTTPException(status_code=503, detail="Marketplace data unavailable")
+
+    # Mirror the escrow bridge ledger (DB triggers also maintain it when
+    # applied; this keeps the rows correct either way) and notify the
+    # counterpart. Best-effort: never fail the booking action.
+    try:
+        escrow_rows = _execute(
+            client.table("forward_booking_escrow").select("id, status").eq("booking_id", booking_id).limit(1)
+        )
+        amount = round(float(booking.get("quantity") or 0) * float(booking.get("price_per_unit") or 0), 2)
+        if target == "accepted" and not escrow_rows:
+            client.table("forward_booking_escrow").insert(
+                {"booking_id": booking_id, "amount": amount, "status": "Locked"}
+            ).execute()
+        elif target == "fulfilled" and escrow_rows:
+            client.table("forward_booking_escrow").update({"status": "Released"}).eq("booking_id", booking_id).execute()
+        elif target in ("cancelled", "rejected") and escrow_rows:
+            client.table("forward_booking_escrow").update({"status": "Refunded"}).eq("booking_id", booking_id).execute()
+    except Exception:
+        pass
+    try:
+        counterpart = (
+            booking.get("buyer_id") if role == "farmer"
+            else (updated[0].get("farmer_id") or booking.get("farmer_id"))
+        )
+        if counterpart and counterpart != user["id"]:
+            notify_best_effort(
+                client, settings, recipient_id=counterpart,
+                title=f"Forward booking {target}",
+                body=f"{booking.get('crop_type')} booking is now {target}.",
+            )
+    except Exception:
+        pass
     return updated[0]
 
 
@@ -405,16 +757,67 @@ async def my_pools(
         client.table("pooled_listings").select("*").eq("created_by", user["id"])
         .order("created_at", desc=True).limit(200)
     )
-    result = []
-    for pool in pools:
-        members = _execute(
-            client.table("pool_members").select("farmer_id").eq("pool_id", pool["id"])
+    return [_pool_shape(client, pool, user["id"]) for pool in pools]
+
+
+def _pool_shape(client, pool, viewer_id: Optional[str] = None):
+    members = _execute(
+        client.table("pool_members").select("*").eq("pool_id", pool["id"])
+    )
+    member_ids = [m["farmer_id"] for m in members if m.get("farmer_id")]
+    if viewer_id and pool.get("created_by") == viewer_id and viewer_id not in member_ids:
+        member_ids.append(viewer_id)
+    total_committed = sum(float(m.get("committed_quantity") or 0) for m in members)
+    return {
+        **pool,
+        "member_farmer_ids": member_ids,
+        "member_count": len(member_ids),
+        "members": members,
+        "total_committed_quantity": total_committed,
+    }
+
+
+@router.get("/pool/open")
+async def open_pools(
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    """Open farmer supply pools anyone signed in can browse."""
+    client = _require_client(supabase_client)
+    pools = _execute(
+        client.table("pooled_listings").select("*").eq("status", "open")
+        .order("created_at", desc=True).limit(50)
+    )
+    return [_pool_shape(client, pool, user["id"]) for pool in pools]
+
+
+@router.get("/pool/{pool_id}")
+async def pool_detail(
+    pool_id: str,
+    user: dict = Depends(get_current_user),
+    supabase_client=Depends(get_supabase),
+):
+    client = _require_client(supabase_client)
+    rows = _execute(
+        client.table("pooled_listings").select("*").eq("id", pool_id).limit(1)
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Pool not found")
+    shaped = _pool_shape(client, rows[0], user["id"])
+    # Attach member farmer names for the detail page (best effort).
+    names = {}
+    if shaped["member_farmer_ids"]:
+        farmers = _execute(
+            client.table("farmers").select("farmer_id, full_name, district")
+            .in_("farmer_id", shaped["member_farmer_ids"])
         )
-        member_ids = [m["farmer_id"] for m in members if m.get("farmer_id")]
-        if user["id"] not in member_ids:
-            member_ids.append(user["id"])
-        result.append({**pool, "member_farmer_ids": member_ids, "member_count": len(member_ids)})
-    return result
+        names = {f["farmer_id"]: f for f in farmers}
+    shaped["members"] = [
+        {**m, "full_name": (names.get(m.get("farmer_id")) or {}).get("full_name"),
+         "district": (names.get(m.get("farmer_id")) or {}).get("district")}
+        for m in shaped["members"]
+    ]
+    return shaped
 
 
 # --- Yield forecast ---------------------------------------------------------

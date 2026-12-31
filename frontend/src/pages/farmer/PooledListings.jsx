@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui'
-import { createPool, fetchMyPools } from '../../lib/marketApi'
+import { createPool, fetchMyPools, fetchPoolDetail } from '../../lib/marketApi'
 import { normalizePools } from '../../lib/bookingStatus'
-import { translateCrop, formatLocalizedNumber } from '../../lib/i18nData'
+import { translateCrop, translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 import { Users, Plus, Loader2 } from 'lucide-react'
 
 const EMPTY_FORM = {
@@ -25,6 +25,21 @@ function PooledListings() {
 
   const [pools, setPools] = useState([])
   const [loading, setLoading] = useState(true)
+  const [expandedId, setExpandedId] = useState(null)
+  const [poolDetails, setPoolDetails] = useState({})
+
+  const toggleDetail = async (pool) => {
+    const id = String(pool.id)
+    if (expandedId === id) {
+      setExpandedId(null)
+      return
+    }
+    setExpandedId(id)
+    if (!poolDetails[id]) {
+      const detail = await fetchPoolDetail(pool.id).catch(() => null)
+      if (detail) setPoolDetails(prev => ({ ...prev, [id]: detail }))
+    }
+  }
   const [form, setForm] = useState(EMPTY_FORM)
   const [submitting, setSubmitting] = useState(false)
 
@@ -207,6 +222,30 @@ function PooledListings() {
                   {formatLocalizedNumber(pool.quantity, i18n.language)} {pool.unit} × ₹
                   {formatLocalizedNumber(pool.target_price, i18n.language)} / {pool.unit}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => toggleDetail(pool)}
+                  className="text-xs font-semibold text-canopy hover:underline"
+                >
+                  {expandedId === String(pool.id) ? t('pools.hideDetails') : t('pools.viewDetails')}
+                </button>
+                {expandedId === String(pool.id) && poolDetails[String(pool.id)] && (
+                  <div className="pt-2 space-y-1.5 text-xs num-tabular">
+                    <p className="text-muted">
+                      {t('pools.committedTotal', {
+                        qty: formatLocalizedNumber(poolDetails[String(pool.id)].total_committed_quantity || 0, i18n.language),
+                        unit: pool.unit,
+                      })}
+                    </p>
+                    {(poolDetails[String(pool.id)].members || []).map((m) => (
+                      <p key={m.farmer_id} className="text-loam">
+                        {m.full_name || m.farmer_id}
+                        {m.district ? ` (${translateDistrict(td, m.district)})` : ''}
+                        {' · '}{formatLocalizedNumber(m.committed_quantity || 0, i18n.language)} {pool.unit}
+                      </p>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ))

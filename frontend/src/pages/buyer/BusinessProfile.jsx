@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { Building2, ShieldCheck, Save, CheckCircle2, MapPin } from 'lucide-react'
 import CreditScoreCard from '../../components/credit/CreditScoreCard'
+import { badgesForProfile } from '../../lib/trustBadges'
 
 const BUYER_TYPES = ['Consumer', 'Retailer', 'Wholesaler']
 
@@ -72,6 +73,25 @@ function BusinessProfile() {
           )}
         </span>
       </div>
+
+      {badgesForProfile({
+        role: 'buyer',
+        is_verified: profile?.is_verified,
+        completed_orders: profile?.completed_orders,
+      }).length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {badgesForProfile({
+            role: 'buyer',
+            is_verified: profile?.is_verified,
+            completed_orders: profile?.completed_orders,
+          }).map((badge) => (
+            <span key={badge} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-canopy-tint text-canopy border border-canopy/20 text-xs font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
+              {t(`common:badges.${badge}`)}
+            </span>
+          ))}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="plane-1 p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

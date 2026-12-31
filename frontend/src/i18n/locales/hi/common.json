@@ -208,6 +208,32 @@
     "alreadyConfirmed": "पहले ही पुष्टि हो चुकी है?",
     "verificationFailed": "सत्यापन विफल"
   },
+  "badges": {
+    "verified_farmer": "सत्यापित किसान",
+    "verified_buyer": "सत्यापित खरीदार",
+    "top_seller": "शीर्ष विक्रेता",
+    "trusted_farmer": "विश्वसनीय किसान",
+    "experienced_farmer": "अनुभवी",
+    "regular_buyer": "नियमित खरीदार",
+    "quick_payer": "त्वरित भुगतानकर्ता"
+  },
+  "priceAlerts": {
+    "title": "मूल्य अलर्ट",
+    "subtitle": "जब जिला मध्यमान आपके लक्ष्य मूल्य तक गिरे तो सूचना पाएं।",
+    "targetLabel": "लक्ष्य मूल्य (₹/kg)",
+    "targetPlaceholder": "जैसे 20",
+    "create": "अलर्ट करें",
+    "checkNow": "अभी जांचें",
+    "loading": "अलर्ट लोड हो रहे हैं…",
+    "empty": "अभी कोई सक्रिय मूल्य अलर्ट नहीं।",
+    "delete": "अलर्ट हटाएं",
+    "triggered": "ट्रिगर हुआ",
+    "formIncomplete": "शून्य से ऊपर लक्ष्य मूल्य दर्ज करें।",
+    "createdToast": "{{crop}} के लिए ₹{{price}}/kg पर मूल्य अलर्ट सेट किया।",
+    "failedToast": "मूल्य अलर्ट सहेजा नहीं जा सका।",
+    "checkedToast": "{{count}} अलर्ट ट्रिगर हुए।",
+    "pickCropHint": "अलर्ट के लिए ऊपर कैटलॉग फ़िल्टर में फसल चुनें।"
+  },
   "trackDelivery": {
     "eyebrow": "लाइव ट्रैकिंग",
     "title": "लाइव डिलीवरी ट्रैकर",
@@ -373,6 +399,15 @@
     "preferencesSaved": "अलर्ट प्राथमिकताएँ सहेजी गईं"
   },
   "priceInsights": {
+    "fair": {
+      "fair": "₹{{price}}/kg उचित है — ₹{{median}} मध्यमान से {{pct}}% के भीतर।",
+      "high": "₹{{price}}/kg ₹{{median}} मध्यमान से {{pct}}% ऊपर है — खरीदार मोलभाव कर सकते हैं।",
+      "veryHigh": "₹{{price}}/kg ₹{{median}} मध्यमान से {{pct}}% बहुत ऊपर है — बिकने में समय लग सकता है।",
+      "low": "₹{{price}}/kg ₹{{median}} मध्यमान से {{pct}}% नीचे है।",
+      "veryLow": "₹{{price}}/kg ₹{{median}} मध्यमान से {{pct}}% बहुत नीचे है — आप कम दाम पर बेच रहे हैं।"
+    },
+    "trendTitle": "मूल्य रुझान (हाल के सप्ताह)",
+    "trendRange": "{{min}} – {{max}} /kg",
     "title": "APMC मूल्य अंतर्दृष्टि",
     "median": "ज़िला मध्यम",
     "range": "देखी गई सीमा",

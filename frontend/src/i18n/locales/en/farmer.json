@@ -1,5 +1,11 @@
 {
   "dashboard": {
+    "lowStockTitle": "{{count}} listing(s) running low",
+    "lowStockAction": "Restock",
+    "seasonPlannerTitle": "Season planner — {{month}}",
+    "sowingNow": "Sowing now",
+    "harvestingNow": "Harvesting now",
+    "seasonNone": "None",
     "title": "Farmer Dashboard",
     "welcome": "Welcome back, {{name}}!",
     "greeting": "Namaste, {{name}}",
@@ -126,6 +132,13 @@
     "resetSession": "Reset session"
   },
   "inventory": {
+    "editListing": "Edit listing",
+    "loadError": "Could not load your inventory from the backend. Check the API server and try again.",
+    "saveFailed": "Could not save the change. Please try again.",
+    "updatedToast": "Listing updated.",
+    "deletedToast": "Listing deleted.",
+    "deletedSoftToast": "Listing deactivated (it has orders, so it stays in your records).",
+    "deleteConfirmShort": "Delete?",
     "title": "Inventory Manager",
     "subtitle": "Manage active produce lots, pricing, and reserved pool quantities.",
     "addListing": "Add New Listing",
@@ -151,6 +164,8 @@
     "poolingThreshold": "Pool Threshold (kg)"
   },
   "createListing": {
+    "saveFailed": "Could not save the listing. Please try again.",
+    "loadFailed": "Could not load this listing for editing.",
     "title": "Create New Listing",
     "editTitle": "Edit Listing",
     "subtitle": "Fill in details or use Voice/Camera",
@@ -248,6 +263,7 @@
     "noDispatches": "No orders ready for dispatch"
   },
   "wallet": {
+    "nextPayout": "Next payout: ₹{{amount}} on {{date}}",
     "title": "Wallet & Payouts",
     "pageTitle": "Escrow Wallet & Payouts",
     "subtitle": "Track locked buyer escrow funds and withdraw directly to your bank.",
@@ -491,6 +507,9 @@
     "failedToast": "Could not update the booking."
   },
   "pools": {
+    "viewDetails": "View details",
+    "hideDetails": "Hide details",
+    "committedTotal": "Committed total: {{qty}} {{unit}}",
     "eyebrow": "Collective Bargaining",
     "title": "Group Pools",
     "subtitle": "Combine harvest volumes with nearby farmers to unlock wholesale rates.",

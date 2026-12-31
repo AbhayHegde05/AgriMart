@@ -39,6 +39,23 @@ def _fail_edge(monkeypatch):
     monkeypatch.setattr(edge_tts, "Communicate", FailingCommunicate)
 
 
+def test_speech_endpoint_hindi_fallback(monkeypatch):
+    _fail_edge(monkeypatch)
+    voice._audio_cache.clear()
+    voice._gemini_unavailable_until = 0.0
+    app = FastAPI()
+    app.include_router(voice.router)
+    app.dependency_overrides[voice.get_current_user] = lambda: "user"
+    settings = SimpleNamespace(GEMINI_API_KEY=None, GEMINI_TTS_MODEL="test-model")
+    app.dependency_overrides[voice.get_settings] = lambda: settings
+    client = TestClient(app)
+    response = client.post("/speech", json={"text": "नमस्ते किसान भाइयों", "language": "hi"})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    with wave.open(io.BytesIO(response.content)) as wav:
+        assert wav.getnframes() > wav.getframerate() // 4
+
+
 def test_kannada_speech(monkeypatch):
     _fail_edge(monkeypatch)
     voice._audio_cache.clear()

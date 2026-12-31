@@ -1,4 +1,4 @@
-import { fetchKannadaAudio } from '../lib/kannadaAudio'
+import { fetchSpeechAudio } from '../lib/kannadaAudio'
 import { playSpeech } from '../lib/speechPlayback'
 // Real-time Pipecat Cascaded Voice Agent Hook (STT -> LLM w/ Function Calling -> TTS)
 // Streams 16kHz PCM mic audio over WS /voice/agent-stream, renders live transcripts &
@@ -119,7 +119,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
     stopReply.current?.()
     setAudioPlaying(true)
     stopReply.current = playSpeech({
-      loadAudio: fetchKannadaAudio,
+      loadAudio: (text, signal, lang) => fetchSpeechAudio(text, lang, signal),
       text, lang, rate: 0.95,
       onDone: failed => {
         stopReply.current = null

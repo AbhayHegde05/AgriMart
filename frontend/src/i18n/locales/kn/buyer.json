@@ -44,6 +44,7 @@
     "apmcAbove": "APMC ಗಿಂತ {{percent}}% ಹೆಚ್ಚು"
   },
   "listing": {
+    "poolStatus": "{{count}} ಖರೀದಿದಾರರು · {{qty}} kg ಈ ಪೂಲ್‌ಗೆ ಬದ್ಧವಾಗಿವೆ",
     "notFound": "ಫಸಲು ಲಾಟ್ ಕಂಡುಬಂದಿಲ್ಲ.",
     "backToCatalogue": "ಕ್ಯಾಟಲಾಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
     "backToMarketplace": "ಮಾರುಕಟ್ಟೆ ಕ್ಯಾಟಲಾಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
@@ -69,6 +70,9 @@
     "addedToast": "{{crop}} — {{qty}} {{unit}} ಖರೀದಿ ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ."
   },
   "orders": {
+    "reorder": "ಮರು ಆರ್ಡರ್",
+    "reorderAdded": "{{crop}} ಮರು ಆರ್ಡರ್‌ಗಾಗಿ ಕಾರ್ಟ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ.",
+    "reorderFailed": "ಮರು ಆರ್ಡರ್ ಮಾಡಲಾಗಲಿಲ್ಲ — ಪಟ್ಟಿ ಲಭ್ಯವಿಲ್ಲ.",
     "eyebrow": "ಲಾಜಿಸ್ಟಿಕ್ಸ್ ಮತ್ತು ಎಸ್ಕ್ರೋ",
     "title": "ಸಕ್ರಿಯ ಆರ್ಡರ್‌ಗಳು",
     "subtitle": "ರವಾನೆ ಹಂತಗಳನ್ನು ಮೇಲ್ವಿಚಾರಣೆ ಮಾಡಿ ಮತ್ತು ಡೆಲಿವರಿ ಪರಿಶೀಲನೆಯ ನಂತರ ಲಾಕ್ ಆದ ಎಸ್ಕ್ರೋ ಹಣವನ್ನು ಬಿಡುಗಡೆ ಮಾಡಿ.",
@@ -92,6 +96,16 @@
     "paymentFailed": "ಪಾವತಿಯನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ."
   },
   "tracking": {
+    "raiseDispute": "ವಿವಾದ ಎತ್ತಿರಿ",
+    "disputeModalTitle": "ವಿವಾದ ಎತ್ತಿರಿ",
+    "disputeReasonLabel": "ಏನು ತಪ್ಪಾಗಿದೆ?",
+    "disputeReasonPlaceholder": "ಉದಾ. ಗುಣಮಟ್ಟ ಕಳಪೆಯಾಗಿತ್ತು, ಡೆಲಿವರಿ ತಡವಾಯಿತು…",
+    "disputeEvidenceLabel": "ಪುರಾವೆ ಲಿಂಕ್ (ಫೋಟೋ/ದಾಖಲೆ URL, ಐಚ್ಛಿಕ)",
+    "disputeEvidencePlaceholder": "https://…",
+    "disputeSubmit": "ವಿವಾದ ಸಲ್ಲಿಸಿ",
+    "disputeSubmitting": "ಸಲ್ಲಿಸಲಾಗುತ್ತಿದೆ…",
+    "disputeSubmittedToast": "ವಿವಾದ ಸಲ್ಲಿಸಲಾಗಿದೆ. ನಮ್ಮ ತಂಡ ಪರಿಶೀಲಿಸುತ್ತದೆ.",
+    "disputeFailedToast": "ವಿವಾದವನ್ನು ಸಲ್ಲಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "steps": {
       "pending": {
         "title": "ಆರ್ಡರ್ ಇಡಲಾಗಿದೆ ಮತ್ತು ಎಸ್ಕ್ರೋ ಲಾಕ್ ಆಗಿದೆ",
@@ -241,6 +255,21 @@
   },
   "assistant": {
     "agent": {
+      "confirmPrompt": "ಖಚಿತಪಡಿಸಲು ಹೌದು ಹೇಳಿ: {{summary}}",
+      "confirmSummary": {
+        "create": "{{crop}} {{qty}} kg ₹{{price}}/kg ದರದಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಿ",
+        "edit": "{{crop}} ನವೀಕರಿಸಿ (₹{{price}}/kg, {{qty}} kg)",
+        "delete": "{{crop}} ಪಟ್ಟಿಯನ್ನು ದಾಸ್ತಾನಿನಿಂದ ತೆಗೆದುಹಾಕಿ"
+      },
+      "cancelled": "ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ. ಯಾವುದನ್ನೂ ಬದಲಾಯಿಸಲಾಗಿಲ್ಲ.",
+      "read": {
+        "inventory": "{{count}} ಸಕ್ರಿಯ ಪಟ್ಟಿಗಳು · {{qty}} kg ದಾಸ್ತಾನು · {{low}} ಕಡಿಮೆ ದಾಸ್ತಾನು",
+        "orders": "{{total}} ಆರ್ಡರ್‌ಗಳು · {{dispatched}} ರವಾನೆಯಾದವು · {{completed}} ಪೂರ್ಣಗೊಂಡವು",
+        "wallet": "ಗಳಿಕೆ ₹{{earned}} · ₹{{locked}} ಇನ್ನೂ ಎಸ್ಕ್ರೋದಲ್ಲಿದೆ",
+        "kyc": "ನಿಮ್ಮ KYC ಸ್ಥಿತಿ: {{status}}",
+        "kycNone": "ಇನ್ನೂ ಯಾವುದೇ KYC ಸಲ್ಲಿಸಿಲ್ಲ.",
+        "cartCount": "ನಿಮ್ಮ ಕಾರ್ಟ್‌ನಲ್ಲಿ {{count}} ವಸ್ತುಗಳು"
+      },
       "opening": "{{area}} ತೆರೆಯಲಾಗುತ್ತಿದೆ…",
       "searching": "{{crop}} ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
       "areas": {

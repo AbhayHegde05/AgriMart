@@ -411,6 +411,19 @@ export default function WalletPayouts() {
       {/* Backend-scheduled payouts (RazorpayX) */}
       <div className="plane-1 p-6 space-y-3">
         <h3 className="font-semibold text-loam text-base">{t('wallet.scheduledTitle')}</h3>
+        {(() => {
+          const upcoming = serverPayouts
+            .filter((p) => ['scheduled', 'pending'].includes(String(p.status || '').toLowerCase()) && p.scheduled_for && new Date(p.scheduled_for) >= new Date())
+            .sort((a, b) => new Date(a.scheduled_for) - new Date(b.scheduled_for))[0]
+          return upcoming ? (
+            <p className="text-sm bg-canopy-tint border border-canopy/20 text-canopy rounded-xl px-4 py-3 num-tabular">
+              {t('wallet.nextPayout', {
+                amount: formatLocalizedNumber(upcoming.amount, i18n.language),
+                date: formatLocalizedDate(upcoming.scheduled_for, i18n.language),
+              })}
+            </p>
+          ) : null
+        })()}
         {serverPayouts.length === 0 ? (
           <p className="text-xs text-muted">{t('wallet.noScheduledPayouts')}</p>
         ) : (

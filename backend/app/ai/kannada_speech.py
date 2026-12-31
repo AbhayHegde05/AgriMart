@@ -8,12 +8,12 @@ import wave
 import espeakng_loader
 
 
-def render(text: bytes) -> bytes:
+def render(text: bytes, voice: str = "kn") -> bytes:
     lib = c.CDLL(espeakng_loader.get_library_path())
     # Synchronous retrieval, UTF-8 plain text (SSML disabled).
     rate = lib.espeak_Initialize(2, 0, os.fsencode(espeakng_loader.get_data_path()), 0)
-    if rate <= 0 or lib.espeak_SetVoiceByName(b"kn") != 0:
-        raise RuntimeError("Kannada voice unavailable")
+    if rate <= 0 or lib.espeak_SetVoiceByName(os.fsencode(voice)) != 0:
+        raise RuntimeError(f"eSpeak voice unavailable: {voice}")
     lib.espeak_SetParameter(1, 145, 0)
     pcm = bytearray()
 
@@ -35,4 +35,5 @@ def render(text: bytes) -> bytes:
 
 
 if __name__ == "__main__":
-    sys.stdout.buffer.write(render(sys.stdin.buffer.read()))
+    voice = sys.argv[1] if len(sys.argv) > 1 else "kn"
+    sys.stdout.buffer.write(render(sys.stdin.buffer.read(), voice))

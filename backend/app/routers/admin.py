@@ -18,7 +18,9 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.core.config import get_settings
 from app.core.deps import get_supabase, require_role
+from app.services.notification_dispatch import notify_best_effort
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
@@ -384,9 +386,29 @@ def _get_transaction(client, txn_id: str) -> Dict[str, Any]:
     return rows[0]
 
 
-def _settle_transaction(client, txn: Dict[str, Any], new_status: str, order_status: str) -> Dict[str, Any]:
+def _order_parties(client, order_id) -> List[str]:
+    if not order_id:
+        return []
+    try:
+        rows = _rows(client, "orders", lambda q: q.select("buyer_id, farmer_id").eq("id", order_id).limit(1))
+        if rows:
+            return [p for p in (rows[0].get("buyer_id"), rows[0].get("farmer_id")) if p]
+    except Exception:
+        pass
+    return []
+
+
+def _notify_parties(client, settings, parties, title: str, body: str) -> None:
+    if not settings:
+        return
+    for recipient in parties:
+        notify_best_effort(client, settings, recipient_id=recipient, title=title, body=body)
+
+
+def _settle_transaction(client, txn: Dict[str, Any], new_status: str, order_status: str, settings=None) -> Dict[str, Any]:
     if txn.get("status") != "Locked":
         raise HTTPException(status_code=409, detail="Escrow entry is not locked")
+    parties = _order_parties(client, txn.get("order_id"))
     updated = _execute(
         client.table("transactions")
         .update({"status": new_status, "updated_at": _now()})
@@ -400,6 +422,11 @@ def _settle_transaction(client, txn: Dict[str, Any], new_status: str, order_stat
             .eq("id", txn["order_id"])
             .select()
         )
+        _notify_parties(
+            client, settings, parties,
+            title=f"Escrow {new_status.lower()}",
+            body=f"Escrow for order {txn.get('order_id')} is now {new_status}; order status is {order_status}.",
+        )
     return updated[0] if updated else txn
 
 
@@ -407,22 +434,24 @@ def _settle_transaction(client, txn: Dict[str, Any], new_status: str, order_stat
 async def admin_release_escrow(
     txn_id: str,
     _admin: dict = Depends(require_role("admin")),
+    settings=Depends(get_settings),
     supabase_client=Depends(get_supabase),
 ):
     client = _require_client(supabase_client)
     txn = _get_transaction(client, txn_id)
-    return _settle_transaction(client, txn, "Released", "Completed")
+    return _settle_transaction(client, txn, "Released", "Completed", settings=settings)
 
 
 @router.post("/escrow/{txn_id}/refund")
 async def admin_refund_escrow(
     txn_id: str,
     _admin: dict = Depends(require_role("admin")),
+    settings=Depends(get_settings),
     supabase_client=Depends(get_supabase),
 ):
     client = _require_client(supabase_client)
     txn = _get_transaction(client, txn_id)
-    result = _settle_transaction(client, txn, "Refunded", "Cancelled")
+    result = _settle_transaction(client, txn, "Refunded", "Cancelled", settings=settings)
 
     # Best-effort stock restoration for the refunded lot (same RPC the
     # frontend called before this router existed).
@@ -498,6 +527,7 @@ async def admin_resolve_dispute(
     dispute_id: str,
     body: ResolveDisputeRequest,
     _admin: dict = Depends(require_role("admin")),
+    settings=Depends(get_settings),
     supabase_client=Depends(get_supabase),
 ):
     client = _require_client(supabase_client)
@@ -541,6 +571,11 @@ async def admin_resolve_dispute(
             .update({"status": order_status, "updated_at": _now()})
             .eq("id", dispute["order_id"])
             .select()
+        )
+        _notify_parties(
+            client, settings, _order_parties(client, dispute["order_id"]),
+            title="Dispute resolved",
+            body=f"Dispute on order {dispute['order_id']} was resolved: {resolution}.",
         )
     return updated[0]
 

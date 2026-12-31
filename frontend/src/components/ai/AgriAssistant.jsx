@@ -11,9 +11,10 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAssistantSpeech } from '../../hooks/useAssistantSpeech'
 import { LANG_BCP47, preferredVoice } from '../../lib/voiceLanguage'
 import { parseVoiceCommand, parseListingDetails, parseEditDetails } from '../../lib/voiceCommands'
-import { fetchPriceInsights, refreshPriceInsights } from '../../lib/marketApi'
+import { fetchPriceInsights, refreshPriceInsights, fetchKycStatus } from '../../lib/marketApi'
+import { fetchMyListings, createListingItem, updateListingItem, deleteListingItem } from '../../lib/inventoryApi'
 import { readOrderCache } from '../../lib/orderData'
-import { formatLocalizedNumber } from '../../lib/i18nData'
+import { formatLocalizedNumber, translateCrop, translateDistrict } from '../../lib/i18nData'
 import {
   Mic, MicOff, Volume2, VolumeX, Bot,
   Send, X, Loader2
@@ -21,6 +22,7 @@ import {
 
 export default function AgriAssistant({ userRole = 'farmer' }) {
   const { i18n } = useTranslation(['buyer', 'common'])
+  const { t: td } = useTranslation('data')
   const navigate = useNavigate()
   const { user, profile, loading: authLoading, isDemo } = useAuth()
   const effectiveRole = profile?.role || userRole
@@ -36,6 +38,8 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
   // Slot-filling for incomplete voice commands ("sell tomato" -> "30kg at 25rs";
   // "edit tomato" -> "price 30"). Shape: { kind: 'create'|'edit', crop, quantityKg, pricePerKg, district }
   const pendingRef = useRef(null)
+  // Mutating voice actions wait for a spoken "yes" before executing.
+  const pendingActionRef = useRef(null)
 
   const getMessageText = (msg) => {
     if (msg.welcome) return t(`assistant.welcome.${effectiveRole === 'buyer' ? 'buyer' : 'farmer'}`)
@@ -157,7 +161,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             agentRespond(t('assistant.agent.opening', { area: t('assistant.agent.areas.analytics') }))
             goTo('/admin/analytics')
           } else {
-            agentRespond(t('assistant.agent.searching', { crop: cmd.crop }))
+            agentRespond(t('assistant.agent.searching', { crop: translateCrop(td, cmd.crop) }))
             goTo(`/buyer/market?q=${encodeURIComponent(cmd.crop)}`)
           }
           return true
@@ -167,13 +171,19 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
           const median = Number(raw?.median_price)
           if (Number.isFinite(median)) {
             const priceDistrict = raw.district || cmd.district
+            const langBase = i18n.language.split(/[-_]/)[0]
+            const districtSuffix = priceDistrict
+              ? (langBase === 'hi' ? ` ${translateDistrict(td, priceDistrict)} में`
+                : langBase === 'kn' ? ` ${translateDistrict(td, priceDistrict)}ದಲ್ಲಿ`
+                : ` in ${translateDistrict(td, priceDistrict)}`)
+              : ''
             agentRespond(t('assistant.agent.priceAnswer', {
-              crop: cmd.crop,
-              district: priceDistrict ? ` in ${priceDistrict}` : '',
+              crop: translateCrop(td, cmd.crop),
+              district: districtSuffix,
               price: fmt(median),
             }))
           } else {
-            agentRespond(t('assistant.agent.priceUnavailable', { crop: cmd.crop }))
+            agentRespond(t('assistant.agent.priceUnavailable', { crop: translateCrop(td, cmd.crop) }))
           }
           return true
         }
@@ -191,7 +201,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             .limit(1)
           const listing = !error && data?.[0]
           if (!listing) {
-            agentRespond(t('assistant.agent.cartNotFound', { crop: cmd.crop }))
+            agentRespond(t('assistant.agent.cartNotFound', { crop: translateCrop(td, cmd.crop) }))
             return true
           }
           const qty = Math.max(1, Math.min(Number(cmd.quantityKg) || 50, Number(listing.qty_avail) || 50))
@@ -212,7 +222,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
           }
           localStorage.setItem('agrimart_cart_items', JSON.stringify([cartEntry, ...filtered]))
           agentRespond(t('assistant.agent.addedToCart', {
-            qty: fmt(qty), crop: listing.crop_type, price: fmt(listing.price),
+            qty: fmt(qty), crop: translateCrop(td, listing.crop_type), price: fmt(listing.price),
           }))
           goTo('/buyer/cart')
           return true
@@ -229,26 +239,23 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             goTo('/farmer/inventory')
             return true
           }
-          const { data: found, error: findError } = await supabase
-            .from('produce_listings')
-            .select('id, crop_type, price, qty_avail')
-            .eq('farmer_id', user.id)
-            .eq('is_active', true)
-            .ilike('crop_type', `%${cmd.crop}%`)
-            .order('created_at', { ascending: false })
-            .limit(1)
-          const listing = !findError && found?.[0]
+          const mine = await fetchMyListings()
+          const listing = mine.find((row) => row.is_active !== false
+            && String(row.crop_type || '').toLowerCase().includes(String(cmd.crop).toLowerCase()))
           if (!listing) {
-            agentRespond(t('assistant.agent.listingNotFound', { crop: cmd.crop }))
+            agentRespond(t('assistant.agent.listingNotFound', { crop: translateCrop(td, cmd.crop) }))
             return true
           }
           if (cmd.type === 'delete_listing') {
-            const { error } = await supabase
-              .from('produce_listings')
-              .update({ is_active: false })
-              .eq('id', listing.id)
-            if (error) throw error
-            agentRespond(t('assistant.agent.removedListing', { crop: listing.crop_type }))
+            if (!cmd.confirmed) {
+              pendingActionRef.current = { ...cmd, confirmed: true }
+              agentRespond(t('assistant.agent.confirmPrompt', {
+                summary: t('assistant.agent.confirmSummary.delete', { crop: translateCrop(td, listing.crop_type) }),
+              }))
+              return true
+            }
+            await deleteListingItem(listing.id)
+            agentRespond(t('assistant.agent.removedListing', { crop: translateCrop(td, listing.crop_type) }))
             goTo('/farmer/inventory')
             return true
           }
@@ -266,14 +273,21 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
           const payload = {}
           if (newPrice) payload.price = Number(newPrice)
           if (newQty) payload.qty_avail = Number(newQty)
-          const { error } = await supabase
-            .from('produce_listings')
-            .update(payload)
-            .eq('id', listing.id)
-          if (error) throw error
+          if (!cmd.confirmed) {
+            pendingActionRef.current = { ...cmd, quantityKg: newQty, pricePerKg: newPrice, confirmed: true }
+            agentRespond(t('assistant.agent.confirmPrompt', {
+              summary: t('assistant.agent.confirmSummary.edit', {
+                crop: translateCrop(td, listing.crop_type),
+                price: fmt(payload.price ?? listing.price),
+                qty: fmt(payload.qty_avail ?? listing.qty_avail),
+              }),
+            }))
+            return true
+          }
+          await updateListingItem(listing.id, payload)
           refreshPriceInsights(listing.crop_type, profile?.district || 'Bangalore Urban')
           agentRespond(t('assistant.agent.editedListing', {
-            crop: listing.crop_type,
+            crop: translateCrop(td, listing.crop_type),
             price: fmt(payload.price ?? listing.price),
             qty: fmt(payload.qty_avail ?? listing.qty_avail),
           }))
@@ -311,26 +325,102 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             goTo('/farmer/create-listing')
             return true
           }
+          if (!cmd.confirmed) {
+            pendingActionRef.current = {
+              type: 'create_listing', crop: merged.crop,
+              quantityKg: merged.quantityKg, pricePerKg: merged.pricePerKg,
+              district: merged.district, confirmed: true,
+            }
+            agentRespond(t('assistant.agent.confirmPrompt', {
+              summary: t('assistant.agent.confirmSummary.create', {
+                crop: translateCrop(td, merged.crop),
+                qty: fmt(merged.quantityKg),
+                price: fmt(merged.pricePerKg),
+              }),
+            }))
+            return true
+          }
           const payload = {
-            farmer_id: user.id,
             crop_type: merged.crop,
             qty_avail: Number(merged.quantityKg),
-            qty_reserved: 0,
             price: Number(merged.pricePerKg),
-            district: merged.district || profile?.district || 'Bangalore Urban',
+            district: merged.district || profile?.district || undefined,
             pooling_enabled: false,
             pooling_threshold: null,
             ai_grade: null,
-            is_active: true,
           }
-          const { error } = await supabase.from('produce_listings').insert(payload)
-          if (error) throw error
+          await createListingItem(payload)
           refreshPriceInsights(payload.crop_type, payload.district)
           agentRespond(t('assistant.agent.listingCreated', {
-            qty: fmt(payload.qty_avail), crop: payload.crop_type, price: fmt(payload.price),
+            qty: fmt(payload.qty_avail), crop: translateCrop(td, payload.crop_type), price: fmt(payload.price),
           }))
           goTo('/farmer/inventory')
           return true
+        }
+        case 'read_summary': {
+          if (cmd.topic === 'inventory') {
+            if (effectiveRole !== 'farmer') {
+              const count = readOrderCache('agrimart_cart_items').length
+              agentRespond(t('assistant.agent.read.cartCount', { count: fmt(count) }))
+              return true
+            }
+            const { data, error } = await supabase
+              .from('produce_listings')
+              .select('qty_avail')
+              .eq('farmer_id', user.id)
+              .eq('is_active', true)
+            if (error) throw error
+            const rows = data || []
+            agentRespond(t('assistant.agent.read.inventory', {
+              count: fmt(rows.length),
+              qty: fmt(rows.reduce((s, r) => s + Number(r.qty_avail || 0), 0)),
+              low: fmt(rows.filter((r) => Number(r.qty_avail) <= 10).length),
+            }))
+            return true
+          }
+          if (cmd.topic === 'orders') {
+            const column = effectiveRole === 'buyer' ? 'buyer_id' : 'farmer_id'
+            const { data, error } = await supabase
+              .from('orders').select('status').eq(column, user.id)
+            if (error) throw error
+            const rows = data || []
+            agentRespond(t('assistant.agent.read.orders', {
+              total: fmt(rows.length),
+              dispatched: fmt(rows.filter((r) => ['Accepted', 'Dispatched'].includes(r.status)).length),
+              completed: fmt(rows.filter((r) => r.status === 'Completed').length),
+            }))
+            return true
+          }
+          if (cmd.topic === 'wallet') {
+            if (effectiveRole !== 'farmer') {
+              agentRespond(t('assistant.agent.buyerOnly'))
+              return true
+            }
+            const { data, error } = await supabase
+              .from('orders')
+              .select('status, total_amt, total_cost')
+              .eq('farmer_id', user.id)
+            if (error) throw error
+            const rows = data || []
+            const amt = (r) => Number(r.total_amt ?? r.total_cost ?? 0)
+            agentRespond(t('assistant.agent.read.wallet', {
+              earned: fmt(rows.filter((r) => r.status === 'Completed').reduce((s, r) => s + amt(r), 0)),
+              locked: fmt(rows.filter((r) => ['Accepted', 'Dispatched'].includes(r.status)).reduce((s, r) => s + amt(r), 0)),
+            }))
+            return true
+          }
+          if (cmd.topic === 'kyc') {
+            const raw = await fetchKycStatus().catch(() => null)
+            const status = String(raw?.status ?? raw?.kyc_status ?? '').toLowerCase()
+            if (!status) {
+              agentRespond(t('assistant.agent.read.kycNone'))
+              return true
+            }
+            const localized = i18n.getFixedT(language, 'farmer')(`profile.kyc.status.${status}`, { defaultValue: status })
+            agentRespond(t('assistant.agent.read.kyc', { status: localized }))
+            return true
+          }
+          return false
         }
         default:
           return false
@@ -357,6 +447,28 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
     // the parsed command (navigate / search / create / cart / price / lang).
     try {
       const parsed = parseVoiceCommand(query, { role: effectiveRole })
+      // Spoken confirmation for a pending mutating action.
+      if (pendingActionRef.current) {
+        const lower = query.toLowerCase()
+        const yesWords = ['yes', 'confirm', 'ok', 'okay', 'go ahead', 'do it', 'sure', 'हाँ', 'हां', 'कर दो', 'ठीक है', 'ಹೌದು', 'ಖಚಿತಪಡಿಸಿ', 'ಸರಿ']
+        const noWords = ['no', 'cancel', 'stop', 'नहीं', 'रद्द', 'ಇಲ್ಲ', 'ಬೇಡ']
+        const tokens = new Set(lower.split(/[^a-z\u0900-\u097F\u0C80-\u0CFF]+/).filter(Boolean))
+        const matchesWord = (words) => words.some((w) => (w.includes(' ') || /[^\x00-\x7F]/.test(w) ? lower.includes(w) : tokens.has(w)))
+        if (matchesWord(yesWords)) {
+          const stored = pendingActionRef.current
+          pendingActionRef.current = null
+          await executeAgentCommand(stored)
+          setLoading(false)
+          return
+        }
+        if (matchesWord(noWords)) {
+          pendingActionRef.current = null
+          agentRespond(t('assistant.agent.cancelled'))
+          setLoading(false)
+          return
+        }
+        pendingActionRef.current = null // a new command supersedes the pending confirmation
+      }
       const pending = pendingRef.current
       const pendingType = pending?.kind === 'create' ? 'create_listing'
         : pending?.kind === 'edit' ? 'edit_listing' : null

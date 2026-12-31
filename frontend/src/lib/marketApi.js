@@ -59,6 +59,33 @@ function queryString(params) {
 export function fetchPriceInsights(cropType, district) {
   return fetchOr(`/market/price-insights${queryString({ crop_type: cropType, district })}`, null, null)
 }
+export function fetchPriceTrends(cropType, district, weeks = 12) {
+  return fetchOr(`/market/price-trends${queryString({ crop_type: cropType, district, weeks })}`, null, null)
+}
+
+// Price alerts (buyer/farmer saved target prices with notify-on-crossing)
+export function createPriceAlert(payload) {
+  return fetchOr('/market/price-alerts', { method: 'POST', body: payload }, null)
+}
+export async function fetchMyPriceAlerts() {
+  const result = await fetchOr('/market/price-alerts/mine', null, null)
+  return Array.isArray(result?.alerts) ? result.alerts : []
+}
+export function deletePriceAlert(id) {
+  return fetchOr(`/market/price-alerts/${encodeURIComponent(String(id))}`, { method: 'DELETE' }, null)
+}
+export function checkPriceAlerts() {
+  return fetchOr('/market/price-alerts/check', { method: 'POST' }, null)
+}
+
+// Farmer supply pools
+export function fetchPoolDetail(poolId) {
+  return fetchOr(`/market/pool/${encodeURIComponent(String(poolId))}`, null, null)
+}
+export async function fetchOpenPools() {
+  const rows = await fetchOr('/market/pool/open', null, [])
+  return Array.isArray(rows) ? rows : []
+}
 
 // Forward bookings
 export function createForwardBooking(payload) {

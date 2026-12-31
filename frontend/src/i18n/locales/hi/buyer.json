@@ -44,6 +44,7 @@
     "apmcAbove": "APMC से {{percent}}% अधिक"
   },
   "listing": {
+    "poolStatus": "{{count}} खरीदार · {{qty}} kg इस पूल में प्रतिबद्ध",
     "notFound": "फसल लॉट नहीं मिला।",
     "backToCatalogue": "कैटलॉग पर वापस जाएं",
     "backToMarketplace": "मार्केटप्लेस कैटलॉग पर वापस जाएं",
@@ -69,6 +70,9 @@
     "addedToast": "{{crop}} के {{qty}} {{unit}} खरीद कार्ट में जोड़े गए।"
   },
   "orders": {
+    "reorder": "पुनः ऑर्डर",
+    "reorderAdded": "{{crop}} पुनः ऑर्डर के लिए कार्ट में जोड़ा गया।",
+    "reorderFailed": "पुनः ऑर्डर नहीं हो सका — लिस्टिंग उपलब्ध नहीं है।",
     "eyebrow": "लॉजिस्टिक्स और एस्क्रो",
     "title": "सक्रिय ऑर्डर",
     "subtitle": "डिस्पैच पड़ावों की निगरानी करें और डिलीवरी जांच के बाद लॉक किया गया एस्क्रो धन जारी करें।",
@@ -92,6 +96,16 @@
     "paymentFailed": "भुगतान सत्यापित नहीं हो सका।"
   },
   "tracking": {
+    "raiseDispute": "विवाद उठाएं",
+    "disputeModalTitle": "विवाद उठाएं",
+    "disputeReasonLabel": "क्या गलत हुआ?",
+    "disputeReasonPlaceholder": "जैसे गुणवत्ता खराब थी, डिलीवरी देर से हुई…",
+    "disputeEvidenceLabel": "साक्ष्य लिंक (फ़ोटो/दस्तावेज़ URL, वैकल्पिक)",
+    "disputeEvidencePlaceholder": "https://…",
+    "disputeSubmit": "विवाद जमा करें",
+    "disputeSubmitting": "जमा किया जा रहा है…",
+    "disputeSubmittedToast": "विवाद जमा किया गया। हमारी टीम समीक्षा करेगी।",
+    "disputeFailedToast": "विवाद जमा नहीं हो सका। पुनः प्रयास करें।",
     "steps": {
       "pending": {
         "title": "ऑर्डर दिया गया और एस्क्रो लॉक हुआ",
@@ -241,6 +255,21 @@
   },
   "assistant": {
     "agent": {
+      "confirmPrompt": "पुष्टि करने के लिए हाँ कहें: {{summary}}",
+      "confirmSummary": {
+        "create": "सूचीबद्ध करें {{crop}} {{qty}} kg ₹{{price}}/kg पर",
+        "edit": "{{crop}} अपडेट करें (₹{{price}}/kg, {{qty}} kg)",
+        "delete": "{{crop}} लिस्टिंग सूची से हटाएँ"
+      },
+      "cancelled": "रद्द किया गया। कुछ नहीं बदला गया।",
+      "read": {
+        "inventory": "{{count}} सक्रिय लिस्टिंग · {{qty}} kg स्टॉक में · {{low}} कम स्टॉक",
+        "orders": "{{total}} ऑर्डर · {{dispatched}} भेजे गए · {{completed}} पूरे",
+        "wallet": "कमाई ₹{{earned}} · ₹{{locked}} अभी एस्क्रो में",
+        "kyc": "आपकी KYC स्थिति: {{status}}",
+        "kycNone": "अभी तक कोई KYC जमा नहीं किया गया।",
+        "cartCount": "आपके कार्ट में {{count}} सामान"
+      },
       "opening": "{{area}} खोला जा रहा है…",
       "searching": "बाज़ार में {{crop}} खोजा जा रहा है…",
       "areas": {

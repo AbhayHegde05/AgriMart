@@ -297,6 +297,20 @@ export function parseVoiceCommand(rawText, { role = 'farmer' } = {}) {
     return { type: 'search_market', crop: details.crop, query: details.crop }
   }
 
+  // Read-back summaries ("how many listings do I have?", "KYC status?")
+  if (has(text, ['kyc status', 'verification status', 'my verification', 'सत्यापन स्थिति', 'मेरा सत्यापन', 'ನನ್ನ ಪರಿಶೀಲನೆ', 'ಪರಿಶೀಲನೆ ಸ್ಥಿತಿ'])) {
+    return { type: 'read_summary', topic: 'kyc' }
+  }
+  if (has(text, ['wallet balance', 'escrow balance', 'how much did i earn', 'my earnings', 'मेरा बैलेंस', 'मेरी कमाई', 'ನನ್ನ ಬ್ಯಾಲೆನ್ಸ್', 'ನನ್ನ ಗಳಿಕೆ'])) {
+    return { type: 'read_summary', topic: 'wallet' }
+  }
+  if (has(text, ['how many orders', 'order count', 'pending orders', 'कितने ऑर्डर', 'कितने आदेश', 'ಎಷ್ಟು ಆರ್ಡರ್', 'ಎಷ್ಟು ಆದೇಶ'])) {
+    return { type: 'read_summary', topic: 'orders' }
+  }
+  if (has(text, ['how many listings', 'inventory count', 'how much stock', 'मेरी लिस्टिंग कितनी', 'कितनी लिस्टिंग', 'ಎಷ್ಟು ಪಟ್ಟಿಗಳು', 'ದಾಸ್ತಾನು ಎಷ್ಟು'])) {
+    return { type: 'read_summary', topic: 'inventory' }
+  }
+
   const navigation = parseNavigation(text, role)
   if (navigation) {
     if (has(text, VERBS_OPEN) || navigation.type === 'forbidden' || ['orders', 'profile', 'notifications', 'cart'].includes(navigation.area)) {

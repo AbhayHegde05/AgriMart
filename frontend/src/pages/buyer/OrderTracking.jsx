@@ -1,6 +1,8 @@
 // Buyer Portal — Real-Time Shipment & Escrow Timeline Tracking
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
+import { useToast } from '../../components/ui/Toast'
 import { normalizeOrder, readOrderCache } from '../../lib/orderData'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
@@ -20,7 +22,7 @@ import {
 } from '../../lib/i18nData'
 import {
   ArrowLeft, CheckCircle2, Truck, Lock, MapPin, Phone, ShieldCheck, Clock,
-  FileText, Printer, Download
+  FileText, Printer, Download, AlertTriangle
 } from 'lucide-react'
 
 const TIMELINE_STEPS = ['Pending', 'Accepted', 'Dispatched', 'Completed']
@@ -34,6 +36,35 @@ function OrderTracking() {
   const [loading, setLoading] = useState(true)
   const [invoice, setInvoice] = useState(null)
   const [invoiceLoading, setInvoiceLoading] = useState(false)
+  const { user } = useAuth()
+  const toast = useToast()
+  const [disputeOpen, setDisputeOpen] = useState(false)
+  const [disputeReason, setDisputeReason] = useState('')
+  const [disputeEvidence, setDisputeEvidence] = useState('')
+  const [disputeSubmitting, setDisputeSubmitting] = useState(false)
+
+  const handleSubmitDispute = async () => {
+    if (!order?.id || !disputeReason.trim() || disputeSubmitting) return
+    setDisputeSubmitting(true)
+    try {
+      const { error } = await supabase.from('disputes').insert({
+        order_id: order.id,
+        raised_by: user?.id || null,
+        reason: disputeReason.trim(),
+        evidence_urls: disputeEvidence.trim() ? [disputeEvidence.trim()] : [],
+        status: 'Open',
+      })
+      if (error) throw error
+      toast.success(t('tracking.disputeSubmittedToast'))
+      setDisputeOpen(false)
+      setDisputeReason('')
+      setDisputeEvidence('')
+    } catch {
+      toast.error(t('tracking.disputeFailedToast'))
+    } finally {
+      setDisputeSubmitting(false)
+    }
+  }
 
   const translateStatus = (status) => t(`common:status.${String(status || '').toLowerCase()}`, { defaultValue: status })
 
@@ -163,6 +194,16 @@ function OrderTracking() {
             >
               <FileText className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
               {invoiceLoading ? t('invoice.loading') : t('invoice.download')}
+            </button>
+          )}
+          {order.status !== 'Pending' && (
+            <button
+              type="button"
+              onClick={() => setDisputeOpen(true)}
+              className="px-3 py-1.5 rounded-lg border border-status-dispute/30 bg-status-dispute/5 hover:bg-status-dispute/10 text-xs font-medium text-status-dispute inline-flex items-center gap-1.5"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-status-dispute" strokeWidth={1.75} />
+              {t('tracking.raiseDispute')}
             </button>
           )}
           <StatusBadge status={order.status} />
@@ -312,6 +353,52 @@ function OrderTracking() {
           </div>
         </div>
       </div>
+
+      <Modal isOpen={disputeOpen} onClose={() => setDisputeOpen(false)} title={t('tracking.disputeModalTitle')}>
+        <div className="space-y-4 text-sm">
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
+              {t('tracking.disputeReasonLabel')}
+            </label>
+            <textarea
+              value={disputeReason}
+              onChange={(e) => setDisputeReason(e.target.value)}
+              rows={4}
+              placeholder={t('tracking.disputeReasonPlaceholder')}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:border-canopy"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
+              {t('tracking.disputeEvidenceLabel')}
+            </label>
+            <input
+              type="url"
+              value={disputeEvidence}
+              onChange={(e) => setDisputeEvidence(e.target.value)}
+              placeholder={t('tracking.disputeEvidencePlaceholder')}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline font-mono text-sm text-loam focus:outline-none focus:border-canopy"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setDisputeOpen(false)}
+              className="px-4 py-2 rounded-lg border border-hairline bg-surface text-xs font-semibold text-loam"
+            >
+              {t('common:actions.cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmitDispute}
+              disabled={disputeSubmitting || !disputeReason.trim()}
+              className="btn-canopy text-xs px-4 py-2 disabled:opacity-50"
+            >
+              {disputeSubmitting ? t('tracking.disputeSubmitting') : t('tracking.disputeSubmit')}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

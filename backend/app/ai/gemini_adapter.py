@@ -31,7 +31,13 @@ async def generate_answer(query: str, settings: Settings, language: Optional[str
     target = {"en": "Indian English", "hi": "Hindi in Devanagari", "kn": "Kannada in Kannada script"}.get(language)
     instructions = AGRIMART_CONTEXT
     if target:
-        instructions += f"\nReply only in {target}. Use natural, spoken sentences without Markdown. Never impersonate a farmer."
+        instructions += (
+            f"\nWrite the ENTIRE reply in {target}, in its native script. "
+            "Do not use English words, English sentences, or Latin script at all — "
+            "transliterate proper names (people, places, crops) into the target script instead. "
+            "Digits may stay as Western digits. Use natural, spoken sentences without Markdown. "
+            "Never impersonate a farmer."
+        )
     """Return only the answer. Provider errors and credentials stay on the server."""
     if not settings.GEMINI_API_KEY:
         return None

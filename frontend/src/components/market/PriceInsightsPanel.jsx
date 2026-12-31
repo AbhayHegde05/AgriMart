@@ -4,8 +4,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TrendingUp } from 'lucide-react'
-import { fetchPriceInsights } from '../../lib/marketApi'
-import { formatLocalizedNumber } from '../../lib/i18nData'
+import { fetchPriceInsights, fetchPriceTrends } from '../../lib/marketApi'
+import { formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
 
 function insightRow(raw) {
   if (!raw || typeof raw !== 'object') return null
@@ -28,15 +28,49 @@ function insightRow(raw) {
   }
 }
 
-export default function PriceInsightsPanel({ cropType, district }) {
+function TrendSparkline({ points, t, i18n }) {
+  const values = points.map((p) => Number(p.median_price)).filter((v) => Number.isFinite(v))
+  if (values.length < 2) return null
+  const width = 260
+  const height = 64
+  const pad = 6
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const coords = values.map((v, idx) => {
+    const x = pad + (idx * (width - pad * 2)) / (values.length - 1)
+    const y = height - pad - ((v - min) / span) * (height - pad * 2)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
+  const fmt = (v) => formatLocalizedNumber(v, i18n.language)
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-[11px] text-muted num-tabular">
+        <span>{t('priceInsights.trendTitle')}</span>
+        <span>₹{fmt(values[values.length - 1])} · {t('priceInsights.trendRange', { min: fmt(min), max: fmt(max) })}</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-16" role="img" aria-label={t('priceInsights.trendTitle')}>
+        <polyline points={coords} fill="none" stroke="var(--color-canopy, #1b6542)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <div className="flex justify-between text-[10px] text-muted num-tabular">
+        <span>{formatLocalizedDate(points[0].label, i18n.language)}</span>
+        <span>{formatLocalizedDate(points[points.length - 1].label, i18n.language)}</span>
+      </div>
+    </div>
+  )
+}
+
+export default function PriceInsightsPanel({ cropType, district, price }) {
   const { t, i18n } = useTranslation('common')
   const [insight, setInsight] = useState(null)
+  const [trendPoints, setTrendPoints] = useState([])
   const crop = String(cropType || '').trim()
   const districtValue = String(district || '').trim()
 
   useEffect(() => {
     let active = true
     setInsight(null)
+    setTrendPoints([])
     if (!crop) return undefined
     fetchPriceInsights(crop, districtValue || undefined).then((raw) => {
       if (!active) return
@@ -45,12 +79,26 @@ export default function PriceInsightsPanel({ cropType, district }) {
         setInsight(shaped)
       }
     })
+    fetchPriceTrends(crop, districtValue || undefined).then((raw) => {
+      if (!active) return
+      const points = Array.isArray(raw?.points) ? raw.points : []
+      if (points.length >= 2) setTrendPoints(points)
+    })
     return () => { active = false }
   }, [crop, districtValue])
 
   if (!insight) return null
 
   const fmt = (value) => formatLocalizedNumber(value, i18n.language)
+  const enteredPrice = Number(price)
+  const hasPrice = Number.isFinite(enteredPrice) && enteredPrice > 0 && insight.median > 0
+  const vsPct = hasPrice ? Math.round(((enteredPrice - insight.median) / insight.median) * 100) : null
+  const verdict = !hasPrice ? null
+    : Math.abs(vsPct) <= 10 ? { key: 'fair', cls: 'bg-status-verified/10 border-status-verified/25 text-status-verified' }
+    : vsPct > 40 ? { key: 'veryHigh', cls: 'bg-status-dispute/10 border-status-dispute/25 text-status-dispute' }
+    : vsPct > 0 ? { key: 'high', cls: 'bg-status-escrow/10 border-status-escrow/25 text-status-escrow' }
+    : vsPct < -40 ? { key: 'veryLow', cls: 'bg-status-dispute/10 border-status-dispute/25 text-status-dispute' }
+    : { key: 'low', cls: 'bg-status-escrow/10 border-status-escrow/25 text-status-escrow' }
 
   return (
     <div className="plane-1 p-5 space-y-3 bg-oat">
@@ -86,6 +134,12 @@ export default function PriceInsightsPanel({ cropType, district }) {
           </p>
         </div>
       </div>
+      {verdict && (
+        <p className={`text-xs font-semibold px-3 py-2 rounded-lg border num-tabular ${verdict.cls}`}>
+          {t(`priceInsights.fair.${verdict.key}`, { price: fmt(enteredPrice), median: fmt(insight.median), pct: fmt(Math.abs(vsPct)) })}
+        </p>
+      )}
+      <TrendSparkline points={trendPoints} t={t} i18n={i18n} />
       {insight.sample_count !== null && (
         <p className="text-xs text-muted num-tabular">
           {t('priceInsights.samples', { count: fmt(insight.sample_count) })}
