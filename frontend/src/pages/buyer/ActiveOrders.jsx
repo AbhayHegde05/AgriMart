@@ -117,9 +117,14 @@ function ActiveOrders() {
     setDemoSimulateId(order.id)
     try {
       // Determine which step to run based on order state
+      // Step 1: If no escrow yet (escrow_status !== 'Locked') → 'pay'
+      // Step 2: If Accepted + Locked → 'mark_dispatched'
+      // Step 3: If Dispatched + Locked → 'mark_received'
       let step = 'pay'
-      if (order.status === 'Accepted' && order.escrow_status === 'Locked') step = 'mark_dispatched'
-      else if (order.status === 'Dispatched' && order.escrow_status === 'Locked') step = 'mark_received'
+      if (order.escrow_status === 'Locked') {
+        if (order.status === 'Accepted') step = 'mark_dispatched'
+        else if (order.status === 'Dispatched') step = 'mark_received'
+      }
 
       const result = await demoSimulate(order.id, step)
       if (!result) {
@@ -386,8 +391,8 @@ function ActiveOrders() {
                           {t('orders.payWithRazorpay')}
                         </button>
                       )}
-                      {/* Demo escrow walkthrough button — visible when payments are enabled in test mode */}
-                      {paymentsEnabled && !isDemo && STATUS_STAGES.slice(0, 3).includes(order.status) && order.status !== 'Completed' && (
+                      {/* Demo escrow walkthrough button — visible when payments are enabled in test mode, only for locked escrow */}
+                      {paymentsEnabled && !isDemo && order.escrow_status === 'Locked' && STATUS_STAGES.slice(0, 3).includes(order.status) && order.status !== 'Completed' && (
                         <button
                           type="button"
                           disabled={Boolean(demoSimulateId)}
@@ -398,9 +403,11 @@ function ActiveOrders() {
                           {demoSimulateId === order.id
                             ? <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
                             : <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />}
-                          {order.escrow_status === 'Locked' && order.status === 'Dispatched'
+                          {order.escrow_status !== 'Locked'
+                            ? 'Demo Pay'
+                            : order.status === 'Dispatched'
                             ? 'Demo: Mark Received'
-                            : order.escrow_status === 'Locked' && order.status === 'Accepted'
+                            : order.status === 'Accepted'
                             ? 'Demo: Mark Dispatched'
                             : 'Demo Pay'}
                         </button>
