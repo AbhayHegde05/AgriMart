@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { API_BASE } from '../lib/api'
 import { loadProfile } from '../lib/authProfile'
 import { cacheDemoAccount, demoAccount, readDemoAccount } from '../lib/demoAccount'
+import { validPoint } from '../lib/farmLocation'
 import { CALLBACK_PATH, startGoogleSignIn, finishGoogleSignIn, isMarketplaceRole } from '../lib/googleAuth'
 
 const AuthContext = createContext(null)
@@ -53,7 +54,7 @@ export const AuthProvider = ({ children }) => {
         } else if (event === 'INITIAL_SESSION') {
           setDemo(readDemoAccount())
         }
-        setSession(prev => next && prev?.access_token === next.access_token ? prev : next)
+        setSession(prev => event !== 'USER_UPDATED' && next && prev?.access_token === next.access_token ? prev : next)
         if (!next) setAccount(null)
       })
       subscription = listener.data.subscription
@@ -71,7 +72,10 @@ export const AuthProvider = ({ children }) => {
     const id = session.user.id
     const selection = callback?.userId === id ? callback.role : null
     loadProfile(supabase, session, API_BASE, selection).then(profile => {
-      if (active) setAccount({ id, profile })
+      const point = session.user.user_metadata?.farm_location
+      if (active) setAccount({ id, profile: profile?.role === 'farmer'
+        ? { ...profile, farm_location: validPoint(point) ? point : null }
+        : profile })
     }).catch(() => {
       if (active) setAccount({ id, error: 'Could not load your AgriMart account. Check your connection and try again.' })
     })
@@ -115,10 +119,18 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (updates) => {
     if (!user) return { error: new Error('Not authenticated') }
+    const changingLocation = 'farm_location' in updates
+    if (changingLocation && (profile?.role !== 'farmer' ||
+        (updates.farm_location !== null && !validPoint(updates.farm_location)))) {
+      return { error: new Error('Invalid farm location') }
+    }
     let saved = updates
 
     try {
       const { data: sessionData } = await supabase.auth.getSession()
+      if (changingLocation && (sessionData?.session?.user?.id ?? null) !== (session?.user?.id ?? null)) {
+        return { error: new Error('Please sign in again to save your location.') }
+      }
       if (sessionData?.session?.user) {
         const role = profile?.role
         if (role === 'farmer' && profile?.farmer_id) {
@@ -139,6 +151,11 @@ export const AuthProvider = ({ children }) => {
               .maybeSingle()
             if (error) return { error }
             saved = { ...updates, ...(row || {}) }
+          }
+          if (changingLocation) {
+            // Farm coordinates stay out of marketplace-visible farmer rows.
+            const { error } = await supabase.auth.updateUser({ data: { farm_location: updates.farm_location } })
+            if (error) return { error }
           }
         } else if (role === 'buyer' && profile?.buyer_id) {
           const payload = {}

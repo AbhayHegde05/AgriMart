@@ -1,9 +1,12 @@
 // Editorial Loading Screen Component
 import { Loader2, Wifi, WifiOff, Sprout } from 'lucide-react'
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
-export function LoadingScreen({ message = 'Loading...', showConnectionStatus = false }) {
+export function LoadingScreen({ message, showConnectionStatus = false }) {
+  const { t } = useTranslation('common')
   const [isOnline, setIsOnline] = useState(navigator.onLine)
+  const displayMessage = message || t('loadingScreen.defaultMessage')
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true)
@@ -25,12 +28,12 @@ export function LoadingScreen({ message = 'Loading...', showConnectionStatus = f
 
         <div>
           <h1 className="text-3xl font-display font-semibold text-loam">AgriMart</h1>
-          <p className="text-sm text-muted mt-1">Direct Farm-to-Business Commerce</p>
+          <p className="text-sm text-muted mt-1">{t('loadingScreen.title')}</p>
         </div>
 
         <div className="flex items-center justify-center gap-2.5 text-sm font-medium text-loam">
           <Loader2 className="w-4 h-4 text-canopy animate-spin" strokeWidth={1.75} />
-          <span>{message}</span>
+          <span>{displayMessage}</span>
         </div>
 
         {showConnectionStatus && (
@@ -44,12 +47,12 @@ export function LoadingScreen({ message = 'Loading...', showConnectionStatus = f
             {isOnline ? (
               <>
                 <Wifi className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Connected
+                {t('loadingScreen.connected')}
               </>
             ) : (
               <>
                 <WifiOff className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Offline
+                {t('loadingScreen.offline')}
               </>
             )}
           </div>

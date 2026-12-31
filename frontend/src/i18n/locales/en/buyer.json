@@ -1,0 +1,272 @@
+{
+  "market": {
+    "eyebrow": "Direct Farm Procurement",
+    "title": "Verified Mandi Catalogue",
+    "subtitle": "Compare farm-gate harvest lots directly against daily APMC mandi benchmarks.",
+    "activeLots": "{{count}} active lots",
+    "procurementCart": "Procurement Cart",
+    "searchPlaceholder": "Search crop, district, or farmer name...",
+    "clearSearch": "Clear search",
+    "listening": "Listening...",
+    "voiceFilter": "Voice Filter",
+    "filters": "Filters",
+    "voiceUnsupported": "Voice search requires a Chromium-based browser.",
+    "voiceFiltered": "Filtered for \"{{query}}\"",
+    "tabs": {
+      "all": "All Harvest Lots",
+      "pooling": "Group-Buying Pools",
+      "b2b": "Wholesale B2B",
+      "b2c": "Direct Retail"
+    },
+    "district": "District",
+    "districtPlaceholder": "e.g. Kolar, Nashik",
+    "aiGrade": "AI Grade",
+    "allGrades": "All Grades",
+    "gradePlus": "Grade A+",
+    "gradeA": "Grade A",
+    "gradeB": "Grade B",
+    "maxPrice": "Max Price (₹/{{unit}})",
+    "maxPricePlaceholder": "e.g. 40",
+    "sortBy": "Sort By",
+    "sortRecommended": "Recommended",
+    "sortPriceAsc": "Price: Low to High",
+    "sortPriceDesc": "Price: High to Low",
+    "sortQtyDesc": "Highest Quantity",
+    "resetFilters": "Reset All Filters",
+    "emptyTitle": "No matching harvest lots found",
+    "emptyDesc": "Try clearing active price or district filters to view all verified farm listings.",
+    "viewFullCatalogue": "View Full Catalogue",
+    "poolEligible": "Pool Eligible",
+    "availableStock": "Available stock",
+    "inspectOrder": "Inspect & Order",
+    "messageFarmer": "Message {{name}}",
+    "apmcBelow": "{{percent}}% below APMC",
+    "apmcAbove": "{{percent}}% above APMC"
+  },
+  "listing": {
+    "notFound": "Harvest lot not found.",
+    "backToCatalogue": "Back to Catalogue",
+    "backToMarketplace": "Back to Marketplace Catalogue",
+    "qualityTitle": "Harvest Quality & Provenance",
+    "descriptionFallback": "Fresh farm-gate harvest inspected through AgriMart quality checks and dispatched directly from the producing district.",
+    "originDistrict": "Origin District",
+    "farmerTrust": "Farmer Trust",
+    "trustVerified": "{{score}}/100 Verified",
+    "fulfillment": "Fulfillment",
+    "escrowProtected": "Escrow Protected",
+    "directFarmLot": "Direct Farm Lot",
+    "suppliedBy": "Supplied by {{name}}",
+    "available": "Available",
+    "apmcBenchmark": "Regional APMC benchmark: ₹{{price}}/{{unit}}",
+    "orderQuantity": "Order Quantity ({{unit}})",
+    "maxQty": "Max {{qty}} {{unit}}",
+    "joinPoolTitle": "Join Regional Group-Buying Pool",
+    "joinPoolDesc": "Combine logistics with nearby buyers to reduce freight cost per kg.",
+    "estimatedSubtotal": "Estimated Lot Subtotal",
+    "addToCart": "Add to Procurement Cart",
+    "connectWith": "Connect with {{name}}",
+    "escrowNote": "Funds held safely in AgriMart Escrow until physical delivery check",
+    "addedToast": "Added {{qty}} {{unit}} of {{crop}} to procurement cart."
+  },
+  "orders": {
+    "eyebrow": "Logistics & Escrow",
+    "title": "Active Orders",
+    "subtitle": "Monitor dispatch milestones and release locked escrow funds upon delivery inspection.",
+    "orderMore": "Order More Produce",
+    "emptyTitle": "No active orders yet",
+    "emptyDesc": "Browse the marketplace to place your first escrow-protected order.",
+    "exploreCatalogue": "Explore Catalogue",
+    "escrowStatus": "Escrow {{status}}",
+    "details": "Details",
+    "track": "Track",
+    "confirmRelease": "Confirm & Release",
+    "releaseToast": "Delivery confirmed and escrow funds released to the farmer.",
+    "modalTitle": "Order #{{id}}",
+    "cropVariety": "Crop Variety",
+    "quantity": "Quantity",
+    "unitPrice": "Unit Price",
+    "escrowAmount": "Escrow Amount",
+    "confirmDeliveryRelease": "Confirm Delivery & Release Escrow"
+  },
+  "tracking": {
+    "steps": {
+      "pending": {
+        "title": "Order Placed & Escrow Locked",
+        "desc": "Buyer payment secured in AgriMart multi-party escrow."
+      },
+      "accepted": {
+        "title": "Farmer Confirmed Harvest Lot",
+        "desc": "Produce weighed, crate-packed, and cleared for pickup."
+      },
+      "dispatched": {
+        "title": "Dispatched in Cold-Chain Transit",
+        "desc": "En route to buyer destination hub via verified carrier."
+      },
+      "completed": {
+        "title": "Delivered & Escrow Released",
+        "desc": "Quality verified at arrival and settlement sent to farmer."
+      }
+    },
+    "loading": "Loading shipment telemetry...",
+    "backToOrders": "Back to Active Orders",
+    "orderNumber": "ORDER #{{id}}",
+    "shipmentTracker": "{{crop}} Shipment Tracker",
+    "dispatchedFrom": "{{qty}} {{unit}} dispatched from {{district}}",
+    "timelineTitle": "Fulfillment Timeline",
+    "currentStage": "Current Stage",
+    "transitTitle": "Active Transit Details",
+    "carrier": "Carrier / Driver",
+    "vehicleReg": "Vehicle Reg",
+    "lastCheckpoint": "Last Checkpoint",
+    "estimatedArrival": "Estimated Arrival",
+    "verifiedSupplier": "Verified Supplier",
+    "districtLabel": "{{district}} District",
+    "escrowLedger": "Escrow Ledger",
+    "escrowStatus": "Status: {{status}}"
+  },
+  "profile": {
+    "eyebrow": "Account Settings",
+    "title": "Business Profile",
+    "subtitle": "Maintain KYC and delivery credentials for B2B wholesale invoicing and escrow settlement.",
+    "standardAccount": "Standard Account",
+    "contactName": "Authorized Contact Name",
+    "fullNamePlaceholder": "Full name",
+    "buyerClassification": "Buyer Classification",
+    "buyerTypes": {
+      "consumer": "Consumer",
+      "retailer": "Retailer",
+      "wholesaler": "Wholesaler"
+    },
+    "businessName": "Registered Business / Store Name",
+    "businessNamePlaceholder": "e.g. Sahyadri Fresh Mart Pvt Ltd",
+    "gstin": "GSTIN (Optional for B2C)",
+    "address": "Delivery Warehouse / Mandi Address",
+    "addressPlaceholder": "Street address, APMC yard bay, city, PIN code",
+    "signedInAs": "Signed in as",
+    "saveButton": "Save Business Profile",
+    "updateSuccess": "Business profile updated successfully.",
+    "updateError": "Failed to save business profile changes."
+  },
+  "chatbot": {
+    "eyebrow": "Market Intelligence",
+    "title": "Demand Forecast Analyst",
+    "subtitle": "Query live harvest supply, APMC price spreads, and regional procurement timing.",
+    "promptsTitle": "Quick Forecast Prompts",
+    "sampleQueries": {
+      "priceAdvantage": "Which crop has the steepest price advantage vs APMC this week?",
+      "tomatoForecast": "Forecast 14-day tomato price trend in Kolar and Bengaluru",
+      "gradeAOnions": "Best districts to source bulk Grade A onions right now",
+      "groupSavings": "How much can we save with a 500 kg group-buying pool?"
+    },
+    "feedTitle": "AgriMart Forecast Feed",
+    "liveContext": "Live APMC Context",
+    "welcome": "Ask about regional crop price forecasts, APMC benchmark spreads, harvest availability by district, or group-buying pool timing.",
+    "fallbackAnswer": "Forecast computed from latest mandi arrivals.",
+    "analyzing": "Analyzing APMC trends and supply depth...",
+    "placeholder": "Ask about crop price forecasts, APMC spreads, or harvest supply...",
+    "ask": "Ask",
+    "dataLabels": {
+      "crop": "crop",
+      "recommended_action": "recommended action",
+      "estimated_savings": "estimated savings"
+    },
+    "fallback": {
+      "answer": "Kolar tomato arrivals are steady with farm-gate lots trading 14-18% below APMC mandi rates. Locking bulk onion orders from Nashik early this week helps hedge expected transit demand.",
+      "crop": "Tomato / Onion",
+      "recommendedAction": "Procure Grade A+ Kolar & Nashik lots before Friday arrival peak",
+      "estimatedSavings": "15% below mandi"
+    }
+  },
+  "connect": {
+    "justNow": "Just now",
+    "initialMessage": "Namaskara! I am {{name}}. Thank you for your interest in my harvest. How can I help you today?",
+    "speechUnsupportedAlert": "Speech recognition is supported in Google Chrome or Microsoft Edge.",
+    "trustScore": "{{score}}% Trust",
+    "directCall": "Direct Call",
+    "live": "LIVE {{time}}",
+    "tabs": {
+      "chat": "Live Buyer-Farmer Chat",
+      "call": "1-to-1 Audio Call"
+    },
+    "unitPiece": "piece",
+    "responses": {
+      "bulk": "Namaskara! For a bulk order of {{qty}} {{unit}} of {{crop}}, I can offer a direct bulk discount of ₹{{discount}}/{{unit}} (₹{{discountedRate}}/{{unit}}). The total amount is ₹{{total}} with free Escrow dispatch!",
+      "regular": "Namaskara! For {{qty}} {{unit}} of {{crop}} ({{grade}}), my rate is ₹{{price}}/{{unit}}. The total amount is ₹{{total}}. I can pack and ship directly from my farm in {{district}} within 24 hours!",
+      "price": "My price for {{crop}} ({{grade}}) is ₹{{price}} per {{unit}}. For orders above 500 kg, I offer an extra ₹{{discount}}/{{unit}} discount!",
+      "photo": "I have updated high-definition harvest photos of my {{crop}} crop on AgriMart. The AI Quality grade is verified Grade-A!",
+      "delivery": "Logistics transport will be handled via AgriMart Escrow fleets straight to your warehouse in 24 to 48 hours.",
+      "fallback": "Yes! My {{crop}} crop is freshly harvested in {{district}}. Feel free to ask about custom quantities or dispatch dates."
+    },
+    "callGreeting": "Namaskara! {{name}} speaking. I am listening! Ask me about my {{crop}} harvest prices.",
+    "call": {
+      "verifiedSupplier": "{{district}} — Verified Kisan Supplier",
+      "connected": "Connected ({{time}})",
+      "connecting": "Connecting audio line...",
+      "unmuteMic": "Unmute microphone",
+      "muteMic": "Mute microphone",
+      "endCall": "End call",
+      "muteSpeaker": "Mute speaker",
+      "unmuteSpeaker": "Unmute speaker"
+    },
+    "quickActions": {
+      "tomatoPrice": "100kg Tomatoes Price",
+      "tomatoMessage": "I want to buy 100 kg of tomatoes. What price will you sell at?",
+      "potatoPrice": "100kg Potatoes Price",
+      "potatoMessage": "I want to buy 100 kg of potatoes. What price will you sell at?",
+      "dispatchTimeline": "Dispatch Timeline",
+      "dispatchMessage": "What is the estimated delivery time to my warehouse?"
+    },
+    "speakMessage": "Speak message",
+    "listeningPlaceholder": "Listening to your voice...",
+    "inputPlaceholder": "Ask {{name}} about crops...",
+    "crops": {
+      "tomato": "Tomato",
+      "potato": "Potato",
+      "onion": "Onion",
+      "rice": "Rice",
+      "ragi": "Ragi",
+      "chilli": "Chilli",
+      "mango": "Mango",
+      "coconut": "Coconut"
+    }
+  },
+  "assistant": {
+    "title": "AgriGemini Assistant",
+    "subtitle": "Live catalog and mandi intelligence",
+    "welcome": {
+      "farmer": "Namaste! I am AgriGemini AI Voice Assistant. Speak your question and I will automatically answer and speak back!",
+      "buyer": "Hello! I am AgriGemini Procurement AI. Speak your question about produce prices or farmers and I will automatically answer!"
+    },
+    "listening": "Listening... Auto-sends when you finish speaking",
+    "tapToSpeak": "Tap microphone and speak",
+    "stopAudio": "Stop Audio",
+    "quickPrompts": {
+      "cheapestTomato": "Cheapest Tomato Price",
+      "farmerDetails": "Farmer Details",
+      "escrowPayouts": "Escrow Payouts"
+    },
+    "readAloud": "Read aloud",
+    "checking": "Checking AgriMart catalog...",
+    "placeholder": "Ask about crop prices or farmers...",
+    "alerts": {
+      "micDenied": "Microphone permission denied. Please allow microphone access in your browser settings.",
+      "browserUnsupported": "Voice search requires Google Chrome or Microsoft Edge browser. Please use one of these browsers for voice features.",
+      "micStartFailed": "Could not start microphone. Please check permissions."
+    },
+    "answers": {
+      "cheapestTomato": "The cheapest Grade-A Tomatoes on AgriMart are available at ₹28/kg directly from farmer Ramesh Gowda in Bangalore Urban!",
+      "potato": "Hassan Premium Potatoes are available at ₹22/kg from farmer Manjunath H in Hassan. 100kg costs ₹2,200 total!",
+      "farmerTomato": "You can get fresh tomatoes directly from farmer Ramesh Gowda in Bangalore Urban (96% Trust Score)!",
+      "farmerOnion": "Onions are available from farmer Suresh Patil in Hubli (₹32/kg) with Group Buying Pool active!",
+      "farmerRice": "Premium Sona Masoori Rice is supplied by farmer Mahesh Gowda in Mandya (₹44/kg)!",
+      "farmerGeneric": "You can connect directly with verified farmers like Ramesh Gowda (Tomatoes), Suresh Patil (Onions), and Mahesh Gowda (Rice) via the 1-to-1 Chat & Call feature!",
+      "escrow": "AgriMart Escrow holds buyer payments safely until delivery is approved. Once approved, funds transfer instantly into the farmer's bank account or wallet!",
+      "kisanVani": "KisanVani allows farmers to speak crop type, quantity, and price in Kannada, Hindi, or English to auto-create marketplace listings!",
+      "pool": "Group Buying Pools let buyers combine purchase quantities for crops like Onions (Suresh Patil) and Rice (Mahesh Gowda) to unlock up to 12% wholesale discounts!"
+    },
+    "fallbacks": {
+      "general": "Regarding \"{{query}}\", you can view live APMC mandi benchmarks and connect directly with verified farmers like Ramesh Gowda on the AgriMart Catalog.",
+      "offline": "For \"{{query}}\", please check the AgriMart produce catalog where farmer Ramesh Gowda offers tomatoes at ₹28/kg and Suresh Patil offers onions at ₹32/kg."
+    }
+  }
+}

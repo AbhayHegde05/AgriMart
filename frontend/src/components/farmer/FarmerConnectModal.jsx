@@ -1,5 +1,13 @@
 // FarmerConnectModal - 1-to-1 Buyer-Farmer Chat & Audio/Video Call System with Intelligent Conversational Engine
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  translateCrop,
+  translateDistrict,
+  translateDataValue,
+  formatLocalizedNumber,
+  localeForLanguage,
+} from '../../lib/i18nData'
 import { 
   MessageSquare, Phone, Video, Mic, MicOff, Volume2, VolumeX, 
   Send, X, CheckCheck, User, Star, MapPin, ShieldCheck, Sparkles, PhoneOff
@@ -17,6 +25,9 @@ const CROP_PRICES = {
 }
 
 export default function FarmerConnectModal({ listing, farmer, onClose }) {
+  const { t, i18n } = useTranslation(['buyer', 'common'])
+  const { t: td } = useTranslation('data')
+  const locale = localeForLanguage(i18n.language)
   const [activeTab, setActiveTab] = useState('chat') // 'chat' or 'call'
   const [messages, setMessages] = useState([])
   const [inputMessage, setInputMessage] = useState('')
@@ -40,18 +51,22 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
     phone: '+91 98450 12345'
   }
 
-  const defaultCrop = listing?.crop_type || 'Tomato (Grade A)'
+  const defaultCrop = translateCrop(td, listing?.crop_type || 'Tomato (Grade A)')
 
   useEffect(() => {
     setMessages([
       {
         id: 1,
         sender: 'farmer',
-        text: `Namaskara! I am ${farmerInfo.full_name}. Thank you for your interest in my harvest. How can I help you today?`,
-        time: 'Just now'
+        textKey: 'connect.initialMessage',
+        textParams: { name: farmerInfo.full_name },
+        timeKey: 'connect.justNow'
       }
     ])
   }, [listing])
+
+  const getUnitLabel = (unit) => (unit === 'kg' ? t('common:units.kg') : t('connect.unitPiece'))
+  const getCropLabel = (cropKey) => translateCrop(td, cropKey)
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -77,7 +92,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
       const rec = new SpeechRecognition()
       rec.continuous = false
       rec.interimResults = true
-      rec.lang = 'en-IN'
+      rec.lang = localeForLanguage(i18n.language)
 
       rec.onresult = (e) => {
         const text = e.results[0][0].transcript
@@ -100,7 +115,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
 
   const toggleMicInput = () => {
     if (!recognitionRef.current) {
-      alert('Speech recognition is supported in Google Chrome or Microsoft Edge.')
+      alert(t('connect.speechUnsupportedAlert'))
       return
     }
     if (isListeningMic) {
@@ -121,8 +136,8 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
   }
 
   // Intelligent Contextual Farmer Response Generator
-  const generateFarmerResponse = (userText) => {
-    const text = userText.toLowerCase()
+  const generateFarmerResponse = (userText, intentHint) => {
+    const text = (intentHint || userText).toLowerCase()
     
     // Detect Crop in user query
     let detectedCrop = 'tomato'
@@ -131,12 +146,13 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
     for (const key of Object.keys(CROP_PRICES)) {
       if (text.includes(key)) {
         detectedCrop = key
-        cropDisplayName = key.charAt(0).toUpperCase() + key.slice(1)
+        cropDisplayName = getCropLabel(key)
         break
       }
     }
 
     const cropDetail = CROP_PRICES[detectedCrop] || { price: 28, unit: 'kg', grade: 'Grade A', district: farmerInfo.district }
+    const unitLabel = getUnitLabel(cropDetail.unit)
 
     // Detect Quantity in user query (e.g. 100kg, 500, 50)
     const qtyMatch = text.match(/(\d+)\s*(kg|kilos|tons)?/)
@@ -147,28 +163,52 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
       if (qty >= 500) {
         const discountedRate = cropDetail.price - 2
         const discountedTotal = qty * discountedRate
-        return `Namaskara! For a bulk order of ${qty} ${cropDetail.unit} of ${cropDisplayName}, I can offer a direct bulk discount of ₹2/${cropDetail.unit} (₹${discountedRate}/${cropDetail.unit}). The total amount is ₹${discountedTotal.toLocaleString()} with free Escrow dispatch!`
+        return t('connect.responses.bulk', {
+          qty: formatLocalizedNumber(qty, i18n.language),
+          unit: unitLabel,
+          crop: cropDisplayName,
+          discount: formatLocalizedNumber(2, i18n.language),
+          discountedRate: formatLocalizedNumber(discountedRate, i18n.language),
+          total: formatLocalizedNumber(discountedTotal, i18n.language)
+        })
       } else {
-        return `Namaskara! For ${qty} ${cropDetail.unit} of ${cropDisplayName} (${cropDetail.grade}), my rate is ₹${cropDetail.price}/${cropDetail.unit}. The total amount is ₹${totalPrice.toLocaleString()}. I can pack and ship directly from my farm in ${cropDetail.district} within 24 hours!`
+        return t('connect.responses.regular', {
+          qty: formatLocalizedNumber(qty, i18n.language),
+          unit: unitLabel,
+          crop: cropDisplayName,
+          grade: translateDataValue(td, 'grades', cropDetail.grade),
+          price: formatLocalizedNumber(cropDetail.price, i18n.language),
+          total: formatLocalizedNumber(totalPrice, i18n.language),
+          district: translateDistrict(td, cropDetail.district)
+        })
       }
     }
 
     if (text.includes('price') || text.includes('rate') || text.includes('cost') || text.includes('sell')) {
-      return `My price for ${cropDisplayName} (${cropDetail.grade}) is ₹${cropDetail.price} per ${cropDetail.unit}. For orders above 500 kg, I offer an extra ₹2/kg discount!`
+      return t('connect.responses.price', {
+        crop: cropDisplayName,
+        grade: translateDataValue(td, 'grades', cropDetail.grade),
+        price: formatLocalizedNumber(cropDetail.price, i18n.language),
+        unit: unitLabel,
+        discount: formatLocalizedNumber(2, i18n.language)
+      })
     }
 
     if (text.includes('photo') || text.includes('picture') || text.includes('image')) {
-      return `I have updated high-definition harvest photos of my ${cropDisplayName} crop on AgriMart. The AI Quality grade is verified Grade-A!`
+      return t('connect.responses.photo', { crop: cropDisplayName })
     }
 
     if (text.includes('delivery') || text.includes('transport') || text.includes('ship') || text.includes('time')) {
-      return `Logistics transport will be handled via AgriMart Escrow fleets straight to your warehouse in 24 to 48 hours.`
+      return t('connect.responses.delivery')
     }
 
-    return `Yes! My ${cropDisplayName} crop is freshly harvested in ${cropDetail.district}. Feel free to ask about custom quantities or dispatch dates.`
+    return t('connect.responses.fallback', {
+      crop: cropDisplayName,
+      district: translateDistrict(td, cropDetail.district),
+    })
   }
 
-  const handleSendMessage = (textToSend) => {
+  const handleSendMessage = (textToSend, intentHint) => {
     const text = textToSend || inputMessage
     if (!text.trim()) return
 
@@ -176,7 +216,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
       id: Date.now(),
       sender: 'buyer',
       text: text.trim(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      time: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
     }
 
     setMessages(prev => [...prev, userMsg])
@@ -184,13 +224,13 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
 
     // Generate accurate farmer response
     setTimeout(() => {
-      const reply = generateFarmerResponse(text)
+      const reply = generateFarmerResponse(text, intentHint)
 
       const farmerReply = {
         id: Date.now() + 1,
         sender: 'farmer',
         text: reply,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        time: new Date().toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
       }
       setMessages(prev => [...prev, farmerReply])
 
@@ -207,7 +247,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
   const startVoiceCall = () => {
     setActiveTab('call')
     setIsCalling(true)
-    const greeting = `Namaskara! ${farmerInfo.full_name} speaking. I am listening! Ask me about my ${defaultCrop} harvest prices.`
+    const greeting = t('connect.callGreeting', { name: farmerInfo.full_name, crop: defaultCrop })
     setCallTranscript(greeting)
 
     if (window.speechSynthesis) {
@@ -243,15 +283,15 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold text-base leading-tight">{farmerInfo.full_name}</h3>
                 <span className="px-2 py-0.5 bg-white/15 text-white text-[10px] font-semibold rounded-full">
-                  Verified Farmer
+                  {t('common:defaults.verifiedFarmer')}
                 </span>
               </div>
               <p className="text-xs text-white/80 flex items-center gap-2 mt-0.5">
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3 h-3" strokeWidth={1.75} /> {farmerInfo.district}
+                  <MapPin className="w-3 h-3" strokeWidth={1.75} /> {translateDistrict(td, farmerInfo.district)}
                 </span>
                 <span className="inline-flex items-center gap-1 num-tabular">
-                  <Star className="w-3 h-3 fill-current" strokeWidth={1.75} /> {farmerInfo.trust_score}% Trust
+                  <Star className="w-3 h-3 fill-current" strokeWidth={1.75} /> {t('connect.trustScore', { score: farmerInfo.trust_score })}
                 </span>
               </p>
             </div>
@@ -263,11 +303,11 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                 onClick={startVoiceCall}
                 className="px-3 py-2 bg-surface text-canopy hover:bg-oat font-semibold rounded-xl transition-colors flex items-center gap-1.5 text-xs"
               >
-                <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> Direct Call
+                <Phone className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('connect.directCall')}
               </button>
             ) : (
               <span className="px-3 py-1 bg-terracotta text-white rounded-full text-xs num-tabular font-semibold">
-                LIVE {formatTimer(callDuration)}
+                {t('connect.live', { time: formatTimer(callDuration) })}
               </span>
             )}
 
@@ -290,7 +330,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                 : 'text-muted hover:text-loam'
             }`}
           >
-            <MessageSquare className="w-4 h-4" strokeWidth={1.75} /> Live Buyer-Farmer Chat
+            <MessageSquare className="w-4 h-4" strokeWidth={1.75} /> {t('connect.tabs.chat')}
           </button>
           <button
             onClick={() => { if (!isCalling) startVoiceCall(); else setActiveTab('call'); }}
@@ -300,7 +340,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                 : 'text-muted hover:text-loam'
             }`}
           >
-            <Phone className="w-4 h-4" strokeWidth={1.75} /> 1-to-1 Audio Call {isCalling && `(${formatTimer(callDuration)})`}
+            <Phone className="w-4 h-4" strokeWidth={1.75} /> {t('connect.tabs.call')} {isCalling && `(${formatTimer(callDuration)})`}
           </button>
         </div>
 
@@ -320,9 +360,9 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                         : 'bg-surface border border-hairline text-loam rounded-bl-none shadow-plane-1'
                     }`}
                   >
-                    <p className="leading-relaxed">{msg.text}</p>
+                    <p className="leading-relaxed">{msg.textKey ? t(msg.textKey, msg.textParams) : msg.text}</p>
                     <span className={`text-[10px] block text-right num-tabular ${msg.sender === 'buyer' ? 'text-white/75' : 'text-muted'}`}>
-                      {msg.time}
+                      {msg.timeKey ? t(msg.timeKey) : msg.time}
                     </span>
                   </div>
                 </div>
@@ -333,22 +373,22 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
             {/* Quick Action Preset Chips */}
             <div className="flex items-center gap-1.5 overflow-x-auto py-2 border-t border-hairline">
               <button
-                onClick={() => handleSendMessage(`i want to buy 100kg tomatoes at what price will you sell?`)}
+                onClick={() => handleSendMessage(t('connect.quickActions.tomatoMessage'), '100kg tomato price')}
                 className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
-                100kg Tomatoes Price
+                {t('connect.quickActions.tomatoPrice')}
               </button>
               <button
-                onClick={() => handleSendMessage(`i want to buy 100kg of potatoes at what price will you sell?`)}
+                onClick={() => handleSendMessage(t('connect.quickActions.potatoMessage'), '100kg potato price')}
                 className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
-                100kg Potatoes Price
+                {t('connect.quickActions.potatoPrice')}
               </button>
               <button
-                onClick={() => handleSendMessage(`What is the estimated delivery time to my warehouse?`)}
+                onClick={() => handleSendMessage(t('connect.quickActions.dispatchMessage'), 'delivery time')}
                 className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
-                Dispatch Timeline
+                {t('connect.quickActions.dispatchTimeline')}
               </button>
             </div>
 
@@ -359,7 +399,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                 className={`p-2.5 rounded-xl transition-colors border ${
                   isListeningMic ? 'bg-status-dispute text-white border-status-dispute' : 'bg-surface text-canopy border-hairline hover:bg-oat'
                 }`}
-                title="Speak message"
+                title={t('connect.speakMessage')}
               >
                 {isListeningMic ? <MicOff className="w-4 h-4" strokeWidth={1.75} /> : <Mic className="w-4 h-4" strokeWidth={1.75} />}
               </button>
@@ -369,7 +409,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                placeholder={isListeningMic ? 'Listening to your voice...' : `Ask ${farmerInfo.full_name} about crops...`}
+                placeholder={isListeningMic ? t('connect.listeningPlaceholder') : t('connect.inputPlaceholder', { name: farmerInfo.full_name })}
                 className="flex-1 px-3.5 py-2.5 bg-surface border border-hairline rounded-xl text-xs text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
               />
               <button
@@ -389,10 +429,10 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
               </div>
               <div>
                 <h3 className="font-display text-2xl font-semibold text-loam">{farmerInfo.full_name}</h3>
-                <p className="text-xs text-muted mt-0.5">{farmerInfo.district} — Verified Kisan Supplier</p>
+                <p className="text-xs text-muted mt-0.5">{t('connect.call.verifiedSupplier', { district: translateDistrict(td, farmerInfo.district) })}</p>
                 <span className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 bg-canopy-tint text-canopy border border-canopy/20 rounded-full text-xs font-mono font-medium num-tabular">
                   <span className={`w-1.5 h-1.5 rounded-full ${isCalling ? 'bg-status-verified' : 'bg-terracotta'}`} />
-                  {isCalling ? `Connected (${formatTimer(callDuration)})` : 'Connecting audio line...'}
+                  {isCalling ? t('connect.call.connected', { time: formatTimer(callDuration) }) : t('connect.call.connecting')}
                 </span>
               </div>
             </div>
@@ -416,7 +456,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
             <div className="flex items-center gap-5">
               <button
                 onClick={() => setIsMuted(!isMuted)}
-                aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+                aria-label={isMuted ? t('connect.call.unmuteMic') : t('connect.call.muteMic')}
                 className={`p-3.5 rounded-xl border transition-colors ${
                   isMuted
                     ? 'bg-status-dispute/10 text-status-dispute border-status-dispute/30'
@@ -428,7 +468,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
 
               <button
                 onClick={endCall}
-                aria-label="End call"
+                aria-label={t('connect.call.endCall')}
                 className="p-4 bg-status-dispute hover:bg-status-dispute/90 text-white rounded-full shadow-plane-2 transition-colors"
               >
                 <PhoneOff className="w-6 h-6" strokeWidth={1.75} />
@@ -436,7 +476,7 @@ export default function FarmerConnectModal({ listing, farmer, onClose }) {
 
               <button
                 onClick={() => setIsSpeakerOn(!isSpeakerOn)}
-                aria-label={isSpeakerOn ? 'Mute speaker' : 'Unmute speaker'}
+                aria-label={isSpeakerOn ? t('connect.call.muteSpeaker') : t('connect.call.unmuteSpeaker')}
                 className={`p-3.5 rounded-xl border transition-colors ${
                   isSpeakerOn
                     ? 'bg-canopy text-white border-canopy'

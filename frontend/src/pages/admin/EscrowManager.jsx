@@ -1,8 +1,10 @@
 // Admin Portal — Escrow Ledger & Settlement Release Manager
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui'
+import { translateCrop, formatLocalizedNumber } from '../../lib/i18nData'
 import {
   Search, Lock, CheckCircle2, RotateCcw, ShieldCheck
 } from 'lucide-react'
@@ -41,6 +43,8 @@ const DEMO_TRANSACTIONS = [
 ]
 
 function EscrowManager() {
+  const { t, i18n } = useTranslation(['admin', 'common'])
+  const { t: td } = useTranslation('data')
   const toast = useToast()
   const [transactions, setTransactions] = useState([])
   const [loading, setLoading] = useState(true)
@@ -70,7 +74,7 @@ function EscrowManager() {
             order_id: row.order_id,
             amount: Number(row.amount || 0),
             escrow_status: row.status || 'Locked',
-            crop_type: row.orders?.produce_listings?.crop_type || 'Produce',
+            crop_type: row.orders?.produce_listings?.crop_type || t('common:defaults.produce'),
             qty: row.orders?.qty || 0,
             listing_id: row.orders?.listing_id || null,
             created_at: row.created_at
@@ -96,7 +100,7 @@ function EscrowManager() {
     } catch {
       // Demo fallback
     }
-    toast.success(`Escrow ₹${txn.amount.toLocaleString('en-IN')} released to farmer settlement account.`)
+    toast.success(t('escrow.releaseToast', { amount: formatLocalizedNumber(txn.amount, i18n.language) }))
   }
 
   const handleRefund = async (txn) => {
@@ -114,7 +118,7 @@ function EscrowManager() {
     } catch {
       // Demo fallback
     }
-    toast.info(`Escrow ₹${txn.amount.toLocaleString('en-IN')} refunded to buyer and reserved stock restored.`)
+    toast.info(t('escrow.refundToast', { amount: formatLocalizedNumber(txn.amount, i18n.language) }))
   }
 
   const filtered = transactions.filter(t => {
@@ -142,24 +146,24 @@ function EscrowManager() {
     <div className="space-y-6 pb-16">
       <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Treasury & Settlement</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Escrow Manager</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('escrow.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('escrow.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Monitor held buyer funds, authorize farmer payouts, and process verified order refunds.
+            {t('escrow.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="px-3.5 py-2 rounded-lg bg-oat border border-hairline text-xs">
-            <span className="text-muted">Locked: </span>
+            <span className="text-muted">{`${t('common:status.locked')}: `}</span>
             <span className="font-mono font-bold text-terracotta num-tabular">
-              ₹{totalLocked.toLocaleString('en-IN')}
+              ₹{formatLocalizedNumber(totalLocked, i18n.language)}
             </span>
           </div>
           <div className="px-3.5 py-2 rounded-lg bg-canopy-tint border border-canopy/20 text-xs">
-            <span className="text-canopy">Released: </span>
+            <span className="text-canopy">{`${t('common:status.released')}: `}</span>
             <span className="font-mono font-bold text-canopy num-tabular">
-              ₹{totalReleased.toLocaleString('en-IN')}
+              ₹{formatLocalizedNumber(totalReleased, i18n.language)}
             </span>
           </div>
         </div>
@@ -169,10 +173,10 @@ function EscrowManager() {
       <div className="plane-1 p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="flex items-center gap-2 flex-wrap">
           {[
-            { id: 'all', label: 'All Ledger Entries' },
-            { id: 'locked', label: 'Locked' },
-            { id: 'released', label: 'Released' },
-            { id: 'refunded', label: 'Refunded' }
+            { id: 'all', label: t('escrow.tabs.all') },
+            { id: 'locked', label: t('common:status.locked') },
+            { id: 'released', label: t('common:status.released') },
+            { id: 'refunded', label: t('common:status.refunded') }
           ].map(tab => (
             <button
               key={tab.id}
@@ -193,7 +197,7 @@ function EscrowManager() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search TXN, Order ID, or crop..."
+            placeholder={t('escrow.searchPlaceholder')}
             className="w-full pl-9 pr-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam focus:outline-none focus:border-canopy"
           />
         </div>
@@ -205,36 +209,36 @@ function EscrowManager() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-oat border-b border-hairline text-[11px] font-semibold uppercase tracking-wider text-muted">
-                <th className="py-3.5 px-5">Transaction / Order</th>
-                <th className="py-3.5 px-4">Lot Details</th>
-                <th className="py-3.5 px-4">Amount</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-5 text-right">Settlement Actions</th>
+                <th className="py-3.5 px-5">{t('escrow.table.transaction')}</th>
+                <th className="py-3.5 px-4">{t('escrow.table.lotDetails')}</th>
+                <th className="py-3.5 px-4">{t('escrow.table.amount')}</th>
+                <th className="py-3.5 px-4">{t('common:layout.status')}</th>
+                <th className="py-3.5 px-5 text-right">{t('escrow.table.settlementActions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">Loading escrow ledger...</td>
+                  <td colSpan={5} className="py-10 text-center text-muted">{t('escrow.loading')}</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">No matching escrow records.</td>
+                  <td colSpan={5} className="py-10 text-center text-muted">{t('escrow.empty')}</td>
                 </tr>
               ) : (
                 filtered.map(txn => (
                   <tr key={txn.id} className="hover:bg-oat/40 transition-colors">
                     <td className="py-4 px-5">
                       <p className="font-mono text-xs font-semibold text-loam num-tabular">{txn.id}</p>
-                      <p className="font-mono text-xs text-muted num-tabular">Order #{txn.order_id}</p>
+                      <p className="font-mono text-xs text-muted num-tabular">{t('orderNumber', { id: txn.order_id })}</p>
                     </td>
                     <td className="py-4 px-4">
-                      <p className="font-medium text-loam">{txn.crop_type}</p>
-                      <p className="font-mono text-xs text-muted num-tabular">{txn.qty} kg</p>
+                      <p className="font-medium text-loam">{translateCrop(td, txn.crop_type)}</p>
+                      <p className="font-mono text-xs text-muted num-tabular">{formatLocalizedNumber(txn.qty, i18n.language)} {t('common:units.kg')}</p>
                     </td>
                     <td className="py-4 px-4">
                       <span className="font-mono font-bold text-loam num-tabular">
-                        ₹{Number(txn.amount).toLocaleString('en-IN')}
+                        ₹{formatLocalizedNumber(txn.amount, i18n.language)}
                       </span>
                     </td>
                     <td className="py-4 px-4">
@@ -249,7 +253,7 @@ function EscrowManager() {
                             className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            Release
+                            {t('escrow.release')}
                           </button>
                           <button
                             type="button"
@@ -257,13 +261,13 @@ function EscrowManager() {
                             className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-loam inline-flex items-center gap-1.5 transition-colors"
                           >
                             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            Refund
+                            {t('escrow.refund')}
                           </button>
                         </div>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs text-muted">
                           <ShieldCheck className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-                          Settled
+                          {t('escrow.settled')}
                         </span>
                       )}
                     </td>
@@ -277,7 +281,7 @@ function EscrowManager() {
 
       <div className="flex items-center gap-2 text-xs text-muted">
         <Lock className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-        <span>Refunds automatically trigger the database stock restoration procedure for unfulfilled lots.</span>
+        <span>{t('escrow.footerNote')}</span>
       </div>
     </div>
   )

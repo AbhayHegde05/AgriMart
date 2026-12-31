@@ -1,0 +1,185 @@
+{
+  "orderNumber": "Order #{{id}}",
+  "metrics": {
+    "eyebrow": "Operations Command",
+    "title": "Platform Metrics",
+    "subtitle": "Live throughput across verified farmers, escrow balances, and district harvest supply.",
+    "liveSync": "Live Database Sync",
+    "snapshot": "Operational Snapshot",
+    "kpi": {
+      "gmv": "Gross Merchandise Value",
+      "escrowLocked": "Escrow Locked Balance",
+      "registeredFarmers": "Registered Farmers",
+      "wholesaleBuyers": "Wholesale & Retail Buyers",
+      "activeLots": "Active Harvest Lots",
+      "completedSettlements": "Completed Settlements",
+      "avgTrust": "Average Farmer Trust",
+      "totalOrders": "Total Platform Orders"
+    },
+    "verifiedCount": "{{verified}} verified",
+    "inFlightCount": "{{pending}} in flight",
+    "cropMixTitle": "Active Crop Mix",
+    "cropMixSubtitle": "Distribution of current harvest listings by commodity",
+    "lotsShare": "{{lots}} lots ({{share}}%)",
+    "districtsTitle": "Top Originating Districts",
+    "districtsSubtitle": "Verified trade settlement volume by agricultural hub",
+    "otherCrop": "Other",
+    "complianceTitle": "Automated Anomaly & RLS Protection Active",
+    "complianceDesc": "All farmer and buyer listings pass APMC price-deviation screening and PostgreSQL Row-Level Security enforcement.",
+    "totalAccounts": "{{total}} Total Accounts"
+  },
+  "verification": {
+    "eyebrow": "KYC Compliance",
+    "title": "User Verification",
+    "subtitle": "Review farmer land records and buyer GSTIN credentials before marketplace clearance.",
+    "pendingCount": "Pending: {{pending}}",
+    "verifiedCount": "Verified: {{verified}}",
+    "tabs": {
+      "all": "All Accounts",
+      "pending": "Pending Review"
+    },
+    "searchPlaceholder": "Search name, district, or GSTIN...",
+    "table": {
+      "participant": "Participant",
+      "role": "Role",
+      "districtCredentials": "District / Credentials",
+      "action": "Action"
+    },
+    "loading": "Loading verification queue...",
+    "empty": "No accounts match your filter.",
+    "gstin": "GSTIN: {{gstin}}",
+    "trustScore": "Trust Score: {{score}}/100",
+    "approvedToast": "Account KYC approved and verified.",
+    "revokedToast": "Verification status revoked.",
+    "revoke": "Revoke",
+    "approve": "Approve KYC",
+    "footerVerified": "Verified farmers gain instant KisanVani priority placement",
+    "footerPending": "Pending accounts remain rate-limited until reviewed"
+  },
+  "escrow": {
+    "eyebrow": "Treasury & Settlement",
+    "title": "Escrow Manager",
+    "subtitle": "Monitor held buyer funds, authorize farmer payouts, and process verified order refunds.",
+    "tabs": {
+      "all": "All Ledger Entries"
+    },
+    "searchPlaceholder": "Search TXN, Order ID, or crop...",
+    "table": {
+      "transaction": "Transaction / Order",
+      "lotDetails": "Lot Details",
+      "amount": "Amount",
+      "settlementActions": "Settlement Actions"
+    },
+    "loading": "Loading escrow ledger...",
+    "empty": "No matching escrow records.",
+    "release": "Release",
+    "refund": "Refund",
+    "settled": "Settled",
+    "releaseToast": "Escrow ₹{{amount}} released to farmer settlement account.",
+    "refundToast": "Escrow ₹{{amount}} refunded to buyer and reserved stock restored.",
+    "footerNote": "Refunds automatically trigger the database stock restoration procedure for unfulfilled lots."
+  },
+  "disputes": {
+    "eyebrow": "Arbitration Desk",
+    "title": "Dispute Resolution",
+    "subtitle": "Inspect arrival evidence and adjudicate locked escrow settlements fairly between farmers and buyers.",
+    "tabs": {
+      "all": "All Cases",
+      "open": "Open Disputes"
+    },
+    "loading": "Loading dispute records...",
+    "emptyTitle": "No disputes in this queue",
+    "emptySubtitle": "All active marketplace shipments are settling cleanly.",
+    "escrowClaim": "{{crop}} Escrow Claim",
+    "raisedBy": "Raised by:",
+    "reviewEvidence": "Review Evidence",
+    "releaseToFarmer": "Release to Farmer",
+    "refundBuyer": "Refund Buyer",
+    "resolution": {
+      "releasedToFarmer": "Released to Farmer",
+      "refundedToBuyer": "Refunded to Buyer"
+    },
+    "resolvedToast": "Dispute #{{id}} resolved ({{resolution}}).",
+    "modalTitle": "Arbitration Case #{{id}}",
+    "orderId": "Order ID",
+    "escrowAtStake": "Escrow at Stake",
+    "claimSummary": "Claim Summary",
+    "submittedEvidence": "Submitted Evidence",
+    "noAttachments": "No external attachments uploaded.",
+    "fallbackReason": "Quality or transit discrepancy",
+    "fallbackRaisedBy": "Marketplace Participant"
+  },
+  "kiosks": {
+    "eyebrow": "Physical Network",
+    "title": "Kiosk Registry",
+    "subtitle": "Manage village weighing centers, KisanVani voice terminals, and local operators.",
+    "register": "Register Kiosk",
+    "operator": "Operator",
+    "deactivate": "Deactivate Node",
+    "activate": "Activate Node",
+    "editTitle": "Edit Kiosk {{id}}",
+    "createTitle": "Register New Kiosk",
+    "form": {
+      "name": "Kiosk Name",
+      "district": "District",
+      "address": "Full Address",
+      "latitude": "Latitude",
+      "longitude": "Longitude",
+      "operatorName": "Operator Name",
+      "operatorPhone": "Operator Phone"
+    },
+    "saveChanges": "Save Changes",
+    "updatedToast": "Kiosk node details updated.",
+    "registeredToast": "New agricultural collection kiosk registered.",
+    "statusToast": "Kiosk operational status updated."
+  },
+  "fraud": {
+    "eyebrow": "Risk & Trust Engine",
+    "title": "Fraud Review Desk",
+    "subtitle": "Audit abnormal pricing signals, velocity spikes, and unverified settlement endpoints.",
+    "engineConnected": "FastAPI Fraud Engine Connected",
+    "localSnapshot": "Local Rule Snapshot",
+    "riskLevels": {
+      "all": "ALL",
+      "minimal": "MINIMAL",
+      "low": "LOW",
+      "medium": "MEDIUM",
+      "high": "HIGH"
+    },
+    "riskBadge": "{{level}} RISK",
+    "scoreLabel": "Score: {{score}}/100",
+    "searchPlaceholder": "Search account or district...",
+    "loading": "Evaluating account risk vectors...",
+    "rescore": "Re-score Account",
+    "rescoreToast": "Re-scored {{name}}: {{level}}",
+    "localHeuristicToast": "Local heuristic evaluation complete for {{name}}.",
+    "fallbackAccount": "Account",
+    "legend": {
+      "lowTitle": "MINIMAL / LOW (0-44)",
+      "lowDesc": "Verified KYC and pricing aligned within APMC bands.",
+      "mediumTitle": "MEDIUM (45-74)",
+      "mediumDesc": "Elevated order velocity or pending GSTIN verification.",
+      "highTitle": "HIGH (75-100)",
+      "highDesc": "Flagged listings held from auto-settlement pending audit."
+    },
+    "reasonCodes": {
+      "VERIFIED_KYC": "KYC verification completed",
+      "CONSISTENT_APMC_PRICING": "Pricing aligned with APMC benchmarks",
+      "NEW_GSTIN_ACCOUNT": "New account with GSTIN recently registered",
+      "HIGH_DAILY_ORDER_VELOCITY": "Unusually high number of orders in a single day",
+      "APMC_PRICE_UNDER_45PCT": "Listing price more than 45% below the APMC benchmark",
+      "UNVERIFIED_BANK_DETAILS": "Bank settlement details are not yet verified",
+      "PENDING_KYC_AUDIT": "KYC audit awaiting review",
+      "PRICE_BELOW_MEDIAN_40PCT": "Listing price more than 40% below district APMC median",
+      "PRICE_BELOW_MEDIAN_25PCT": "Listing price 25–40% below district APMC median",
+      "UNUSUALLY_HIGH_QUANTITY": "Quantity exceeds typical smallholder volume",
+      "POTENTIAL_DUPLICATE_LISTING": "Similar listing by the same farmer within 24 hours",
+      "NEW_ACCOUNT_HIGH_VALUE": "New account (under 7 days) posting a high-value listing",
+      "MULTIPLE_ACCOUNTS_24H": "3 or more registrations from the same device or IP within 24 hours",
+      "SUSPICIOUS_PHONE_PATTERN": "Phone number matches known test or fake patterns",
+      "INCOMPLETE_FARMER_PROFILE": "Farmer profile is missing district or land size",
+      "INCOMPLETE_BUYER_PROFILE": "Buyer profile is missing business type or address",
+      "LOW_TRUST_SCORE": "Trust score below 20"
+    }
+  }
+}

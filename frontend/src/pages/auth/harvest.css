@@ -68,6 +68,14 @@
 }
 .farm-nav.on-paper { color: var(--ink); background: var(--paper); border-bottom: 1px solid var(--line) }
 .farm-nav > :is(a,button) { display: flex; align-items: center; min-height: 44px; gap: 6px }
+.farm-nav .farm-nav-actions { display: flex; align-items: center; gap: 12px }
+.farm-nav .farm-nav-actions > a { display: flex; align-items: center; min-height: 44px; gap: 6px }
+.farm-nav .farm-nav-actions [role=group] { background: #f4ede426; border-color: #f4ede440; backdrop-filter: blur(15px) }
+.farm-nav.on-paper .farm-nav-actions [role=group], .farm-nav.over-grid .farm-nav-actions [role=group] { background: var(--paper); border-color: var(--line); backdrop-filter: none }
+@media (max-width: 560px) {
+  .farm-nav .farm-nav-actions { gap: 6px }
+  .farm-nav .farm-nav-actions [role=group] button { padding-inline: 6px }
+}
 .farm-nav.over-grid { color: var(--ink) }
 .farm-nav .menu-trigger { text-transform: uppercase }
 .farm-nav .farm-logo {

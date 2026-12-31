@@ -7,7 +7,7 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
 from app.ai.speech_adapter import speech_adapter, parse_listing_from_speech
-from app.ai.image_adapter import image_adapter, grade_crop_image, diagnose_crop_image
+from app.ai.image_adapter import image_adapter, grade_crop_image
 from app.services.fraud_service import FraudService
 from app.services.market_service import MarketService
 
@@ -72,23 +72,6 @@ class TestImageAdapter:
         assert "suggested_price_range" in result
         assert "min" in result["suggested_price_range"]
         assert "max" in result["suggested_price_range"]
-
-    def test_diagnose_crop_returns_valid_structure(self):
-        from PIL import Image
-        import io
-        import base64
-
-        img = Image.new('RGB', (100, 100), color='green')
-        buf = io.BytesIO()
-        img.save(buf, format='PNG')
-        img_base64 = base64.b64encode(buf.getvalue()).decode('utf-8')
-
-        result = diagnose_crop_image(img_base64, "Tomato")
-        assert "likely_issue" in result
-        assert "confidence" in result
-        assert 0 <= result["confidence"] <= 1
-        assert "recommended_action" in result
-
 
 class TestFraudService:
     """Tests for fraud detection"""

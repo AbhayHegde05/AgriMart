@@ -1,9 +1,11 @@
 // Admin Portal — Fraud Risk Scoring & Anomaly Review Desk
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { Badge } from '../../components/ui'
+import { translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 import {
   ShieldAlert, Search, RefreshCw, ShieldCheck, AlertTriangle, Activity
 } from 'lucide-react'
@@ -49,6 +51,8 @@ const RISK_BADGE_MAP = {
 }
 
 function FraudDetection() {
+  const { t, i18n } = useTranslation(['admin', 'common'])
+  const { t: td } = useTranslation('data')
   const toast = useToast()
   const [accounts, setAccounts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -83,10 +87,10 @@ function FraudDetection() {
           const level = score >= 75 ? 'HIGH' : score >= 45 ? 'MEDIUM' : score >= 20 ? 'LOW' : 'MINIMAL'
           return {
             id: u.id,
-            name: farmer?.full_name || buyer?.full_name || u.email?.split('@')[0] || 'Account',
+            name: farmer?.full_name || buyer?.full_name || u.email?.split('@')[0] || t('fraud.fallbackAccount'),
             email: u.email,
             role: u.role,
-            district: farmer?.district || buyer?.address || 'Karnataka',
+            district: farmer?.district || buyer?.address || t('common:defaults.karnataka'),
             risk_level: level,
             risk_score: score,
             reason_codes: verified ? ['VERIFIED_KYC'] : ['PENDING_KYC_AUDIT']
@@ -100,6 +104,9 @@ function FraudDetection() {
       setLoading(false)
     }
   }
+
+  const getRiskLabel = (level) =>
+    t(`fraud.riskLevels.${String(level || '').toLowerCase()}`, { defaultValue: level })
 
   const runAccountScore = async (acc) => {
     setScoringId(acc.id)
@@ -128,7 +135,10 @@ function FraudDetection() {
               : item
           )
         )
-        toast.success(`Re-scored ${acc.name}: ${scored.risk_level || acc.risk_level}`)
+        toast.success(t('fraud.rescoreToast', {
+          name: acc.name,
+          level: getRiskLabel(scored.risk_level || acc.risk_level)
+        }))
         return
       }
       throw new Error('fallback')
@@ -138,7 +148,7 @@ function FraudDetection() {
       setAccounts(prev =>
         prev.map(item => (item.id === acc.id ? { ...item, risk_score: nextScore, risk_level: nextLevel } : item))
       )
-      toast.info(`Local heuristic evaluation complete for ${acc.name}.`)
+      toast.info(t('fraud.localHeuristicToast', { name: acc.name }))
     } finally {
       setScoringId(null)
     }
@@ -161,10 +171,10 @@ function FraudDetection() {
     <div className="space-y-6 pb-16">
       <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Risk & Trust Engine</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Fraud Review Desk</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('fraud.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('fraud.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Audit abnormal pricing signals, velocity spikes, and unverified settlement endpoints.
+            {t('fraud.subtitle')}
           </p>
         </div>
 
@@ -174,7 +184,7 @@ function FraudDetection() {
             : 'bg-oat border-hairline text-muted'
         }`}>
           <Activity className="w-3.5 h-3.5" strokeWidth={1.75} />
-          {engineOnline ? 'FastAPI Fraud Engine Connected' : 'Local Rule Snapshot'}
+          {engineOnline ? t('fraud.engineConnected') : t('fraud.localSnapshot')}
         </span>
       </div>
 
@@ -190,7 +200,7 @@ function FraudDetection() {
                 riskFilter === level ? 'bg-canopy text-white' : 'bg-oat text-muted hover:text-loam'
               }`}
             >
-              {level}
+              {getRiskLabel(level)}
             </button>
           ))}
         </div>
@@ -201,7 +211,7 @@ function FraudDetection() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search account or district..."
+            placeholder={t('fraud.searchPlaceholder')}
             className="w-full pl-9 pr-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam focus:outline-none focus:border-canopy"
           />
         </div>
@@ -209,7 +219,7 @@ function FraudDetection() {
 
       {/* Account Risk Cards */}
       {loading ? (
-        <div className="plane-1 p-10 text-center text-sm text-muted">Evaluating account risk vectors...</div>
+        <div className="plane-1 p-10 text-center text-sm text-muted">{t('fraud.loading')}</div>
       ) : (
         <div className="space-y-4">
           {filtered.map(acc => (
@@ -217,23 +227,29 @@ function FraudDetection() {
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <Badge variant={RISK_BADGE_MAP[acc.risk_level] || 'default'}>
-                    {acc.risk_level} RISK
+                    {t('fraud.riskBadge', { level: getRiskLabel(acc.risk_level) })}
                   </Badge>
                   <span className="font-mono text-xs font-semibold text-loam num-tabular">
-                    Score: {acc.risk_score}/100
+                    {t('fraud.scoreLabel', { score: formatLocalizedNumber(acc.risk_score, i18n.language) })}
                   </span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-oat text-muted capitalize">{acc.role}</span>
+                  <span className="text-xs px-2 py-0.5 rounded bg-oat text-muted capitalize">
+                    {t(`common:profile.${acc.role}`, { defaultValue: acc.role })}
+                  </span>
                 </div>
 
                 <h3 className="font-display text-lg font-semibold text-loam">
-                  {acc.name} <span className="text-xs font-sans font-normal text-muted">({acc.district})</span>
+                  {acc.name} <span className="text-xs font-sans font-normal text-muted">({translateDistrict(td, acc.district)})</span>
                 </h3>
                 <p className="text-xs text-muted">{acc.email}</p>
 
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {acc.reason_codes.map(code => (
-                    <span key={code} className="font-mono text-[11px] px-2 py-0.5 rounded bg-oat border border-hairline text-loam">
-                      {code}
+                    <span
+                      key={code}
+                      title={code}
+                      className="text-[11px] px-2 py-0.5 rounded bg-oat border border-hairline text-loam"
+                    >
+                      {t(`fraud.reasonCodes.${code}`, { defaultValue: code })}
                     </span>
                   ))}
                 </div>
@@ -246,7 +262,7 @@ function FraudDetection() {
                 className="px-4 py-2 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5 shrink-0 transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${scoringId === acc.id ? 'animate-spin text-canopy' : ''}`} strokeWidth={1.75} />
-                Re-score Account
+                {t('fraud.rescore')}
               </button>
             </div>
           ))}
@@ -258,22 +274,22 @@ function FraudDetection() {
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-status-verified shrink-0 mt-0.5" strokeWidth={1.75} />
           <div>
-            <p className="font-semibold text-loam">MINIMAL / LOW (0-44)</p>
-            <p className="text-muted mt-0.5">Verified KYC and pricing aligned within APMC bands.</p>
+            <p className="font-semibold text-loam">{t('fraud.legend.lowTitle')}</p>
+            <p className="text-muted mt-0.5">{t('fraud.legend.lowDesc')}</p>
           </div>
         </div>
         <div className="flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 text-status-escrow shrink-0 mt-0.5" strokeWidth={1.75} />
           <div>
-            <p className="font-semibold text-loam">MEDIUM (45-74)</p>
-            <p className="text-muted mt-0.5">Elevated order velocity or pending GSTIN verification.</p>
+            <p className="font-semibold text-loam">{t('fraud.legend.mediumTitle')}</p>
+            <p className="text-muted mt-0.5">{t('fraud.legend.mediumDesc')}</p>
           </div>
         </div>
         <div className="flex items-start gap-2.5">
           <ShieldAlert className="w-4 h-4 text-status-dispute shrink-0 mt-0.5" strokeWidth={1.75} />
           <div>
-            <p className="font-semibold text-loam">HIGH (75-100)</p>
-            <p className="text-muted mt-0.5">Flagged listings held from auto-settlement pending audit.</p>
+            <p className="font-semibold text-loam">{t('fraud.legend.highTitle')}</p>
+            <p className="text-muted mt-0.5">{t('fraud.legend.highDesc')}</p>
           </div>
         </div>
       </div>

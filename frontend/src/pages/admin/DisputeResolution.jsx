@@ -1,8 +1,14 @@
 // Admin Portal — Order Dispute Resolution Desk
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge, Modal } from '../../components/ui'
+import {
+  translateCrop,
+  toDataKey,
+  formatLocalizedNumber,
+} from '../../lib/i18nData'
 import {
   Scale, Eye, CheckCircle2, RotateCcw, FileText, AlertCircle
 } from 'lucide-react'
@@ -34,6 +40,8 @@ const generateMockDisputes = () => [
 ]
 
 function DisputeResolution() {
+  const { t, i18n } = useTranslation(['admin', 'common'])
+  const { t: td } = useTranslation('data')
   const toast = useToast()
   const [disputes, setDisputes] = useState([])
   const [loading, setLoading] = useState(true)
@@ -63,10 +71,10 @@ function DisputeResolution() {
             order_id: d.order_id,
             status: d.status || 'Open',
             resolution: d.resolution || null,
-            reason: d.reason || 'Quality or transit discrepancy',
+            reason: d.reason || t('disputes.fallbackReason'),
             amount: Number(d.orders?.total_amt || 0),
-            crop_type: d.orders?.produce_listings?.crop_type || 'Produce',
-            raised_by: d.raised_by_user?.email || 'Marketplace Participant',
+            crop_type: d.orders?.produce_listings?.crop_type || t('common:defaults.produce'),
+            raised_by: d.raised_by_user?.email || t('disputes.fallbackRaisedBy'),
             evidence_urls: d.evidence_urls || [],
             created_at: d.created_at
           }))
@@ -79,20 +87,41 @@ function DisputeResolution() {
     }
   }
 
+  const translateResolution = (resolution) => {
+    if (resolution === 'Released to Farmer') return t('disputes.resolution.releasedToFarmer')
+    if (resolution === 'Refunded to Buyer') return t('disputes.resolution.refundedToBuyer')
+    return resolution
+  }
+
+  const translateReason = (dispute) =>
+    td(`disputeReasons.${toDataKey(String(dispute.id || ''))}`, {
+      defaultValue: dispute.reason,
+    })
+
+  const translateRaisedBy = (value) => {
+    if (!value) return value
+    const match = String(value).match(/^(.+?)\s*\((Buyer|Farmer)\)$/)
+    if (!match) return value
+    return `${match[1]} (${t(`common:profile.${match[2].toLowerCase()}`)})`
+  }
+
   const handleResolve = async (disputeId, decision) => {
-    const label = decision === 'refund' ? 'Refunded to Buyer' : 'Released to Farmer'
+    const storedLabel = decision === 'refund' ? 'Refunded to Buyer' : 'Released to Farmer'
+    const displayLabel = decision === 'refund'
+      ? t('disputes.resolution.refundedToBuyer')
+      : t('disputes.resolution.releasedToFarmer')
     setDisputes(prev =>
-      prev.map(d => (d.id === disputeId ? { ...d, status: 'Resolved', resolution: label } : d))
+      prev.map(d => (d.id === disputeId ? { ...d, status: 'Resolved', resolution: storedLabel } : d))
     )
     try {
       await supabase
         .from('disputes')
-        .update({ status: 'Resolved', resolution: label })
+        .update({ status: 'Resolved', resolution: storedLabel })
         .eq('id', disputeId)
     } catch {
       // Demo fallback
     }
-    toast.success(`Dispute #${disputeId} resolved (${label}).`)
+    toast.success(t('disputes.resolvedToast', { id: disputeId, resolution: displayLabel }))
     setActiveDispute(null)
   }
 
@@ -106,18 +135,18 @@ function DisputeResolution() {
     <div className="space-y-6 pb-16">
       <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Arbitration Desk</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Dispute Resolution</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('disputes.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('disputes.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Inspect arrival evidence and adjudicate locked escrow settlements fairly between farmers and buyers.
+            {t('disputes.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           {[
-            { id: 'all', label: 'All Cases' },
-            { id: 'open', label: 'Open Disputes' },
-            { id: 'resolved', label: 'Resolved' }
+            { id: 'all', label: t('disputes.tabs.all') },
+            { id: 'open', label: t('disputes.tabs.open') },
+            { id: 'resolved', label: t('common:status.resolved') }
           ].map(tab => (
             <button
               key={tab.id}
@@ -134,12 +163,12 @@ function DisputeResolution() {
       </div>
 
       {loading ? (
-        <div className="plane-1 p-10 text-center text-sm text-muted">Loading dispute records...</div>
+        <div className="plane-1 p-10 text-center text-sm text-muted">{t('disputes.loading')}</div>
       ) : filtered.length === 0 ? (
         <div className="plane-1 p-12 text-center space-y-2">
           <Scale className="w-9 h-9 text-muted mx-auto" strokeWidth={1.5} />
-          <p className="font-display text-lg font-semibold text-loam">No disputes in this queue</p>
-          <p className="text-xs text-muted">All active marketplace shipments are settling cleanly.</p>
+          <p className="font-display text-lg font-semibold text-loam">{t('disputes.emptyTitle')}</p>
+          <p className="text-xs text-muted">{t('disputes.emptySubtitle')}</p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -148,21 +177,21 @@ function DisputeResolution() {
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="font-mono text-xs font-semibold text-muted num-tabular">#{dispute.id}</span>
-                  <span className="font-mono text-xs text-muted num-tabular">Order #{dispute.order_id}</span>
+                  <span className="font-mono text-xs text-muted num-tabular">{t('orderNumber', { id: dispute.order_id })}</span>
                   <StatusBadge status={dispute.status === 'Open' ? 'Disputed' : 'Completed'} />
                   {dispute.resolution && (
                     <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-canopy-tint text-canopy">
-                      {dispute.resolution}
+                      {translateResolution(dispute.resolution)}
                     </span>
                   )}
                 </div>
 
                 <h3 className="font-display text-xl font-semibold text-loam">
-                  {dispute.crop_type} Escrow Claim —{' '}
-                  <span className="font-mono num-tabular">₹{dispute.amount.toLocaleString('en-IN')}</span>
+                  {t('disputes.escrowClaim', { crop: translateCrop(td, dispute.crop_type) })} —{' '}
+                  <span className="font-mono num-tabular">₹{formatLocalizedNumber(dispute.amount, i18n.language)}</span>
                 </h3>
-                <p className="text-sm text-muted max-w-2xl">{dispute.reason}</p>
-                <p className="text-xs text-muted">Raised by: <span className="text-loam font-medium">{dispute.raised_by}</span></p>
+                <p className="text-sm text-muted max-w-2xl">{translateReason(dispute)}</p>
+                <p className="text-xs text-muted">{t('disputes.raisedBy')} <span className="text-loam font-medium">{translateRaisedBy(dispute.raised_by)}</span></p>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -172,7 +201,7 @@ function DisputeResolution() {
                   className="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5"
                 >
                   <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  Review Evidence
+                  {t('disputes.reviewEvidence')}
                 </button>
                 {dispute.status === 'Open' && (
                   <button
@@ -181,7 +210,7 @@ function DisputeResolution() {
                     className="btn-canopy text-xs px-3.5 py-2 inline-flex items-center gap-1.5"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    Release to Farmer
+                    {t('disputes.releaseToFarmer')}
                   </button>
                 )}
               </div>
@@ -194,29 +223,29 @@ function DisputeResolution() {
         <Modal
           isOpen={Boolean(activeDispute)}
           onClose={() => setActiveDispute(null)}
-          title={`Arbitration Case #${activeDispute.id}`}
+          title={t('disputes.modalTitle', { id: activeDispute.id })}
           size="md"
         >
           <div className="space-y-4 text-sm">
             <div className="p-4 rounded-xl bg-oat space-y-2">
               <div className="flex justify-between">
-                <span className="text-muted">Order ID</span>
+                <span className="text-muted">{t('disputes.orderId')}</span>
                 <span className="font-mono font-semibold text-loam num-tabular">{activeDispute.order_id}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Escrow at Stake</span>
+                <span className="text-muted">{t('disputes.escrowAtStake')}</span>
                 <span className="font-mono font-bold text-loam num-tabular">
-                  ₹{activeDispute.amount.toLocaleString('en-IN')}
+                  ₹{formatLocalizedNumber(activeDispute.amount, i18n.language)}
                 </span>
               </div>
               <div className="pt-2 border-t border-hairline">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Claim Summary</p>
-                <p className="text-loam">{activeDispute.reason}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('disputes.claimSummary')}</p>
+                <p className="text-loam">{translateReason(activeDispute)}</p>
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Submitted Evidence</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted mb-2">{t('disputes.submittedEvidence')}</p>
               {activeDispute.evidence_urls?.length > 0 ? (
                 <div className="space-y-2">
                   {activeDispute.evidence_urls.map((doc) => (
@@ -229,7 +258,7 @@ function DisputeResolution() {
               ) : (
                 <p className="text-xs text-muted flex items-center gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  No external attachments uploaded.
+                  {t('disputes.noAttachments')}
                 </p>
               )}
             </div>
@@ -242,7 +271,7 @@ function DisputeResolution() {
                   className="px-4 py-2 rounded-lg border border-status-dispute/30 bg-status-dispute/10 text-status-dispute hover:bg-status-dispute hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  Refund Buyer
+                  {t('disputes.refundBuyer')}
                 </button>
                 <button
                   type="button"
@@ -250,7 +279,7 @@ function DisputeResolution() {
                   className="btn-canopy text-xs px-4 py-2 inline-flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  Release to Farmer
+                  {t('disputes.releaseToFarmer')}
                 </button>
               </div>
             )}

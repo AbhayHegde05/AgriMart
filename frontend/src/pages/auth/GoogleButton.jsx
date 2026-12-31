@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
 export default function GoogleButton({ role, disabled, pending, setPending, setError }) {
+  const { t } = useTranslation('common')
   const { signInWithGoogle } = useAuth()
 
   // Going back from the provider can restore the page from the browser cache.
@@ -18,13 +20,13 @@ export default function GoogleButton({ role, disabled, pending, setPending, setE
     try {
       await signInWithGoogle(role)
     } catch (error) {
-      setError(error.message || 'Could not start Google sign-in. Please try again.')
+      setError(error.message || t('auth.googleStartFailed'))
       setPending(false)
     }
   }
 
   if (import.meta.env.MODE === 'local-review') {
-    return <p className="text-center text-sm text-muted">Google sign-in is available in the web app.</p>
+    return <p className="text-center text-sm text-muted">{t('auth.googleWebOnly')}</p>
   }
 
   return (
@@ -44,11 +46,11 @@ export default function GoogleButton({ role, disabled, pending, setPending, setE
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
           </svg>
         )}
-        {pending ? 'Connecting to Google…' : 'Continue with Google'}
+        {pending ? t('auth.connectingGoogle') : t('auth.continueWithGoogle')}
       </button>
       <div className="flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-hairline" />
-        or use email or phone
+        {t('auth.orUseEmailPhone')}
         <span className="h-px flex-1 bg-hairline" />
       </div>
     </div>

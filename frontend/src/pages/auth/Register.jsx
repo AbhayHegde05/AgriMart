@@ -1,6 +1,7 @@
 // Register Page - Earth, Harvest & Trust Editorial UI
 import { useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, ArrowRight,
@@ -10,6 +11,7 @@ import GoogleButton from './GoogleButton'
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher'
 
 export default function Register() {
+  const { t } = useTranslation('common')
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { signUp, loading: initializing } = useAuth()
@@ -32,11 +34,11 @@ export default function Register() {
     setError('')
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError(t('auth.passwordsMismatch'))
       return
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters')
+      setError(t('auth.passwordTooShort'))
       return
     }
 
@@ -44,14 +46,14 @@ export default function Register() {
     try {
       const { data, error } = await signUp(identifier, password, role)
       if (error) {
-        setError(error.message || 'Registration failed. Please try again.')
+        setError(error.message || t('auth.registrationFailed'))
       } else if (data?.session) {
         navigate('/', { replace: true })
       } else {
         navigate('/verify', { replace: true, state: { identifier: data?.user?.phone || identifier.trim() } })
       }
     } catch {
-      setError('Could not reach sign-in services. Please try again.')
+      setError(t('auth.servicesUnreachable'))
     } finally {
       setLoading(false)
     }
@@ -63,7 +65,7 @@ export default function Register() {
         <div className="flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2 text-muted hover:text-loam text-sm font-medium">
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-            Back to Home
+            {t('nav.backHome')}
           </Link>
           <LanguageSwitcher />
         </div>
@@ -75,13 +77,13 @@ export default function Register() {
             </div>
             <div>
               <h1 className="font-display text-xl font-semibold text-loam leading-none">AgriMart</h1>
-              <p className="text-xs text-muted mt-1">Direct Farm-to-Business Commerce</p>
+              <p className="text-xs text-muted mt-1">{t('auth.directFarmCommerce')}</p>
             </div>
           </div>
 
           <div>
-            <h2 className="text-2xl font-display font-semibold text-loam">Create Account</h2>
-            <p className="text-sm text-muted mt-1">Choose your portal and start trading directly.</p>
+            <h2 className="text-2xl font-display font-semibold text-loam">{t('auth.createAccount')}</h2>
+            <p className="text-sm text-muted mt-1">{t('auth.choosePortalSubtitle')}</p>
           </div>
 
           {/* Role Selection */}
@@ -98,8 +100,8 @@ export default function Register() {
               }`}
             >
               <Tractor className={`w-6 h-6 mb-2 ${role === 'farmer' ? 'text-canopy' : 'text-muted'}`} strokeWidth={1.75} />
-              <span className="block font-semibold text-sm text-loam">Farmer</span>
-              <span className="text-xs text-muted">List &amp; sell produce</span>
+              <span className="block font-semibold text-sm text-loam">{t('auth.farmer')}</span>
+              <span className="text-xs text-muted">{t('auth.roleFarmerDesc')}</span>
             </button>
 
             <button
@@ -114,8 +116,8 @@ export default function Register() {
               }`}
             >
               <Building2 className={`w-6 h-6 mb-2 ${role === 'buyer' ? 'text-canopy' : 'text-muted'}`} strokeWidth={1.75} />
-              <span className="block font-semibold text-sm text-loam">Buyer</span>
-              <span className="text-xs text-muted">Source direct lots</span>
+              <span className="block font-semibold text-sm text-loam">{t('auth.buyer')}</span>
+              <span className="text-xs text-muted">{t('auth.roleBuyerDesc')}</span>
             </button>
           </div>
 
@@ -137,7 +139,7 @@ export default function Register() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="register-id" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-                Email or Phone Number
+                {t('auth.emailOrPhone')}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
@@ -148,7 +150,7 @@ export default function Register() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-surface border border-hairline rounded-xl text-loam placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-canopy text-sm"
-                  placeholder={`name@example.com or +${DEFAULT_COUNTRY}9876543210`}
+                  placeholder={t('auth.emailOrPhonePlaceholder', { code: DEFAULT_COUNTRY })}
                   required
                 />
               </div>
@@ -156,7 +158,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="register-password" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-                Password
+                {t('form.password')}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
@@ -167,12 +169,12 @@ export default function Register() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-10 py-2.5 bg-surface border border-hairline rounded-xl text-loam placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-canopy text-sm"
-                  placeholder="At least 6 characters"
+                  placeholder={t('auth.passwordMinLength')}
                   required
                 />
                 <button
                   type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-loam"
                 >
@@ -183,7 +185,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="register-confirm" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-                Confirm Password
+                {t('form.confirmPassword')}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
@@ -194,7 +196,7 @@ export default function Register() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-surface border border-hairline rounded-xl text-loam placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-canopy text-sm"
-                  placeholder="Confirm your password"
+                  placeholder={t('auth.confirmYourPassword')}
                   required
                 />
               </div>
@@ -202,7 +204,7 @@ export default function Register() {
 
             <div className="flex items-start gap-2 text-xs text-muted py-0.5">
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-status-verified" strokeWidth={1.75} />
-              <span>Instant activation — you will be signed into your portal immediately.</span>
+              <span>{t('auth.instantActivation')}</span>
             </div>
 
             <button
@@ -213,11 +215,11 @@ export default function Register() {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
-                  Creating account...
+                  {t('auth.creatingAccount')}
                 </>
               ) : (
                 <>
-                  Create {role === 'farmer' ? 'Farmer' : 'Buyer'} Account
+                  {t('auth.createRoleAccount', { role: t(role === 'farmer' ? 'auth.farmer' : 'auth.buyer') })}
                   <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </>
               )}
@@ -225,9 +227,9 @@ export default function Register() {
           </form>
 
           <p className="text-center text-muted text-sm">
-            Already have an account?{' '}
+            {t('auth.hasAccount')}{' '}
             <Link to="/login" className="text-canopy hover:underline font-semibold">
-              Sign In
+              {t('auth.signIn')}
             </Link>
           </p>
         </div>

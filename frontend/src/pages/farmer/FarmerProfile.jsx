@@ -5,10 +5,17 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { Loader2, User, Award, FileText, Camera, CheckCircle2, AlertCircle, Save } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
+import { translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
+import FarmLocation from '../../components/farmer/FarmLocation'
+import { samePoint } from '../../lib/farmLocation'
 
 export default function FarmerProfile() {
-  const { t } = useTranslation('farmer')
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const { profile, updateProfile } = useAuth()
+  const [location, setLocation] = useState(profile?.farm_location ?? null)
+  const [mapPending, setMapPending] = useState(false)
   const [formData, setFormData] = useState({
     full_name: '',
     district: '',
@@ -26,6 +33,7 @@ export default function FarmerProfile() {
 
   useEffect(() => {
     if (profile) {
+      setLocation(profile.farm_location ?? null)
       setFormData({
         full_name: profile.full_name || '',
         district: profile.district || '',
@@ -38,9 +46,10 @@ export default function FarmerProfile() {
     setSaving(true)
     setMessage({ type: '', text: '' })
     try {
-      const { error } = await updateProfile(formData)
+      const changed = !samePoint(location, profile?.farm_location)
+      const { error } = await updateProfile(changed ? { ...formData, farm_location: location } : formData)
       if (error) throw error
-      setMessage({ type: 'success', text: 'Profile updated successfully.' })
+      setMessage({ type: 'success', text: t('profile.profileUpdated') })
     } catch (err) {
       setMessage({ type: 'error', text: err.message })
     } finally {
@@ -52,7 +61,7 @@ export default function FarmerProfile() {
     const file = e.target.files[0]
     if (!file) return
     if (file.size > 5 * 1024 * 1024) {
-      setMessage({ type: 'error', text: 'File size must be less than 5MB' })
+      setMessage({ type: 'error', text: t('profile.fileTooLarge') })
       return
     }
 
@@ -69,7 +78,7 @@ export default function FarmerProfile() {
       if (updateError) throw updateError
 
       await updateProfile({ kyc_document_url: fileName })
-      setMessage({ type: 'success', text: 'KYC document uploaded successfully.' })
+      setMessage({ type: 'success', text: t('profile.kycUploadedSuccess') })
     } catch (err) {
       setMessage({ type: 'error', text: err.message })
     } finally {
@@ -81,7 +90,7 @@ export default function FarmerProfile() {
     <div className="max-w-2xl mx-auto space-y-6 pb-12">
       <div className="plane-1 p-6">
         <h1 className="text-3xl font-display font-semibold text-loam">{t('profile.title')}</h1>
-        <p className="text-sm text-muted mt-1">Manage farm location, land size, and KYC verification status.</p>
+        <p className="text-sm text-muted mt-1">{t('profile.subtitle')}</p>
       </div>
 
       <div className="plane-1 p-6 sm:p-7 space-y-6">
@@ -90,14 +99,16 @@ export default function FarmerProfile() {
             <User className="w-8 h-8 text-white" strokeWidth={1.75} />
           </div>
           <div>
-            <h2 className="text-xl font-semibold text-loam">{profile?.full_name || 'Farmer'}</h2>
-            <p className="text-sm text-muted">{profile?.district || 'Karnataka'}</p>
+            <h2 className="text-xl font-semibold text-loam">{profile?.full_name || tc('profile.farmer')}</h2>
+            <p className="text-sm text-muted">
+              {profile?.district ? translateDistrict(td, profile.district) : tc('defaults.karnataka')}
+            </p>
             <div className="flex items-center gap-2 mt-2">
               <Badge variant={profile?.is_verified ? 'success' : 'warning'} size="sm">
                 {profile?.is_verified ? t('profile.verified') : t('profile.notVerified')}
               </Badge>
               <Badge variant="primary" size="sm">
-                <span className="num-tabular">{t('profile.trustScore')}: {profile?.trust_score || 50}%</span>
+                <span className="num-tabular">{t('profile.trustScore')}: {formatLocalizedNumber(profile?.trust_score || 50, i18n.language)}%</span>
               </Badge>
             </div>
           </div>
@@ -121,8 +132,8 @@ export default function FarmerProfile() {
               onChange={(e) => setFormData({ ...formData, district: e.target.value })}
               className="w-full px-4 py-2.5 bg-surface border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
             >
-              <option value="">Select district</option>
-              {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+              <option value="">{t('profile.selectDistrict')}</option>
+              {DISTRICTS.map((d) => <option key={d} value={d}>{translateDistrict(td, d)}</option>)}
             </select>
           </div>
           <div>
@@ -137,24 +148,26 @@ export default function FarmerProfile() {
             />
           </div>
 
-          <button onClick={handleSave} disabled={saving} className="btn-canopy px-5 py-2.5 text-sm gap-2">
+          <FarmLocation value={location} saved={profile?.farm_location ?? null} district={formData.district}
+            onChange={setLocation} onPending={setMapPending} disabled={saving} />
+          <button onClick={handleSave} disabled={saving || mapPending} className="btn-canopy px-5 py-2.5 text-sm gap-2 disabled:opacity-50">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} /> : <Save className="w-4 h-4" strokeWidth={1.75} />}
-            {saving ? 'Saving...' : t('profile.updateProfile')}
+            {saving ? t('profile.saving') : t('profile.updateProfile')}
           </button>
         </div>
       </div>
 
       <div className="plane-1 p-6 space-y-4">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">Order Track Record</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-muted">{t('profile.orderTrackRecord')}</h3>
         <div className="grid grid-cols-2 gap-4">
           <div className="p-4 bg-canvas border border-hairline rounded-xl text-center">
             <Award className="w-7 h-7 text-canopy mx-auto mb-2" strokeWidth={1.75} />
-            <p className="text-2xl font-bold text-loam num-tabular">{profile?.completed_orders || 0}</p>
+            <p className="text-2xl font-bold text-loam num-tabular">{formatLocalizedNumber(profile?.completed_orders || 0, i18n.language)}</p>
             <p className="text-muted text-xs mt-1">{t('profile.completedOrders')}</p>
           </div>
           <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-center">
             <AlertCircle className="w-7 h-7 text-status-dispute mx-auto mb-2" strokeWidth={1.75} />
-            <p className="text-2xl font-bold text-status-dispute num-tabular">{profile?.disputed_orders || 0}</p>
+            <p className="text-2xl font-bold text-status-dispute num-tabular">{formatLocalizedNumber(profile?.disputed_orders || 0, i18n.language)}</p>
             <p className="text-muted text-xs mt-1">{t('profile.disputedOrders')}</p>
           </div>
         </div>
@@ -180,12 +193,12 @@ export default function FarmerProfile() {
           className="w-full py-3 bg-oat hover:bg-canopy-tint border border-hairline text-loam font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors"
         >
           <Camera className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-          <span>{uploading ? 'Uploading...' : t('profile.uploadKyc')}</span>
+          <span>{uploading ? t('profile.uploading') : t('profile.uploadKyc')}</span>
         </button>
         {profile?.kyc_document_url && (
           <p className="text-xs text-status-verified flex items-center gap-1.5 font-semibold">
             <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
-            <span>KYC document uploaded</span>
+            <span>{t('profile.kycUploaded')}</span>
           </p>
         )}
       </div>

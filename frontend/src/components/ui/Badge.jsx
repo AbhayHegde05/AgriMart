@@ -12,6 +12,7 @@ import {
   Package,
   MapPin,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/utils'
 
 export function Badge({ children, variant = 'default', size = 'md', className = '', dot = false, icon }) {
@@ -49,25 +50,29 @@ export function Badge({ children, variant = 'default', size = 'md', className = 
 }
 
 export function StatusBadge({ status, size = 'md' }) {
+  const { t } = useTranslation('common')
   const statusConfig = {
-    pending: { label: 'Pending', variant: 'warning', Icon: Clock },
-    accepted: { label: 'Accepted', variant: 'success', Icon: CheckCircle2 },
-    dispatched: { label: 'Dispatched', variant: 'info', Icon: Truck },
-    completed: { label: 'Completed', variant: 'success', Icon: CheckCircle2 },
-    disputed: { label: 'Disputed', variant: 'danger', Icon: AlertTriangle },
-    active: { label: 'Active', variant: 'success', Icon: CircleDot },
-    inactive: { label: 'Inactive', variant: 'default', Icon: Circle },
-    locked: { label: 'Locked', variant: 'warning', Icon: Lock },
-    released: { label: 'Released', variant: 'success', Icon: Unlock },
-    refunded: { label: 'Refunded', variant: 'danger', Icon: RotateCcw },
-    open: { label: 'Open', variant: 'warning', Icon: FolderOpen },
-    resolved: { label: 'Resolved', variant: 'success', Icon: CheckCircle2 },
-    'picked up': { label: 'Picked Up', variant: 'info', Icon: Package },
-    'in transit': { label: 'In Transit', variant: 'info', Icon: Truck },
-    arrived: { label: 'Arrived', variant: 'success', Icon: MapPin },
+    pending: { labelKey: 'status.pending', variant: 'warning', Icon: Clock },
+    accepted: { labelKey: 'status.accepted', variant: 'success', Icon: CheckCircle2 },
+    dispatched: { labelKey: 'status.dispatched', variant: 'info', Icon: Truck },
+    completed: { labelKey: 'status.completed', variant: 'success', Icon: CheckCircle2 },
+    disputed: { labelKey: 'status.disputed', variant: 'danger', Icon: AlertTriangle },
+    active: { labelKey: 'status.active', variant: 'success', Icon: CircleDot },
+    inactive: { labelKey: 'status.inactive', variant: 'default', Icon: Circle },
+    locked: { labelKey: 'status.locked', variant: 'warning', Icon: Lock },
+    released: { labelKey: 'status.released', variant: 'success', Icon: Unlock },
+    refunded: { labelKey: 'status.refunded', variant: 'danger', Icon: RotateCcw },
+    open: { labelKey: 'status.open', variant: 'warning', Icon: FolderOpen },
+    resolved: { labelKey: 'status.resolved', variant: 'success', Icon: CheckCircle2 },
+    verified: { labelKey: 'status.verified', variant: 'success', Icon: CheckCircle2 },
+    cancelled: { labelKey: 'status.cancelled', variant: 'default', Icon: Circle },
+    'picked up': { labelKey: 'status.pickedUp', variant: 'info', Icon: Package },
+    'in transit': { labelKey: 'status.inTransit', variant: 'info', Icon: Truck },
+    arrived: { labelKey: 'status.arrived', variant: 'success', Icon: MapPin },
   }
 
-  const config = statusConfig[status?.toLowerCase()] || { label: status, variant: 'default' }
+  const key = status?.toLowerCase()
+  const config = statusConfig[key] || { label: status, variant: 'default' }
   const IconComp = config.Icon
 
   return (
@@ -76,16 +81,17 @@ export function StatusBadge({ status, size = 'md' }) {
       size={size}
       icon={IconComp ? <IconComp className="w-3.5 h-3.5" strokeWidth={1.75} /> : null}
     >
-      {config.label}
+      {config.labelKey ? t(config.labelKey) : config.label}
     </Badge>
   )
 }
 
 export function GradeBadge({ grade, size = 'md' }) {
+  const { t } = useTranslation('common')
   const variants = { A: 'success', B: 'warning', C: 'danger' }
   return (
     <Badge variant={variants[grade] || 'default'} size={size}>
-      Grade {grade}
+      {t('grade', { grade })}
     </Badge>
   )
 }

@@ -7,9 +7,12 @@ import { useAuth } from '../../hooks/useAuth'
 import { Plus, Trash2, ToggleLeft, ToggleRight, Loader2, Package, Mic } from 'lucide-react'
 import CropImage from '../../components/ui/CropImage'
 import { GradeBadge, StatusBadge } from '../../components/ui/Badge'
+import { translateCrop, translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 
 export default function InventoryManager() {
-  const { t } = useTranslation('farmer')
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const { profile } = useAuth()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -124,7 +127,7 @@ export default function InventoryManager() {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this listing?')) return
+    if (!confirm(t('inventory.deleteConfirm'))) return
     setDeleting(id)
     try {
       setListings((prev) => prev.filter((l) => l.id !== id))
@@ -162,10 +165,10 @@ export default function InventoryManager() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-display font-semibold text-loam">
-            {t('inventory.title', 'Inventory & Harvest Listings')}
+            {t('inventory.title')}
           </h1>
           <p className="text-muted text-sm mt-1">
-            Manage active produce lots, pricing, and reserved pool quantities.
+            {t('inventory.subtitle')}
           </p>
         </div>
 
@@ -174,11 +177,11 @@ export default function InventoryManager() {
             to="/farmer/kisan-vani"
             className="px-4 py-2.5 bg-surface hover:bg-oat border border-hairline text-loam font-semibold rounded-xl text-xs flex items-center gap-2 transition-colors"
           >
-            <Mic className="w-4 h-4 text-terracotta" strokeWidth={1.75} /> Voice Add
+            <Mic className="w-4 h-4 text-terracotta" strokeWidth={1.75} /> {t('inventory.voiceAdd')}
           </Link>
 
           <Link to="/farmer/create-listing" className="btn-canopy text-xs px-4 py-2.5 gap-2">
-            <Plus className="w-4 h-4" strokeWidth={1.75} /> {t('inventory.addListing', 'Add Listing')}
+            <Plus className="w-4 h-4" strokeWidth={1.75} /> {t('inventory.addListing')}
           </Link>
         </div>
       </div>
@@ -187,9 +190,9 @@ export default function InventoryManager() {
         {listings.length === 0 ? (
           <div className="text-center py-14 px-6 space-y-4">
             <Package className="w-12 h-12 text-muted/50 mx-auto" strokeWidth={1.75} />
-            <p className="text-muted text-sm">{t('inventory.noListings', 'No active produce listings found.')}</p>
+            <p className="text-muted text-sm">{t('inventory.noListings')}</p>
             <Link to="/farmer/kisan-vani" className="btn-canopy text-xs px-5 py-2.5 gap-2">
-              <Mic className="w-4 h-4" strokeWidth={1.75} /> Add via KisanVani
+              <Mic className="w-4 h-4" strokeWidth={1.75} /> {t('inventory.addViaKisanVani')}
             </Link>
           </div>
         ) : (
@@ -197,13 +200,13 @@ export default function InventoryManager() {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-oat border-b border-hairline text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  <th className="py-3.5 px-5">{t('inventory.crop', 'Crop')}</th>
-                  <th className="py-3.5 px-4">{t('inventory.available', 'Available (kg)')}</th>
-                  <th className="py-3.5 px-4">{t('inventory.reserved', 'Reserved (kg)')}</th>
-                  <th className="py-3.5 px-4">{t('inventory.price', 'Price / kg')}</th>
-                  <th className="py-3.5 px-4">{t('inventory.grade', 'AI Grade')}</th>
-                  <th className="py-3.5 px-4">{t('inventory.status', 'Status')}</th>
-                  <th className="py-3.5 px-5 text-right">{t('inventory.actions', 'Actions')}</th>
+                  <th className="py-3.5 px-5">{t('inventory.crop')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.available')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.reserved')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.price')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.grade')}</th>
+                  <th className="py-3.5 px-4">{t('inventory.status')}</th>
+                  <th className="py-3.5 px-5 text-right">{t('inventory.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline text-sm">
@@ -217,14 +220,14 @@ export default function InventoryManager() {
                           className="w-11 h-11 rounded-lg shrink-0"
                         />
                         <div>
-                          <p className="font-semibold text-loam">{listing.crop_type}</p>
-                          <p className="text-xs text-muted">{listing.district || 'Bangalore Urban'}</p>
+                          <p className="font-semibold text-loam">{translateCrop(td, listing.crop_type)}</p>
+                          <p className="text-xs text-muted">{translateDistrict(td, listing.district || 'Bangalore Urban')}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 num-tabular font-semibold text-loam">{listing.qty_avail} kg</td>
-                    <td className="py-3.5 px-4 num-tabular text-muted">{listing.qty_reserved || 0} kg</td>
-                    <td className="py-3.5 px-4 num-tabular font-bold text-canopy">₹{listing.price}/kg</td>
+                    <td className="py-3.5 px-4 num-tabular font-semibold text-loam">{formatLocalizedNumber(listing.qty_avail, i18n.language)} {tc('units.kg')}</td>
+                    <td className="py-3.5 px-4 num-tabular text-muted">{formatLocalizedNumber(listing.qty_reserved || 0, i18n.language)} {tc('units.kg')}</td>
+                    <td className="py-3.5 px-4 num-tabular font-bold text-canopy">₹{formatLocalizedNumber(listing.price, i18n.language)}/{tc('units.kg')}</td>
                     <td className="py-3.5 px-4">
                       <GradeBadge grade={listing.ai_grade || 'A'} size="sm" />
                     </td>
@@ -237,7 +240,8 @@ export default function InventoryManager() {
                           onClick={() => handleToggle(listing)}
                           disabled={toggling === listing.id}
                           className="p-2 text-muted hover:text-canopy hover:bg-canopy-tint rounded-lg transition-colors"
-                          title="Toggle active status"
+                          title={t('inventory.toggleStatus')}
+                          aria-label={t('inventory.toggleStatus')}
                         >
                           {listing.is_active ? (
                             <ToggleRight className="w-5 h-5 text-canopy" strokeWidth={1.75} />
@@ -249,7 +253,8 @@ export default function InventoryManager() {
                           onClick={() => handleDelete(listing.id)}
                           disabled={deleting === listing.id}
                           className="p-2 text-muted hover:text-status-dispute hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete Listing"
+                          title={t('inventory.deleteListing')}
+                          aria-label={t('inventory.deleteListing')}
                         >
                           <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                         </button>

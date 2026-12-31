@@ -1,6 +1,7 @@
 // Login Page - Earth, Harvest & Trust Editorial UI with 1-click Demo Login
 import { useState } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, ArrowRight,
@@ -10,6 +11,7 @@ import GoogleButton from './GoogleButton'
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher'
 
 export default function Login() {
+  const { t } = useTranslation('common')
   const navigate = useNavigate()
   const { signIn, signInDemo, loading: initializing, user } = useAuth()
   const location = useLocation()
@@ -37,12 +39,12 @@ export default function Login() {
     try {
       const { data, error } = await signIn(identifier, password)
       if (error || !data?.session) {
-        setError(error?.message || 'Sign-in failed. Please try again.')
+        setError(error?.message || t('auth.signInFailed'))
       } else {
         navigate('/', { replace: true })
       }
     } catch {
-      setError('Could not reach sign-in services. Please try again.')
+      setError(t('auth.servicesUnreachable'))
     } finally {
       setLoading(false)
     }
@@ -54,7 +56,7 @@ export default function Login() {
         <div className="flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2 text-muted hover:text-loam text-sm font-medium transition-colors">
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-            Back to Home
+            {t('nav.backHome')}
           </Link>
           <LanguageSwitcher />
         </div>
@@ -66,13 +68,13 @@ export default function Login() {
             </div>
             <div>
               <h1 className="font-display text-xl font-semibold text-loam leading-none">AgriMart</h1>
-              <p className="text-xs text-muted mt-1">Direct Agricultural Commerce</p>
+              <p className="text-xs text-muted mt-1">{t('auth.directAgriCommerce')}</p>
             </div>
           </div>
 
           <div>
-            <h2 className="text-2xl font-display font-semibold text-loam">Welcome back</h2>
-            <p className="text-sm text-muted mt-1">Sign in to access your marketplace workspace</p>
+            <h2 className="text-2xl font-display font-semibold text-loam">{t('auth.welcomeBack')}</h2>
+            <p className="text-sm text-muted mt-1">{t('auth.loginSubtitle')}</p>
           </div>
 
           {error && (
@@ -92,7 +94,7 @@ export default function Login() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="login-id" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-                Email or Phone Number
+                {t('auth.emailOrPhone')}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
@@ -103,7 +105,7 @@ export default function Login() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className="w-full pl-10 pr-4 py-2.5 bg-surface border border-hairline rounded-xl text-loam placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-canopy text-sm"
-                  placeholder={`name@example.com or +${DEFAULT_COUNTRY}9876543210`}
+                  placeholder={t('auth.emailOrPhonePlaceholder', { code: DEFAULT_COUNTRY })}
                   required
                 />
               </div>
@@ -111,7 +113,7 @@ export default function Login() {
 
             <div>
               <label htmlFor="login-password" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-                Password
+                {t('form.password')}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
@@ -122,12 +124,12 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-10 py-2.5 bg-surface border border-hairline rounded-xl text-loam placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-canopy text-sm"
-                  placeholder="Enter your password"
+                  placeholder={t('auth.enterPassword')}
                   required
                 />
                 <button
                   type="button"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-loam"
                 >
@@ -144,11 +146,11 @@ export default function Login() {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
-                  Signing in...
+                  {t('auth.signingIn')}
                 </>
               ) : (
                 <>
-                  Sign In to Dashboard
+                  {t('auth.signInToDashboard')}
                   <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </>
               )}
@@ -156,16 +158,16 @@ export default function Login() {
           </form>
 
           <p className="text-center text-muted text-sm">
-            New to AgriMart?{' '}
+            {t('auth.newToAgriMart')}{' '}
             <Link to="/register" className="text-canopy hover:underline font-semibold">
-              Create an account
+              {t('auth.createAnAccount')}
             </Link>
           </p>
 
           {/* 1-Click Demo Access */}
           <div className="p-3 bg-oat rounded-xl border border-hairline space-y-2.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Explore a local demo
+              {t('auth.exploreDemo')}
             </p>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -175,7 +177,7 @@ export default function Login() {
                 className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
               >
                 <Tractor className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">Farmer</span>
+                <span className="text-loam font-semibold text-xs">{t('auth.demoFarmer')}</span>
               </button>
 
               <button
@@ -185,7 +187,7 @@ export default function Login() {
                 className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
               >
                 <Building2 className="w-4 h-4 text-terracotta" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">Buyer</span>
+                <span className="text-loam font-semibold text-xs">{t('auth.demoBuyer')}</span>
               </button>
 
               <button
@@ -195,7 +197,7 @@ export default function Login() {
                 className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
               >
                 <Shield className="w-4 h-4 text-loam" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">Admin</span>
+                <span className="text-loam font-semibold text-xs">{t('auth.demoAdmin')}</span>
               </button>
             </div>
           </div>

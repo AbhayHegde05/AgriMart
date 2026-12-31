@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, AlertCircle } from 'lucide-react'
 import { cn } from '../../lib/utils'
 
@@ -7,12 +8,14 @@ const Select = forwardRef(({
   error,
   helperText,
   options = [],
-  placeholder = 'Select...',
+  placeholder,
   className = '',
   fullWidth = true,
   searchable = false,
   ...props
 }, ref) => {
+  const { t } = useTranslation('common')
+  const placeholderText = placeholder ?? t('select.placeholder')
   const id = props.id || props.name || `select-${Math.random().toString(36).substring(7)}`
   const errorId = `${id}-error`
   const helperId = `${id}-helper`
@@ -44,7 +47,7 @@ const Select = forwardRef(({
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           {...props}
         >
-          <option value="" disabled>{placeholder}</option>
+          <option value="" disabled>{placeholderText}</option>
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}

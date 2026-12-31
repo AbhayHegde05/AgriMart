@@ -1,6 +1,12 @@
 // Admin Portal — Platform Metrics & Marketplace Operations Overview
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
+import {
+  translateCrop,
+  translateDistrict,
+  formatLocalizedNumber,
+} from '../../lib/i18nData'
 import {
   Users, ShoppingBag, IndianRupee, ShieldCheck, AlertTriangle,
   TrendingUp, Package, CheckCircle2, Shield, RefreshCw, Tractor, Building2
@@ -35,6 +41,8 @@ const DEMO_METRICS = {
 }
 
 function SystemMetrics() {
+  const { t, i18n } = useTranslation(['admin', 'common'])
+  const { t: td } = useTranslation('data')
   const [metrics, setMetrics] = useState(DEMO_METRICS)
   const [loading, setLoading] = useState(true)
   const [sourceMode, setSourceMode] = useState('live')
@@ -84,7 +92,7 @@ function SystemMetrics() {
 
       const cropMap = {}
       listings.forEach(l => {
-        const key = l.crop_type || 'Other'
+        const key = l.crop_type || t('metrics.otherCrop')
         cropMap[key] = (cropMap[key] || 0) + 1
       })
       const totalL = listings.length || 1
@@ -118,30 +126,30 @@ function SystemMetrics() {
   }
 
   const kpiCards = [
-    { label: 'Gross Merchandise Value', value: `₹${metrics.gmv.toLocaleString('en-IN')}`, icon: IndianRupee, tone: 'text-canopy' },
-    { label: 'Escrow Locked Balance', value: `₹${metrics.escrowLocked.toLocaleString('en-IN')}`, icon: Shield, tone: 'text-terracotta' },
-    { label: 'Registered Farmers', value: metrics.totalFarmers, sub: `${metrics.verifiedFarmers} verified`, icon: Tractor, tone: 'text-canopy' },
-    { label: 'Wholesale & Retail Buyers', value: metrics.totalBuyers, icon: Building2, tone: 'text-loam' },
-    { label: 'Active Harvest Lots', value: metrics.activeListings, icon: ShoppingBag, tone: 'text-canopy' },
-    { label: 'Completed Settlements', value: metrics.completedOrders, sub: `${metrics.pendingOrders} in flight`, icon: CheckCircle2, tone: 'text-status-verified' },
-    { label: 'Average Farmer Trust', value: `${metrics.avgTrustScore}/100`, icon: ShieldCheck, tone: 'text-status-verified' },
-    { label: 'Total Platform Orders', value: metrics.totalOrders, icon: Package, tone: 'text-loam' }
+    { label: t('metrics.kpi.gmv'), value: `₹${formatLocalizedNumber(metrics.gmv, i18n.language)}`, icon: IndianRupee, tone: 'text-canopy' },
+    { label: t('metrics.kpi.escrowLocked'), value: `₹${formatLocalizedNumber(metrics.escrowLocked, i18n.language)}`, icon: Shield, tone: 'text-terracotta' },
+    { label: t('metrics.kpi.registeredFarmers'), value: formatLocalizedNumber(metrics.totalFarmers, i18n.language), sub: t('metrics.verifiedCount', { verified: formatLocalizedNumber(metrics.verifiedFarmers, i18n.language) }), icon: Tractor, tone: 'text-canopy' },
+    { label: t('metrics.kpi.wholesaleBuyers'), value: formatLocalizedNumber(metrics.totalBuyers, i18n.language), icon: Building2, tone: 'text-loam' },
+    { label: t('metrics.kpi.activeLots'), value: formatLocalizedNumber(metrics.activeListings, i18n.language), icon: ShoppingBag, tone: 'text-canopy' },
+    { label: t('metrics.kpi.completedSettlements'), value: formatLocalizedNumber(metrics.completedOrders, i18n.language), sub: t('metrics.inFlightCount', { pending: formatLocalizedNumber(metrics.pendingOrders, i18n.language) }), icon: CheckCircle2, tone: 'text-status-verified' },
+    { label: t('metrics.kpi.avgTrust'), value: `${formatLocalizedNumber(metrics.avgTrustScore, i18n.language)}/100`, icon: ShieldCheck, tone: 'text-status-verified' },
+    { label: t('metrics.kpi.totalOrders'), value: formatLocalizedNumber(metrics.totalOrders, i18n.language), icon: Package, tone: 'text-loam' }
   ]
 
   return (
     <div className="space-y-6 pb-16">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Operations Command</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Platform Metrics</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('metrics.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('metrics.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Live throughput across verified farmers, escrow balances, and district harvest supply.
+            {t('metrics.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <span className="px-3 py-1.5 rounded-lg bg-oat border border-hairline text-xs font-medium text-loam">
-            {sourceMode === 'live' ? 'Live Database Sync' : 'Operational Snapshot'}
+            {sourceMode === 'live' ? t('metrics.liveSync') : t('metrics.snapshot')}
           </span>
           <button
             type="button"
@@ -150,7 +158,7 @@ function SystemMetrics() {
             className="px-3.5 py-2 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
-            Refresh
+            {t('common:actions.refresh')}
           </button>
         </div>
       </div>
@@ -179,8 +187,8 @@ function SystemMetrics() {
         <div className="plane-1 p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-xl font-semibold text-loam">Active Crop Mix</h2>
-              <p className="text-xs text-muted mt-0.5">Distribution of current harvest listings by commodity</p>
+              <h2 className="font-display text-xl font-semibold text-loam">{t('metrics.cropMixTitle')}</h2>
+              <p className="text-xs text-muted mt-0.5">{t('metrics.cropMixSubtitle')}</p>
             </div>
             <TrendingUp className="w-5 h-5 text-canopy" strokeWidth={1.75} />
           </div>
@@ -189,8 +197,8 @@ function SystemMetrics() {
             {metrics.cropDistribution.map((row) => (
               <div key={row.crop} className="space-y-1.5">
                 <div className="flex justify-between text-xs">
-                  <span className="font-medium text-loam">{row.crop}</span>
-                  <span className="font-mono text-muted num-tabular">{row.count} lots ({row.share}%)</span>
+                  <span className="font-medium text-loam">{translateCrop(td, row.crop)}</span>
+                  <span className="font-mono text-muted num-tabular">{t('metrics.lotsShare', { lots: formatLocalizedNumber(row.count, i18n.language), share: formatLocalizedNumber(row.share, i18n.language) })}</span>
                 </div>
                 <div className="h-2.5 rounded-full bg-oat overflow-hidden">
                   <div
@@ -206,8 +214,8 @@ function SystemMetrics() {
         <div className="plane-1 p-6 space-y-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-display text-xl font-semibold text-loam">Top Originating Districts</h2>
-              <p className="text-xs text-muted mt-0.5">Verified trade settlement volume by agricultural hub</p>
+              <h2 className="font-display text-xl font-semibold text-loam">{t('metrics.districtsTitle')}</h2>
+              <p className="text-xs text-muted mt-0.5">{t('metrics.districtsSubtitle')}</p>
             </div>
             <Users className="w-5 h-5 text-terracotta" strokeWidth={1.75} />
           </div>
@@ -219,10 +227,10 @@ function SystemMetrics() {
                   <span className="w-6 h-6 rounded-md bg-surface border border-hairline flex items-center justify-center font-mono text-xs font-semibold text-loam num-tabular">
                     {idx + 1}
                   </span>
-                  <span className="text-sm font-medium text-loam">{row.district}</span>
+                  <span className="text-sm font-medium text-loam">{translateDistrict(td, row.district)}</span>
                 </div>
                 <span className="font-mono text-sm font-semibold text-canopy num-tabular">
-                  ₹{row.gmv.toLocaleString('en-IN')}
+                  ₹{formatLocalizedNumber(row.gmv, i18n.language)}
                 </span>
               </div>
             ))}
@@ -235,14 +243,14 @@ function SystemMetrics() {
         <div className="flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-terracotta shrink-0 mt-0.5" strokeWidth={1.75} />
           <div>
-            <p className="text-sm font-semibold text-loam">Automated Anomaly & RLS Protection Active</p>
+            <p className="text-sm font-semibold text-loam">{t('metrics.complianceTitle')}</p>
             <p className="text-xs text-muted mt-0.5">
-              All farmer and buyer listings pass APMC price-deviation screening and PostgreSQL Row-Level Security enforcement.
+              {t('metrics.complianceDesc')}
             </p>
           </div>
         </div>
         <span className="text-xs font-mono font-medium text-status-verified shrink-0">
-          {metrics.totalUsers} Total Accounts
+          {t('metrics.totalAccounts', { total: formatLocalizedNumber(metrics.totalUsers, i18n.language) })}
         </span>
       </div>
     </div>

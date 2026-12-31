@@ -1,0 +1,160 @@
+{
+  "nav": {
+    "menu": "Menu",
+    "close": "Close",
+    "main": "Main",
+    "forFarmers": "For farmers",
+    "forBuyers": "For buyers",
+    "kisanVani": "KisanVani",
+    "pricesSavings": "Prices & savings",
+    "escrow": "Escrow",
+    "faqs": "FAQs",
+    "createAccount": "Create account",
+    "replayGrowth": "Replay growth",
+    "dashboard": "Dashboard",
+    "signIn": "Sign in"
+  },
+  "hero": {
+    "stageAria": "AgriMart",
+    "caption": "Direct farm trade",
+    "cornerTitle1": "For farmers.",
+    "cornerTitle2": "For buyers.",
+    "cornerCopy": "List your harvest, compare prices and agree on a deal directly.",
+    "getStarted": "Get started",
+    "explore": "Explore",
+    "question": "What if your harvest went straight to the buyer?",
+    "meet": "Meet AgriMart"
+  },
+  "trade": {
+    "farmersSetPrice1": "Farmers set",
+    "farmersSetPrice2": "their price.",
+    "buyersMakeOffer1": "Buyers make",
+    "buyersMakeOffer2": "an offer."
+  },
+  "farmers": {
+    "chapter": "01 \u00a0 / \u00a0 For farmers",
+    "title1": "Sell straight",
+    "title2": "from the farm",
+    "copy": "Check leaf health with Crop Doctor, list your harvest by voice and manage orders through dispatch and payout.",
+    "sellCrops": "Sell crops",
+    "signIn": "Farmer sign in",
+    "imageAlt": "Farmer overlooking a tomato field at sunset"
+  },
+  "buyers": {
+    "chapter": "02 \u00a0 / \u00a0 For buyers",
+    "title1": "Know who grows",
+    "title2": "your produce",
+    "copy": "Find fresh lots by crop, district and grade. Compare prices, make an offer and follow delivery from the farm gate.",
+    "buyProduce": "Buy produce",
+    "signIn": "Buyer sign in",
+    "imageAlt": "Freshly harvested potatoes in a farmer\u2019s hands"
+  },
+  "voice": {
+    "title1": "List by voice",
+    "title2": "with KisanVani",
+    "subtitle": "Choose a language to see how a spoken offer becomes a crop listing.",
+    "examplesAria": "Voice listing examples",
+    "crop": "Crop",
+    "quantity": "Quantity",
+    "price": "Price",
+    "district": "District",
+    "listCrop": "List a crop",
+    "samples": {
+      "english": {
+        "label": "English",
+        "spoken": "\"List 30 kg of tomato, 25 rs per kg in Bangalore\"",
+        "crop": "Tomato",
+        "quantity": "30 kg",
+        "price": "\u20b925/kg",
+        "district": "Bangalore Urban"
+      },
+      "hindi": {
+        "label": "Hindi",
+        "spoken": "\"5 quintal pyaaz, 30 rs/kg in Mysore\"",
+        "crop": "Onion",
+        "quantity": "500 kg",
+        "price": "\u20b930/kg",
+        "district": "Mysore"
+      },
+      "kannada": {
+        "label": "Kannada",
+        "spoken": "\"200 \u0c95\u0cbf\u0cb2\u0ccb \u0c9f\u0cca\u0cae\u0ccd\u0caf\u0cbe\u0c9f\u0cca 28 \u0cb0\u0cc2\u0caa\u0cbe\u0caf\u0cbf \u0cac\u0cc6\u0c82\u0c97\u0cb3\u0cc2\u0cb0\u0cbf\u0ca8\u0cb2\u0ccd\u0cb2\u0cbf\"",
+        "crop": "Tomato",
+        "quantity": "200 kg",
+        "price": "\u20b928/kg",
+        "district": "Bangalore Urban"
+      }
+    }
+  },
+  "prices": {
+    "title1": "Compare farm",
+    "title2": "and mandi prices",
+    "subtitle": "Sample prices in rupees per kilogram. Choose a crop to estimate savings on a lot.",
+    "crop": "Crop",
+    "district": "District",
+    "farm": "Farm",
+    "apmc": "APMC",
+    "orderQty": "Order quantity",
+    "orderQtyAria": "Order quantity in kilograms",
+    "farmPrice": "Farm price",
+    "farmPriceAria": "Farm price in rupees per kilogram",
+    "savingsOn": "Estimated savings on {{crop}} at a sample mandi rate of \u20b9{{benchmark}}/kg.",
+    "savingsDefault": "Estimated savings at a sample mandi rate of \u20b9{{benchmark}}/kg (24% above the farm price, rounded).",
+    "joinBuyer": "Join as a buyer",
+    "crops": {
+      "tomato": "Tomato",
+      "onion": "Onion",
+      "rice": "Rice",
+      "potato": "Potato",
+      "chilli": "Chilli"
+    }
+  },
+  "escrow": {
+    "title": "How escrow works",
+    "caption": "From order to payout",
+    "steps": {
+      "one": {
+        "title": "Payment held",
+        "desc": "The buyer funds the order before the produce leaves the farm."
+      },
+      "two": {
+        "title": "Farm dispatch",
+        "desc": "The farmer packs the lot and updates its dispatch status."
+      },
+      "three": {
+        "title": "Delivery check",
+        "desc": "The buyer checks the weight and grade against the order."
+      },
+      "four": {
+        "title": "Farmer payout",
+        "desc": "After confirmation, the farmer can track the payout in the wallet."
+      }
+    }
+  },
+  "faq": {
+    "title": "Questions",
+    "items": {
+      "one": {
+        "q": "Can I list a crop by voice?",
+        "a": "Yes. Open KisanVani in the farmer portal and say the crop, quantity, price and district in Kannada, Hindi or English. Review the details before publishing."
+      },
+      "two": {
+        "q": "How can I compare prices?",
+        "a": "Choose a crop in the sample table to compare the direct price with an illustrative mandi price. In the buyer marketplace you can compare individual lots by price, grade and district."
+      },
+      "three": {
+        "q": "Where can I track an order?",
+        "a": "Buyers can open Active Orders to track delivery. Farmers can manage orders and dispatches from their dashboard."
+      },
+      "four": {
+        "q": "What if the delivery differs from my order?",
+        "a": "Check the quantity and grade before confirming delivery. Report discrepancies for review through the order\u2019s dispute process."
+      }
+    }
+  },
+  "footer": {
+    "backToTop": "Back to top \u2191",
+    "signIn": "Sign in",
+    "createAccount": "Create account"
+  }
+}

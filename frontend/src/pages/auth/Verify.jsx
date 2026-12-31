@@ -1,10 +1,12 @@
 // Verify Page - Earth, Harvest & Trust Editorial UI
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { Loader2, ShieldCheck } from 'lucide-react'
 
 export default function Verify() {
+  const { t } = useTranslation('common')
   const location = useLocation()
   const navigate = useNavigate()
   const identifier = location.state?.identifier
@@ -28,7 +30,7 @@ export default function Verify() {
       navigate('/role-select', { replace: true })
     } catch (err) {
       console.error('Verification failed:', err)
-      setError(err.error_description || err.message || 'Verification failed')
+      setError(err.error_description || err.message || t('auth.verificationFailed'))
     } finally {
       setLoading(false)
     }
@@ -38,7 +40,7 @@ export default function Verify() {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="plane-1 p-6 max-w-md w-full text-center">
-          <p className="text-sm text-muted">No account details provided. Please start registration again.</p>
+          <p className="text-sm text-muted">{t('auth.verifyNoDetails')}</p>
         </div>
       </div>
     )
@@ -51,9 +53,9 @@ export default function Verify() {
           <ShieldCheck className="w-6 h-6 text-canopy" strokeWidth={1.75} />
         </div>
         <div>
-          <h2 className="text-2xl font-display font-semibold text-loam">Verify your account</h2>
+          <h2 className="text-2xl font-display font-semibold text-loam">{t('auth.verifyTitle')}</h2>
           <p className="text-sm text-muted mt-1">
-            {isEmail ? 'Open the confirmation link or enter the code sent to ' : 'Enter the code sent to '}
+            {isEmail ? t('auth.verifyEmailPrompt') : t('auth.verifyPhonePrompt')}
             <span className="font-semibold text-loam">{identifier}</span>
           </p>
         </div>
@@ -78,14 +80,14 @@ export default function Verify() {
             {loading ? (
               <>
                 <Loader2 className="animate-spin w-4 h-4 mr-2" strokeWidth={1.75} />
-                Verifying...
+                {t('auth.verifying')}
               </>
-            ) : 'Verify Account'}
+            ) : t('auth.verifyAccount')}
           </button>
         </form>
 
         <p className="text-xs text-muted">
-          Already confirmed? <Link to="/login" className="font-semibold text-canopy">Sign in</Link>
+          {t('auth.alreadyConfirmed')} <Link to="/login" className="font-semibold text-canopy">{t('auth.signIn')}</Link>
         </p>
       </div>
     </div>

@@ -11,11 +11,11 @@ import Notifications from './ui/Notifications'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 
 const navigation = [
-  { name: 'market', href: '/buyer/market', icon: Store, label: 'Market Catalog' },
-  { name: 'cart', href: '/buyer/cart', icon: ShoppingCart, label: 'Cart & Pools' },
-  { name: 'orders', href: '/buyer/orders', icon: Truck, label: 'Active Orders' },
-  { name: 'chatbot', href: '/buyer/chatbot', icon: MessageSquare, label: 'Demand Forecast' },
-  { name: 'profile', href: '/buyer/profile', icon: User, label: 'Business Profile' },
+  { name: 'market', href: '/buyer/market', icon: Store, labelKey: 'layout.marketCatalog' },
+  { name: 'cart', href: '/buyer/cart', icon: ShoppingCart, labelKey: 'layout.cartPools' },
+  { name: 'orders', href: '/buyer/orders', icon: Truck, labelKey: 'layout.activeOrders' },
+  { name: 'chatbot', href: '/buyer/chatbot', icon: MessageSquare, labelKey: 'layout.demandForecast' },
+  { name: 'profile', href: '/buyer/profile', icon: User, labelKey: 'layout.businessProfile' },
 ]
 
 export default function BuyerLayout() {
@@ -28,7 +28,7 @@ export default function BuyerLayout() {
 
   const currentNav =
     navigation.find((n) => location.pathname === n.href || location.pathname.startsWith(n.href + '/')) ||
-    { label: 'Buyer Portal' }
+    { labelKey: 'layout.buyerPortal' }
 
   const handleSignOut = async () => {
     await signOut()
@@ -41,7 +41,7 @@ export default function BuyerLayout() {
         className={`fixed inset-y-0 left-0 z-40 bg-oat border-r border-hairline transform transition-all duration-200 ease-tactile lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'w-20' : 'w-64'}`}
-        aria-label="Buyer navigation"
+        aria-label={t('layout.buyerNavigation')}
       >
         <div className="flex flex-col h-full">
           <div className="h-16 px-4 border-b border-hairline flex items-center justify-between">
@@ -54,29 +54,30 @@ export default function BuyerLayout() {
                   <span className="font-display text-lg font-semibold text-loam block leading-none">
                     AgriMart
                   </span>
-                  <span className="text-[11px] text-muted font-medium">Buyer Commerce</span>
+                  <span className="text-[11px] text-muted font-medium">{t('layout.buyerCommerce')}</span>
                 </div>
               )}
             </Link>
             <button
               onClick={() => setCollapsed((c) => !c)}
               className="hidden lg:inline-flex p-1.5 rounded-lg text-muted hover:text-loam hover:bg-surface/70"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
               {collapsed ? <ChevronRight className="w-4 h-4" strokeWidth={1.75} /> : <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />}
             </button>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation">
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation" aria-label={t('layout.buyerMainNavigation')}>
             {navigation.map((item) => {
               const Icon = item.icon
+              const label = t(item.labelKey)
               const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
               return (
                 <Link
                   key={item.name}
                   to={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${
                     isActive
                       ? 'bg-canopy-tint text-canopy border border-canopy/15'
@@ -84,7 +85,7 @@ export default function BuyerLayout() {
                   } ${collapsed ? 'justify-center' : ''}`}
                 >
                   <Icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="truncate">{label}</span>}
                 </Link>
               )
             })}
@@ -98,9 +99,9 @@ export default function BuyerLayout() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-loam truncate">
-                    {profile?.biz_name || profile?.full_name || 'Wholesale Buyer'}
+                    {profile?.biz_name || profile?.full_name || t('layout.wholesaleBuyer')}
                   </p>
-                  <p className="text-[11px] text-muted capitalize">{profile?.buyer_type || 'Buyer'}</p>
+                  <p className="text-[11px] text-muted capitalize">{profile?.buyer_type || t('layout.buyer')}</p>
                 </div>
               </div>
             </div>
@@ -119,17 +120,17 @@ export default function BuyerLayout() {
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="lg:hidden p-2 rounded-xl border border-hairline text-loam hover:bg-oat"
-                aria-label="Toggle menu"
+                aria-label={t('nav.toggleMenu')}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.75} /> : <Menu className="w-5 h-5" strokeWidth={1.75} />}
               </button>
 
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted truncate">
+              <nav aria-label={t('layout.breadcrumb')} className="flex items-center gap-1.5 text-xs text-muted truncate">
                 <Link to="/" className="hover:text-loam font-medium hidden sm:inline">AgriMart</Link>
                 <ChevronRight className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <Link to="/buyer/market" className="hover:text-loam font-medium hidden sm:inline">Buyer</Link>
+                <Link to="/buyer/market" className="hover:text-loam font-medium hidden sm:inline">{t('profile.buyer')}</Link>
                 <ChevronRight className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <span className="font-semibold text-loam truncate">{currentNav.label}</span>
+                <span className="font-semibold text-loam truncate">{t(currentNav.labelKey)}</span>
               </nav>
             </div>
 
@@ -140,7 +141,7 @@ export default function BuyerLayout() {
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-oat"
-                  aria-label="Account menu"
+                  aria-label={t('nav.accountMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
                     <User className="w-4 h-4 text-white" strokeWidth={1.75} />
@@ -156,14 +157,14 @@ export default function BuyerLayout() {
                         className="flex items-center gap-2 px-4 py-2 text-sm text-loam hover:bg-oat"
                       >
                         <Settings className="w-4 h-4 text-muted" strokeWidth={1.75} />
-                        Business Profile
+                        {t('layout.businessProfile')}
                       </Link>
                       <button
                         onClick={handleSignOut}
                         className="w-full text-left px-4 py-2 text-sm text-status-dispute hover:bg-oat flex items-center gap-2"
                       >
                         <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                        Sign Out
+                        {t('nav.signOut')}
                       </button>
                     </div>
                   </>

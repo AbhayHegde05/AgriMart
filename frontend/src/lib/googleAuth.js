@@ -18,10 +18,16 @@ export async function startGoogleSignIn(auth, role, browser = window, env = {
   }
   // Check the public provider list before leaving AgriMart. A disabled provider
   // otherwise leaves the user on a Supabase JSON error page.
-  const settings = await fetch(`${env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/auth/v1/settings`, {
+  const response = await fetch(`${env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/auth/v1/settings`, {
     headers: { apikey: env.VITE_SUPABASE_ANON_KEY },
     signal: AbortSignal.timeout(10000)
-  }).then(response => response.ok ? response.json() : null).catch(() => null)
+  }).catch(() => null)
+  if (!response) throw new Error('Could not reach sign-in services. Please try again.')
+  if (response.status === 401 || response.status === 403) {
+    throw new Error('Google sign-in is not configured correctly for this site. Please try again later.')
+  }
+  if (!response.ok) throw new Error('Could not reach sign-in services. Please try again.')
+  const settings = await response.json().catch(() => null)
   if (!settings) throw new Error('Could not reach sign-in services. Please try again.')
   if (!settings.external?.google) {
     throw new Error('Google sign-in is unavailable. Use your email or phone for now.')

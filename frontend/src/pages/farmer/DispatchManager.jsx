@@ -1,17 +1,23 @@
 // DispatchManager - Farmer Delivery & Logistics Tracking
 import { useState, useEffect } from 'react'
+import { normalizeOrder } from '../../lib/orderData'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import { Loader2, Truck, MapPin, CheckCircle2 } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui/Badge'
+import { translateCrop, translateDataValue, formatLocalizedNumber } from '../../lib/i18nData'
 
 const DISPATCH_STATUSES = [
-  { key: 'Picked Up', label: 'Picked Up by Logistics' },
-  { key: 'In Transit', label: 'In Transit on Highway' },
-  { key: 'Arrived', label: 'Delivered at Buyer Warehouse' },
+  { key: 'Picked Up', labelKey: 'dispatch.statuses.pickedUpLogistics' },
+  { key: 'In Transit', labelKey: 'dispatch.statuses.inTransitHighway' },
+  { key: 'Arrived', labelKey: 'dispatch.statuses.arrivedWarehouse' },
 ]
 
 export default function DispatchManager() {
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const { profile } = useAuth()
   const { success: showSuccess } = useToast()
 
@@ -28,7 +34,7 @@ export default function DispatchManager() {
 
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      list = [...stored]
+      list = stored.map(normalizeOrder)
     } catch (e) {}
 
     if (list.length === 0) {
@@ -81,7 +87,7 @@ export default function DispatchManager() {
 
     setDispatches(updated)
     localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
-    showSuccess('Dispatch status updated')
+    showSuccess(t('dispatch.dispatchUpdated'))
   }
 
   if (loading) {
@@ -95,21 +101,24 @@ export default function DispatchManager() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       <div>
-        <h1 className="text-3xl font-display font-semibold text-loam">Dispatch &amp; Logistics Manager</h1>
-        <p className="text-muted text-sm mt-1">Assign transport drivers, vehicle numbers, and update transit stages.</p>
+        <h1 className="text-3xl font-display font-semibold text-loam">{t('dispatch.title')}</h1>
+        <p className="text-muted text-sm mt-1">{t('dispatch.subtitle')}</p>
       </div>
 
       {dispatches.length === 0 ? (
         <div className="plane-1 p-12 text-center space-y-3">
           <Truck className="w-12 h-12 text-muted/50 mx-auto" strokeWidth={1.75} />
-          <h3 className="text-lg font-semibold text-loam">No active dispatches right now</h3>
-          <p className="text-muted text-sm">Accepted orders appear here for logistics tracking.</p>
+          <h3 className="text-lg font-semibold text-loam">{t('dispatch.emptyTitle')}</h3>
+          <p className="text-muted text-sm">{t('dispatch.emptyDesc')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           {dispatches.map((dispatch) => {
-            const crop = dispatch.crop_type || dispatch.produce_listings?.crop_type || 'Tomato (Grade A)'
-            const buyerName = dispatch.buyer_name || dispatch.buyers?.full_name || 'Verified Buyer'
+            const crop = translateCrop(
+              td,
+              dispatch.crop_type || dispatch.produce_listings?.crop_type || 'Tomato (Grade A)'
+            )
+            const buyerName = dispatch.buyer_name || dispatch.buyers?.full_name || tc('defaults.verifiedBuyer')
             const currentTransit = dispatch.dispatch_status || 'Picked Up'
 
             return (
@@ -118,7 +127,7 @@ export default function DispatchManager() {
                   <div>
                     <div className="flex items-center gap-2.5">
                       <span className="num-tabular text-xs font-semibold text-muted">
-                        Order {dispatch.id.slice(0, 10)}
+                        {t('dispatch.orderLabel', { id: dispatch.id.slice(0, 10) })}
                       </span>
                       <StatusBadge status={dispatch.status} size="sm" />
                     </div>
@@ -126,41 +135,41 @@ export default function DispatchManager() {
                   </div>
 
                   <div className="text-left sm:text-right">
-                    <span className="text-xs text-muted font-medium block">Escrow Value</span>
+                    <span className="text-xs text-muted font-medium block">{t('dispatch.escrowValue')}</span>
                     <span className="text-xl font-bold text-canopy num-tabular">
-                      ₹{dispatch.total_cost?.toLocaleString('en-IN')}
+                      ₹{formatLocalizedNumber(dispatch.total_cost, i18n.language)}
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                   <div className="p-3.5 bg-canvas rounded-xl border border-hairline space-y-1">
-                    <p className="font-semibold text-muted uppercase text-[10px] tracking-wider">Buyer Destination</p>
+                    <p className="font-semibold text-muted uppercase text-[10px] tracking-wider">{t('dispatch.buyerDestination')}</p>
                     <p className="font-semibold text-loam text-sm">{buyerName}</p>
                     <p className="text-muted flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-canopy shrink-0" strokeWidth={1.75} />
-                      {dispatch.address || 'Bangalore APMC Yard'}
+                      {dispatch.address ? translateDataValue(td, 'logistics', dispatch.address) : t('dispatch.defaultAddress')}
                     </p>
                   </div>
 
                   <div className="p-3.5 bg-canvas rounded-xl border border-hairline space-y-1.5">
-                    <p className="font-semibold text-muted uppercase text-[10px] tracking-wider">Logistics Driver</p>
+                    <p className="font-semibold text-muted uppercase text-[10px] tracking-wider">{t('dispatch.logisticsDriver')}</p>
                     <input
                       type="text"
                       value={dispatch.driver || ''}
                       onChange={(e) => handleUpdateDispatch(dispatch.id, { driver: e.target.value })}
-                      placeholder="Enter driver name"
+                      placeholder={t('dispatch.driverPlaceholder')}
                       className="w-full px-3 py-1.5 bg-surface border border-hairline rounded-lg font-medium text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
                     />
                   </div>
 
                   <div className="p-3.5 bg-canvas rounded-xl border border-hairline space-y-1.5">
-                    <p className="font-semibold text-muted uppercase text-[10px] tracking-wider">Vehicle Number Plate</p>
+                    <p className="font-semibold text-muted uppercase text-[10px] tracking-wider">{t('dispatch.vehicleNumberLabel')}</p>
                     <input
                       type="text"
                       value={dispatch.plate_num || ''}
                       onChange={(e) => handleUpdateDispatch(dispatch.id, { plate_num: e.target.value })}
-                      placeholder="e.g. KA-04-E-8821"
+                      placeholder={t('dispatch.vehiclePlaceholder')}
                       className="w-full px-3 py-1.5 bg-surface border border-hairline rounded-lg num-tabular font-semibold text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
                     />
                   </div>
@@ -168,21 +177,21 @@ export default function DispatchManager() {
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
                   <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                    <label className="text-xs font-semibold text-loam whitespace-nowrap">Transit Stage:</label>
+                    <label className="text-xs font-semibold text-loam whitespace-nowrap">{t('dispatch.transitStage')}</label>
                     <select
                       value={currentTransit}
                       onChange={(e) => handleUpdateDispatch(dispatch.id, { dispatch_status: e.target.value })}
                       className="px-3.5 py-2 bg-surface font-semibold text-xs rounded-xl border border-hairline text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
                     >
                       {DISPATCH_STATUSES.map((s) => (
-                        <option key={s.key} value={s.key}>{s.label}</option>
+                        <option key={s.key} value={s.key}>{t(s.labelKey)}</option>
                       ))}
                     </select>
                   </div>
 
                   {currentTransit === 'Arrived' && (
                     <span className="text-xs font-semibold text-status-verified flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> Escrow payout unlocked in wallet
+                      <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} /> {t('dispatch.payoutUnlocked')}
                     </span>
                   )}
                 </div>

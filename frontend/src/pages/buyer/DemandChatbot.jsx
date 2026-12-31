@@ -1,28 +1,30 @@
 // Buyer Portal — Demand Forecast & AgriMarket Intelligence Assistant
 import { useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import {
+  translateCrop,
+  translateDistrict,
+  formatLocalizedNumber,
+} from '../../lib/i18nData'
+import {
   Send, TrendingUp, BarChart3, ArrowUpRight, Loader2, MessageSquare
 } from 'lucide-react'
 
-const SAMPLE_QUERIES = [
-  'Which crop has the steepest price advantage vs APMC this week?',
-  'Forecast 14-day tomato price trend in Kolar and Bengaluru',
-  'Best districts to source bulk Grade A onions right now',
-  'How much can we save with a 500 kg group-buying pool?'
-]
+const SAMPLE_QUERY_KEYS = ['priceAdvantage', 'tomatoForecast', 'gradeAOnions', 'groupSavings']
 
 function DemandChatbot() {
+  const { t } = useTranslation(['buyer', 'common'])
+  const { t: td } = useTranslation('data')
   const { user, profile } = useAuth()
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
       role: 'assistant',
-      answer:
-        'Ask about regional crop price forecasts, APMC benchmark spreads, harvest availability by district, or group-buying pool timing.',
-      suggestions: SAMPLE_QUERIES.slice(0, 2)
+      answerKey: 'chatbot.welcome',
+      suggestions: SAMPLE_QUERY_KEYS.slice(0, 2)
     }
   ])
   const [input, setInput] = useState('')
@@ -66,7 +68,7 @@ function DemandChatbot() {
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          answer: payload.answer || 'Forecast computed from latest mandi arrivals.',
+          answer: payload.answer || t('chatbot.fallbackAnswer'),
           data: payload.data || null,
           suggestions: payload.suggestions || []
         }
@@ -77,14 +79,13 @@ function DemandChatbot() {
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          answer:
-            'Kolar tomato arrivals are steady with farm-gate lots trading 14-18% below APMC mandi rates. Locking bulk onion orders from Nashik early this week helps hedge expected transit demand.',
+          answer: t('chatbot.fallback.answer'),
           data: {
-            crop: 'Tomato / Onion',
-            recommended_action: 'Procure Grade A+ Kolar & Nashik lots before Friday arrival peak',
-            estimated_savings: '15% below mandi'
+            crop: t('chatbot.fallback.crop'),
+            recommended_action: t('chatbot.fallback.recommendedAction'),
+            estimated_savings: t('chatbot.fallback.estimatedSavings')
           },
-          suggestions: SAMPLE_QUERIES.slice(2)
+          suggestions: SAMPLE_QUERY_KEYS.slice(2)
         }
       ])
     } finally {
@@ -95,12 +96,12 @@ function DemandChatbot() {
   return (
     <div className="space-y-6 pb-12">
       <div className="border-b border-hairline pb-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Market Intelligence</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('chatbot.eyebrow')}</p>
         <h1 className="font-display text-3xl font-semibold text-loam mt-1">
-          Demand Forecast Analyst
+          {t('chatbot.title')}
         </h1>
         <p className="text-sm text-muted mt-1">
-          Query live harvest supply, APMC price spreads, and regional procurement timing.
+          {t('chatbot.subtitle')}
         </p>
       </div>
 
@@ -109,12 +110,14 @@ function DemandChatbot() {
         <div className="lg:col-span-4 plane-1 p-5 space-y-4">
           <div className="flex items-center gap-2 text-canopy">
             <TrendingUp className="w-4 h-4" strokeWidth={1.75} />
-            <h2 className="text-sm font-semibold text-loam">Quick Forecast Prompts</h2>
+            <h2 className="text-sm font-semibold text-loam">{t('chatbot.promptsTitle')}</h2>
           </div>
           <div className="space-y-2">
-            {SAMPLE_QUERIES.map((prompt) => (
+            {SAMPLE_QUERY_KEYS.map((promptKey) => {
+              const prompt = t(`chatbot.sampleQueries.${promptKey}`)
+              return (
               <button
-                key={prompt}
+                key={promptKey}
                 type="button"
                 onClick={() => sendQuery(prompt)}
                 className="w-full text-left p-3 rounded-lg border border-hairline bg-canvas hover:bg-oat text-xs text-loam transition-colors flex items-start justify-between gap-2"
@@ -122,7 +125,8 @@ function DemandChatbot() {
                 <span>{prompt}</span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-canopy shrink-0 mt-0.5" strokeWidth={1.75} />
               </button>
-            ))}
+              )
+            })}
           </div>
         </div>
 
@@ -131,9 +135,9 @@ function DemandChatbot() {
           <div className="px-5 py-3.5 border-b border-hairline bg-oat flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-              <span className="text-sm font-semibold text-loam">AgriMart Forecast Feed</span>
+              <span className="text-sm font-semibold text-loam">{t('chatbot.feedTitle')}</span>
             </div>
-            <span className="text-[11px] font-medium text-status-verified">Live APMC Context</span>
+            <span className="text-[11px] font-medium text-status-verified">{t('chatbot.liveContext')}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-canvas/40">
@@ -149,15 +153,23 @@ function DemandChatbot() {
                       : 'bg-surface border border-hairline text-loam rounded-bl-sm shadow-plane-1'
                   }`}
                 >
-                  <p className="leading-relaxed">{msg.role === 'user' ? msg.text : msg.answer}</p>
+                  <p className="leading-relaxed">{msg.role === 'user' ? msg.text : msg.answerKey ? t(msg.answerKey) : msg.answer}</p>
 
                   {msg.data && typeof msg.data === 'object' && (
                     <div className="p-3 rounded-lg bg-oat border border-hairline grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {Object.entries(msg.data).map(([k, v]) => (
                         <div key={k}>
-                          <span className="text-muted capitalize">{k.replace(/_/g, ' ')}: </span>
+                          <span className="text-muted capitalize">{t(`chatbot.dataLabels.${k}`, { defaultValue: k.replace(/_/g, ' ') })}: </span>
                           <span className="font-mono font-semibold text-loam num-tabular">
-                            {typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                            {typeof v === 'object'
+                              ? JSON.stringify(v)
+                              : k === 'crop'
+                                ? String(translateCrop(td, String(v)))
+                                : k === 'district'
+                                  ? String(translateDistrict(td, String(v)))
+                                  : typeof v === 'number'
+                                    ? formatLocalizedNumber(v, i18n.language)
+                                    : String(v)}
                           </span>
                         </div>
                       ))}
@@ -166,16 +178,19 @@ function DemandChatbot() {
 
                   {Array.isArray(msg.suggestions) && msg.suggestions.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
-                      {msg.suggestions.map((sug) => (
-                        <button
-                          key={sug}
-                          type="button"
-                          onClick={() => sendQuery(sug)}
-                          className="text-[11px] px-2.5 py-1 rounded-md bg-canopy-tint text-canopy hover:bg-canopy hover:text-white transition-colors"
-                        >
-                          {sug}
-                        </button>
-                      ))}
+                      {msg.suggestions.map((sug) => {
+                        const suggestionLabel = t(`chatbot.sampleQueries.${sug}`, { defaultValue: sug })
+                        return (
+                          <button
+                            key={sug}
+                            type="button"
+                            onClick={() => sendQuery(suggestionLabel)}
+                            className="text-[11px] px-2.5 py-1 rounded-md bg-canopy-tint text-canopy hover:bg-canopy hover:text-white transition-colors"
+                          >
+                            {suggestionLabel}
+                          </button>
+                        )
+                      })}
                     </div>
                   )}
                 </div>
@@ -186,7 +201,7 @@ function DemandChatbot() {
               <div className="flex justify-start">
                 <div className="px-4 py-3 rounded-2xl bg-surface border border-hairline text-xs text-muted inline-flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-canopy" strokeWidth={1.75} />
-                  <span>Analyzing APMC trends and supply depth...</span>
+                  <span>{t('chatbot.analyzing')}</span>
                 </div>
               </div>
             )}
@@ -205,7 +220,7 @@ function DemandChatbot() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about crop price forecasts, APMC spreads, or harvest supply..."
+              placeholder={t('chatbot.placeholder')}
               className="flex-1 bg-canvas border border-hairline rounded-lg px-3.5 py-2 text-sm text-loam placeholder:text-muted focus:outline-none focus:border-canopy"
             />
             <button
@@ -214,7 +229,7 @@ function DemandChatbot() {
               className="btn-canopy px-4 py-2 text-sm inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <Send className="w-4 h-4" strokeWidth={1.75} />
-              <span>Ask</span>
+              <span>{t('chatbot.ask')}</span>
             </button>
           </form>
         </div>

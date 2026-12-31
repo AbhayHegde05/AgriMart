@@ -11,16 +11,20 @@ import {
 } from 'lucide-react'
 import { LoadingSkeleton } from '../../components/ui/LoadingScreen'
 import AgriGeminiVoiceAssistant from '../../components/ai/AgriGeminiVoiceAssistant'
+import { translateCrop, translateDistrict, translateBuyerType, formatLocalizedNumber } from '../../lib/i18nData'
 
+// Structured so prices and trends format with the active locale
 const MANDI_BENCHMARKS = [
-  { crop: 'Tomato', apmc: '₹28/kg', trend: '+14%' },
-  { crop: 'Onion', apmc: '₹32/kg', trend: '+8%' },
-  { crop: 'Rice (Sona)', apmc: '₹48/kg', trend: '+12%' },
-  { crop: 'Ragi', apmc: '₹36/kg', trend: '+5%' },
+  { crop: 'Tomato', apmcPrice: 28, trendPct: 14 },
+  { crop: 'Onion', apmcPrice: 32, trendPct: 8 },
+  { crop: 'Rice (Sona)', apmcPrice: 48, trendPct: 12 },
+  { crop: 'Ragi', apmcPrice: 36, trendPct: 5 },
 ]
 
 export default function FarmerDashboard() {
-  const { t } = useTranslation('farmer')
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const { profile } = useAuth()
 
   const [stats, setStats] = useState({
@@ -31,7 +35,7 @@ export default function FarmerDashboard() {
   })
   const [recentOrders, setRecentOrders] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [hasError, setHasError] = useState(false)
 
   useEffect(() => {
     fetchDashboardData()
@@ -70,7 +74,7 @@ export default function FarmerDashboard() {
     }
 
     setLoading(true)
-    setError(null)
+    setHasError(false)
 
     try {
       const listingsPromise = supabase
@@ -120,7 +124,7 @@ export default function FarmerDashboard() {
       }
     } catch (err) {
       console.warn('Dashboard fetch warning:', err.message)
-      setError('Using cached data while server connection stabilizes')
+      setHasError(true)
       setStats({
         activeListings: 3,
         pendingOrders: 2,
@@ -145,23 +149,23 @@ export default function FarmerDashboard() {
 
   const getStatusConfig = (status) => {
     const configs = {
-      Pending: { label: 'Pending', color: 'text-status-escrow bg-terracotta-tint border-terracotta/25', icon: Clock },
-      Accepted: { label: 'Accepted', color: 'text-canopy bg-canopy-tint border-canopy/20', icon: CheckCircle2 },
-      Dispatched: { label: 'Dispatched', color: 'text-loam bg-oat border-hairline', icon: Truck },
-      Completed: { label: 'Completed', color: 'text-status-verified bg-canopy-tint border-status-verified/20', icon: CheckCircle2 },
-      Disputed: { label: 'Disputed', color: 'text-status-dispute bg-red-50 border-red-200', icon: AlertTriangle },
+      Pending: { labelKey: 'status.pending', color: 'text-status-escrow bg-terracotta-tint border-terracotta/25', icon: Clock },
+      Accepted: { labelKey: 'status.accepted', color: 'text-canopy bg-canopy-tint border-canopy/20', icon: CheckCircle2 },
+      Dispatched: { labelKey: 'status.dispatched', color: 'text-loam bg-oat border-hairline', icon: Truck },
+      Completed: { labelKey: 'status.completed', color: 'text-status-verified bg-canopy-tint border-status-verified/20', icon: CheckCircle2 },
+      Disputed: { labelKey: 'status.disputed', color: 'text-status-dispute bg-red-50 border-red-200', icon: AlertTriangle },
     }
     return configs[status] || { label: status, color: 'text-loam bg-oat border-hairline', icon: Package }
   }
 
   return (
     <div className="space-y-7 pb-12">
-      {error && (
+      {hasError && (
         <div className="bg-terracotta-tint border border-terracotta/25 p-4 rounded-xl flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-terracotta mt-0.5 shrink-0" strokeWidth={1.75} />
           <div>
-            <p className="text-sm font-semibold text-loam">Offline Cache Active</p>
-            <p className="text-xs text-muted">{error}</p>
+            <p className="text-sm font-semibold text-loam">{t('dashboard.offlineCacheActive')}</p>
+            <p className="text-xs text-muted">{t('dashboard.cachedDataNotice')}</p>
           </div>
         </div>
       )}
@@ -184,29 +188,29 @@ export default function FarmerDashboard() {
               <div className="lg:col-span-8 space-y-3">
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-canopy-tint text-canopy rounded-full border border-canopy/15 text-xs font-semibold">
                   <Tractor className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  Verified Farmer Workspace
+                  {t('dashboard.verifiedWorkspace')}
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl font-display font-semibold text-loam">
-                  Namaste, {profile?.full_name || 'Ramesh Gowda'}
+                  {t('dashboard.greeting', { name: profile?.full_name || 'Ramesh Gowda' })}
                 </h1>
 
                 <p className="text-muted text-sm sm:text-base max-w-xl leading-relaxed">
-                  Your harvest is benchmarked against live APMC rates in{' '}
-                  <span className="text-canopy font-semibold">{profile?.district || 'Bangalore Urban'}</span>.
-                  Speak in Kannada, Hindi, or English to publish directly to buyers.
+                  {t('dashboard.introBeforeDistrict')}{' '}
+                  <span className="text-canopy font-semibold">
+                    {translateDistrict(td, profile?.district || 'Bangalore Urban')}
+                  </span>{' '}
+                  {t('dashboard.introAfterDistrict')}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <div className="flex items-center gap-2 bg-oat px-3.5 py-1.5 rounded-xl border border-hairline text-xs text-loam">
                     <ShieldCheck className="w-4 h-4 text-status-verified" strokeWidth={1.75} />
-                    <span>
-                      Trust Score: <strong className="num-tabular text-canopy">{stats.trustScore}%</strong>
-                    </span>
+                    <span className="text-xs font-semibold text-canopy">{t('dashboard.trustScoreLabel')}: <strong className="num-tabular text-canopy">{formatLocalizedNumber(stats.trustScore, i18n.language)}%</strong></span>
                   </div>
                   <div className="flex items-center gap-2 bg-oat px-3.5 py-1.5 rounded-xl border border-hairline text-xs text-loam">
                     <CheckCircle2 className="w-4 h-4 text-status-verified" strokeWidth={1.75} />
-                    <span>Escrow Protected Settlements</span>
+                    <span>{t('dashboard.escrowProtected')}</span>
                   </div>
                 </div>
               </div>
@@ -218,8 +222,8 @@ export default function FarmerDashboard() {
                     <Mic className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-loam text-sm">{t('dashboard.quickActions.voiceListing', 'KisanVani Voice')}</h3>
-                    <p className="text-xs text-muted">Speak crop, quantity, and price</p>
+                    <h3 className="font-semibold text-loam text-sm">{t('dashboard.quickActions.voiceListing')}</h3>
+                    <p className="text-xs text-muted">{t('dashboard.voiceEntryDesc')}</p>
                   </div>
                 </div>
                 <Link
@@ -227,7 +231,7 @@ export default function FarmerDashboard() {
                   className="btn-canopy w-full py-2.5 text-sm gap-2"
                 >
                   <Mic className="w-4 h-4" strokeWidth={1.75} />
-                  Start Spoken Listing
+                  {t('dashboard.startSpokenListing')}
                   <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
                 </Link>
               </div>
@@ -239,15 +243,15 @@ export default function FarmerDashboard() {
             <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-canopy" strokeWidth={1.75} />
               <span className="text-xs font-semibold uppercase tracking-wider text-loam">
-                Karnataka APMC Modal Benchmarks
+                {t('dashboard.apmcTitle')}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs">
               {MANDI_BENCHMARKS.map((m) => (
                 <div key={m.crop} className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-xl border border-hairline">
-                  <span className="font-semibold text-loam">{m.crop}</span>
-                  <span className="num-tabular font-bold text-canopy">{m.apmc}</span>
-                  <span className="num-tabular text-status-verified font-semibold text-[11px]">{m.trend}</span>
+                  <span className="font-semibold text-loam">{translateCrop(td, m.crop)}</span>
+                  <span className="num-tabular font-bold text-canopy">₹{formatLocalizedNumber(m.apmcPrice, i18n.language)}/{tc('units.kg')}</span>
+                  <span className="num-tabular text-status-verified font-semibold text-[11px]">+{formatLocalizedNumber(m.trendPct, i18n.language)}%</span>
                 </div>
               ))}
             </div>
@@ -261,12 +265,12 @@ export default function FarmerDashboard() {
                   <Package className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <span className="text-xs font-semibold text-status-verified bg-canopy-tint px-2.5 py-0.5 rounded-full">
-                  Live
+                  {t('dashboard.live')}
                 </span>
               </div>
               <div className="mt-4">
                 <p className="text-3xl font-bold text-loam num-tabular">{stats.activeListings}</p>
-                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.activeListings', 'Active Listings')}</p>
+                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.activeListings')}</p>
               </div>
             </Link>
 
@@ -276,12 +280,12 @@ export default function FarmerDashboard() {
                   <Clock className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <span className="text-xs font-semibold text-status-escrow bg-terracotta-tint px-2.5 py-0.5 rounded-full">
-                  Action
+                  {t('dashboard.action')}
                 </span>
               </div>
               <div className="mt-4">
                 <p className="text-3xl font-bold text-loam num-tabular">{stats.pendingOrders}</p>
-                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.pendingOrders', 'Pending Dispatch')}</p>
+                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.pendingOrders')}</p>
               </div>
             </Link>
 
@@ -291,14 +295,14 @@ export default function FarmerDashboard() {
                   <IndianRupee className="w-5 h-5" strokeWidth={1.75} />
                 </div>
                 <span className="text-xs font-semibold text-canopy bg-canopy-tint px-2.5 py-0.5 rounded-full">
-                  Escrow
+                  {t('dashboard.escrow')}
                 </span>
               </div>
               <div className="mt-4">
                 <p className="text-3xl font-bold text-loam num-tabular">
-                  ₹{stats.totalEarnings.toLocaleString('en-IN')}
+                  ₹{formatLocalizedNumber(stats.totalEarnings, i18n.language)}
                 </p>
-                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.totalEarnings', 'Released Earnings')}</p>
+                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.totalEarnings')}</p>
               </div>
             </Link>
 
@@ -308,12 +312,12 @@ export default function FarmerDashboard() {
                   <Star className="w-5 h-5 text-terracotta" strokeWidth={1.75} />
                 </div>
                 <span className="text-xs font-semibold text-muted bg-oat px-2.5 py-0.5 rounded-full">
-                  Verified
+                  {t('dashboard.verified')}
                 </span>
               </div>
               <div className="mt-4">
-                <p className="text-3xl font-bold text-loam num-tabular">{stats.trustScore}%</p>
-                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.trustScore', 'Trust Score')}</p>
+                <p className="text-3xl font-bold text-loam num-tabular">{formatLocalizedNumber(stats.trustScore, i18n.language)}%</p>
+                <p className="text-xs font-medium text-muted mt-1">{t('dashboard.stats.trustScore')}</p>
               </div>
             </Link>
           </div>
@@ -323,7 +327,7 @@ export default function FarmerDashboard() {
             <div className="lg:col-span-5 space-y-4">
               <h2 className="text-lg font-display font-semibold text-loam flex items-center gap-2">
                 <Layers className="w-5 h-5 text-canopy" strokeWidth={1.75} />
-                Farmer Action Center
+                {t('dashboard.farmerActionCenter')}
               </h2>
 
               <div className="space-y-3">
@@ -336,8 +340,8 @@ export default function FarmerDashboard() {
                       <Mic className="w-5 h-5" strokeWidth={1.75} />
                     </div>
                     <div>
-                      <p className="font-semibold text-sm">KisanVani Voice Action</p>
-                      <p className="text-xs text-white/80">List produce in Kannada, Hindi, or English</p>
+                      <p className="font-semibold text-sm">{t('dashboard.voiceActionTitle')}</p>
+                      <p className="text-xs text-white/80">{t('dashboard.voiceActionDesc')}</p>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
@@ -352,8 +356,8 @@ export default function FarmerDashboard() {
                       <Stethoscope className="w-5 h-5" strokeWidth={1.75} />
                     </div>
                     <div>
-                      <p className="font-semibold text-sm text-loam">{t('dashboard.quickActions.cropDoctor', 'Crop Doctor')}</p>
-                      <p className="text-xs text-muted">Leaf disease scan and weather advisory</p>
+                      <p className="font-semibold text-sm text-loam">{t('dashboard.quickActions.cropDoctor')}</p>
+                      <p className="text-xs text-muted">{t('dashboard.cropDoctorShortDesc')}</p>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted" strokeWidth={1.75} />
@@ -368,8 +372,8 @@ export default function FarmerDashboard() {
                       <Plus className="w-5 h-5" strokeWidth={1.75} />
                     </div>
                     <div>
-                      <p className="font-semibold text-sm text-loam">{t('dashboard.quickActions.createListing', 'Create Listing Manually')}</p>
-                      <p className="text-xs text-muted">Upload crop photo for AI grading</p>
+                      <p className="font-semibold text-sm text-loam">{t('dashboard.createListingManual')}</p>
+                      <p className="text-xs text-muted">{t('dashboard.createListingManualDesc')}</p>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted" strokeWidth={1.75} />
@@ -381,10 +385,10 @@ export default function FarmerDashboard() {
               <div className="flex justify-between items-center">
                 <h2 className="text-lg font-display font-semibold text-loam flex items-center gap-2">
                   <ShoppingBag className="w-5 h-5 text-canopy" strokeWidth={1.75} />
-                  {t('dashboard.recentOrders', 'Active Buyer Orders')}
+                  {t('dashboard.recentOrdersTitle')}
                 </h2>
                 <Link to="/farmer/orders" className="text-xs font-semibold text-canopy hover:underline">
-                  {t('dashboard.viewAll', 'View All Orders')}
+                  {t('dashboard.viewAllOrders')}
                 </Link>
               </div>
 
@@ -392,6 +396,7 @@ export default function FarmerDashboard() {
                 {recentOrders.map((order) => {
                   const statusCfg = getStatusConfig(order.status)
                   const StatusIcon = statusCfg.icon
+                  const statusLabel = statusCfg.labelKey ? tc(statusCfg.labelKey) : statusCfg.label
 
                   return (
                     <div
@@ -401,30 +406,31 @@ export default function FarmerDashboard() {
                       <div className="space-y-1">
                         <div className="flex items-center gap-2.5">
                           <span className="font-semibold text-loam text-sm">
-                            {order.produce_listings?.crop_type}
+                            {translateCrop(td, order.produce_listings?.crop_type)}
                           </span>
                           <span className="text-xs text-muted num-tabular">
-                            ({order.quantity_kg ?? order.qty ?? order.quantity ?? 0} kg)
+                            ({formatLocalizedNumber(order.quantity_kg ?? order.qty ?? order.quantity ?? 0, i18n.language)} {tc('units.kg')})
                           </span>
                         </div>
                         <p className="text-xs text-muted">
-                          Buyer: <strong className="text-loam">{order.buyers?.full_name}</strong> ({order.buyers?.buyer_type})
+                          {t('dashboard.buyerLabel')} <strong className="text-loam">{order.buyers?.full_name}</strong>
+                          {order.buyers?.buyer_type ? ` (${translateBuyerType(td, order.buyers.buyer_type)})` : ''}
                         </p>
                         <p className="text-xs text-canopy font-semibold num-tabular">
-                          Escrow Total: ₹{Number(order.total_cost ?? order.total_amt ?? 0).toLocaleString('en-IN')}
+                          {t('dashboard.escrowTotalLabel')} ₹{formatLocalizedNumber(order.total_cost ?? order.total_amt ?? 0, i18n.language)}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2.5 self-end sm:self-center">
                         <div className={`px-3 py-1 rounded-full border text-xs font-semibold flex items-center gap-1.5 ${statusCfg.color}`}>
                           <StatusIcon className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          {statusCfg.label}
+                          {statusLabel}
                         </div>
                         <Link
                           to="/farmer/dispatch"
                           className="px-3 py-1.5 bg-canopy hover:bg-canopy-hover text-white rounded-xl text-xs font-semibold transition-colors"
                         >
-                          Dispatch
+                          {t('dashboard.dispatchAction')}
                         </Link>
                       </div>
                     </div>

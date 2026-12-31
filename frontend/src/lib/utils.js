@@ -2,8 +2,18 @@ export function cn(...inputs) {
   return inputs.filter(Boolean).join(' ')
 }
 
-export function formatCurrency(amount, currency = 'INR') {
-  return new Intl.NumberFormat('en-IN', {
+// Pass the active i18n.language as the last argument so numbers and dates
+// render in the correct script (native digits for hi/kn). Falls back to
+// 'en-IN' when omitted.
+function resolveLocale(language) {
+  const code = (language || 'en').split(/[-_]/)[0]
+  if (code === 'hi') return 'hi-IN-u-nu-deva'
+  if (code === 'kn') return 'kn-IN-u-nu-knda'
+  return 'en-IN'
+}
+
+export function formatCurrency(amount, currency = 'INR', language) {
+  return new Intl.NumberFormat(resolveLocale(language), {
     style: 'currency',
     currency,
     minimumFractionDigits: 0,
@@ -11,12 +21,12 @@ export function formatCurrency(amount, currency = 'INR') {
   }).format(amount)
 }
 
-export function formatNumber(num) {
-  return new Intl.NumberFormat('en-IN').format(num)
+export function formatNumber(num, language) {
+  return new Intl.NumberFormat(resolveLocale(language)).format(num)
 }
 
-export function formatDate(date, options = {}) {
-  return new Intl.DateTimeFormat('en-IN', {
+export function formatDate(date, options = {}, language) {
+  return new Intl.DateTimeFormat(resolveLocale(language), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -24,8 +34,8 @@ export function formatDate(date, options = {}) {
   }).format(new Date(date))
 }
 
-export function formatDateTime(date) {
-  return formatDate(date, { hour: '2-digit', minute: '2-digit' })
+export function formatDateTime(date, language) {
+  return formatDate(date, { hour: '2-digit', minute: '2-digit' }, language)
 }
 
 export function truncate(str, length = 50) {

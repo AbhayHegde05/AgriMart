@@ -71,6 +71,20 @@ test('disabled provider stays on the sign-in form', async t => {
   assert.equal(browser.location.href, undefined)
 })
 
+test('a rejected Supabase key is reported as a configuration problem', async t => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Invalid API key' }, { status: 401 }))
+  const browser = tab()
+  await assert.rejects(startGoogleSignIn({}, 'farmer', browser, env), /not configured correctly/)
+  assert.equal(browser.location.href, undefined)
+})
+
+test('a settings outage stays on the sign-in form', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('network down') })
+  const browser = tab()
+  await assert.rejects(startGoogleSignIn({}, 'farmer', browser, env), /Could not reach sign-in services/)
+  assert.equal(browser.location.href, undefined)
+})
+
 test('cancellation, missing state and failed exchanges never produce a login', async t => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ external: { google: true } }))
   const browser = tab()

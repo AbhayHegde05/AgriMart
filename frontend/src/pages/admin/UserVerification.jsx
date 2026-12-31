@@ -1,8 +1,10 @@
 // Admin Portal — Farmer & Buyer KYC Verification Queue
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui'
+import { translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 import {
   Search, ShieldCheck, ShieldX, CheckCircle2, Clock, MapPin, UserCheck
 } from 'lucide-react'
@@ -41,6 +43,8 @@ const DEMO_USERS = [
 ]
 
 function UserVerification() {
+  const { t, i18n } = useTranslation(['admin', 'common'])
+  const { t: td } = useTranslation('data')
   const toast = useToast()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -71,8 +75,8 @@ function UserVerification() {
             id: u.id,
             email: u.email,
             role: u.role,
-            full_name: farmer?.full_name || buyer?.full_name || u.email?.split('@')[0] || 'User',
-            district: farmer?.district || buyer?.address || 'Karnataka',
+            full_name: farmer?.full_name || buyer?.full_name || u.email?.split('@')[0] || t('common:defaults.user'),
+            district: farmer?.district || buyer?.address || t('common:defaults.karnataka'),
             biz_name: buyer?.biz_name,
             gstin: buyer?.gstin,
             trust_score: farmer?.trust_score || 90,
@@ -100,7 +104,7 @@ function UserVerification() {
     } catch {
       // Local state already updated cleanly for demo accounts
     }
-    toast.success(verify ? 'Account KYC approved and verified.' : 'Verification status revoked.')
+    toast.success(verify ? t('verification.approvedToast') : t('verification.revokedToast'))
   }
 
   const filtered = users.filter(u => {
@@ -122,18 +126,18 @@ function UserVerification() {
     <div className="space-y-6 pb-16">
       <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">KYC Compliance</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">User Verification</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('verification.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('verification.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Review farmer land records and buyer GSTIN credentials before marketplace clearance.
+            {t('verification.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono num-tabular">
           <span className="px-3 py-1.5 rounded-lg bg-oat border border-hairline text-loam">
-            Pending: {users.filter(u => !u.is_verified).length}
+            {t('verification.pendingCount', { pending: formatLocalizedNumber(users.filter(u => !u.is_verified).length, i18n.language) })}
           </span>
           <span className="px-3 py-1.5 rounded-lg bg-canopy-tint border border-canopy/20 text-canopy">
-            Verified: {users.filter(u => u.is_verified).length}
+            {t('verification.verifiedCount', { verified: formatLocalizedNumber(users.filter(u => u.is_verified).length, i18n.language) })}
           </span>
         </div>
       </div>
@@ -142,9 +146,9 @@ function UserVerification() {
       <div className="plane-1 p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <div className="flex items-center gap-2">
           {[
-            { id: 'all', label: 'All Accounts' },
-            { id: 'pending', label: 'Pending Review' },
-            { id: 'verified', label: 'Verified' }
+            { id: 'all', label: t('verification.tabs.all') },
+            { id: 'pending', label: t('verification.tabs.pending') },
+            { id: 'verified', label: t('common:status.verified') }
           ].map(tab => (
             <button
               key={tab.id}
@@ -165,7 +169,7 @@ function UserVerification() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, district, or GSTIN..."
+            placeholder={t('verification.searchPlaceholder')}
             className="w-full pl-9 pr-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam focus:outline-none focus:border-canopy"
           />
         </div>
@@ -177,21 +181,21 @@ function UserVerification() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-oat border-b border-hairline text-[11px] font-semibold uppercase tracking-wider text-muted">
-                <th className="py-3.5 px-5">Participant</th>
-                <th className="py-3.5 px-4">Role</th>
-                <th className="py-3.5 px-4">District / Credentials</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-5 text-right">Action</th>
+                <th className="py-3.5 px-5">{t('verification.table.participant')}</th>
+                <th className="py-3.5 px-4">{t('verification.table.role')}</th>
+                <th className="py-3.5 px-4">{t('verification.table.districtCredentials')}</th>
+                <th className="py-3.5 px-4">{t('common:layout.status')}</th>
+                <th className="py-3.5 px-5 text-right">{t('verification.table.action')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">Loading verification queue...</td>
+                  <td colSpan={5} className="py-10 text-center text-muted">{t('verification.loading')}</td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-muted">No accounts match your filter.</td>
+                  <td colSpan={5} className="py-10 text-center text-muted">{t('verification.empty')}</td>
                 </tr>
               ) : (
                 filtered.map(item => (
@@ -209,19 +213,19 @@ function UserVerification() {
                     </td>
                     <td className="py-4 px-4">
                       <span className="px-2.5 py-1 rounded-md bg-oat border border-hairline text-xs font-medium capitalize text-loam">
-                        {item.role}
+                        {t(`common:profile.${item.role}`, { defaultValue: item.role })}
                       </span>
                     </td>
                     <td className="py-4 px-4 text-xs text-muted">
                       <p className="flex items-center gap-1 text-loam font-medium">
                         <MapPin className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-                        {item.district}
+                        {translateDistrict(td, item.district)}
                       </p>
                       {item.gstin && (
-                        <p className="font-mono mt-0.5 num-tabular">GSTIN: {item.gstin}</p>
+                        <p className="font-mono mt-0.5 num-tabular">{t('verification.gstin', { gstin: item.gstin })}</p>
                       )}
                       {item.role === 'farmer' && (
-                        <p className="font-mono mt-0.5 num-tabular">Trust Score: {item.trust_score}/100</p>
+                        <p className="font-mono mt-0.5 num-tabular">{t('verification.trustScore', { score: formatLocalizedNumber(item.trust_score, i18n.language) })}</p>
                       )}
                     </td>
                     <td className="py-4 px-4">
@@ -235,7 +239,7 @@ function UserVerification() {
                           className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-status-dispute/10 hover:text-status-dispute text-xs font-medium text-muted inline-flex items-center gap-1.5 transition-colors"
                         >
                           <ShieldX className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          Revoke
+                          {t('verification.revoke')}
                         </button>
                       ) : (
                         <button
@@ -244,7 +248,7 @@ function UserVerification() {
                           className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
                         >
                           <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          Approve KYC
+                          {t('verification.approve')}
                         </button>
                       )}
                     </td>
@@ -259,11 +263,11 @@ function UserVerification() {
       <div className="flex items-center gap-4 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-status-verified" strokeWidth={1.75} />
-          Verified farmers gain instant KisanVani priority placement
+          {t('verification.footerVerified')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} />
-          Pending accounts remain rate-limited until reviewed
+          {t('verification.footerPending')}
         </span>
       </div>
     </div>

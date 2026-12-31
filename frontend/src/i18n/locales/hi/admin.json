@@ -1,0 +1,185 @@
+{
+  "orderNumber": "ऑर्डर #{{id}}",
+  "metrics": {
+    "eyebrow": "संचालन नियंत्रण",
+    "title": "प्लेटफ़ॉर्म मीट्रिक्स",
+    "subtitle": "सत्यापित किसानों, एस्क्रो शेष और जिला फसल आपूर्ति का लाइव थ्रूपुट।",
+    "liveSync": "लाइव डेटाबेस सिंक",
+    "snapshot": "संचालन स्नैपशॉट",
+    "kpi": {
+      "gmv": "सकल माल मूल्य",
+      "escrowLocked": "एस्क्रो लॉक शेष राशि",
+      "registeredFarmers": "पंजीकृत किसान",
+      "wholesaleBuyers": "थोक और खुदरा खरीदार",
+      "activeLots": "सक्रिय फसल लॉट",
+      "completedSettlements": "पूर्ण निपटान",
+      "avgTrust": "औसत किसान विश्वास",
+      "totalOrders": "कुल प्लेटफ़ॉर्म ऑर्डर"
+    },
+    "verifiedCount": "{{verified}} सत्यापित",
+    "inFlightCount": "{{pending}} प्रक्रियाधीन",
+    "cropMixTitle": "सक्रिय फसल मिश्रण",
+    "cropMixSubtitle": "वर्तमान फसल लिस्टिंग का फसल-वार वितरण",
+    "lotsShare": "{{lots}} लॉट ({{share}}%)",
+    "districtsTitle": "प्रमुख स्रोत जिले",
+    "districtsSubtitle": "कृषि केंद्र-वार सत्यापित व्यापार निपटान मात्रा",
+    "otherCrop": "अन्य",
+    "complianceTitle": "स्वचालित विसंगति और RLS सुरक्षा सक्रिय",
+    "complianceDesc": "किसान और खरीदार की सभी लिस्टिंग पर APMC मूल्य-विचलन स्क्रीनिंग और PostgreSQL रो-लेवल सुरक्षा (RLS) लागू होती है।",
+    "totalAccounts": "कुल {{total}} खाते"
+  },
+  "verification": {
+    "eyebrow": "KYC अनुपालन",
+    "title": "उपयोगकर्ता सत्यापन",
+    "subtitle": "मार्केटप्लेस मंजूरी से पहले किसान के भूमि रिकॉर्ड और खरीदार के GSTIN विवरण की समीक्षा करें।",
+    "pendingCount": "लंबित: {{pending}}",
+    "verifiedCount": "सत्यापित: {{verified}}",
+    "tabs": {
+      "all": "सभी खाते",
+      "pending": "समीक्षा लंबित"
+    },
+    "searchPlaceholder": "नाम, जिला या GSTIN खोजें...",
+    "table": {
+      "participant": "प्रतिभागी",
+      "role": "भूमिका",
+      "districtCredentials": "जिला / प्रमाण विवरण",
+      "action": "कार्रवाई"
+    },
+    "loading": "सत्यापन कतार लोड हो रही है...",
+    "empty": "आपके फ़िल्टर से कोई खाता मेल नहीं खाता।",
+    "gstin": "GSTIN: {{gstin}}",
+    "trustScore": "विश्वास स्कोर: {{score}}/100",
+    "approvedToast": "खाते का KYC स्वीकृत और सत्यापित किया गया।",
+    "revokedToast": "सत्यापन स्थिति वापस ली गई।",
+    "revoke": "वापस लें",
+    "approve": "KYC स्वीकृत करें",
+    "footerVerified": "सत्यापित किसानों को किसानवाणी में तुरंत प्राथमिकता मिलती है",
+    "footerPending": "समीक्षा होने तक लंबित खातों पर रेट-लिमिट जारी रहती है"
+  },
+  "escrow": {
+    "eyebrow": "कोष और निपटान",
+    "title": "एस्क्रो प्रबंधक",
+    "subtitle": "रोके गए खरीदार फंड की निगरानी करें, किसान भुगतान अधिकृत करें और सत्यापित ऑर्डर रिफंड प्रोसेस करें।",
+    "tabs": {
+      "all": "सभी लेजर प्रविष्टियाँ"
+    },
+    "searchPlaceholder": "TXN, ऑर्डर ID या फसल खोजें...",
+    "table": {
+      "transaction": "लेन-देन / ऑर्डर",
+      "lotDetails": "लॉट विवरण",
+      "amount": "राशि",
+      "settlementActions": "निपटान कार्रवाई"
+    },
+    "loading": "एस्क्रो लेजर लोड हो रहा है...",
+    "empty": "कोई मेल खाता एस्क्रो रिकॉर्ड नहीं मिला।",
+    "release": "जारी करें",
+    "refund": "रिफंड करें",
+    "settled": "निपटाया गया",
+    "releaseToast": "एस्क्रो ₹{{amount}} किसान के निपटान खाते में जारी किया गया।",
+    "refundToast": "एस्क्रो ₹{{amount}} खरीदार को रिफंड किया गया और आरक्षित स्टॉक बहाल कर दिया गया।",
+    "footerNote": "रिफंड होने पर अधूरे लॉट के लिए डेटाबेस स्टॉक बहाली प्रक्रिया स्वतः चलती है।"
+  },
+  "disputes": {
+    "eyebrow": "मध्यस्थता डेस्क",
+    "title": "विवाद समाधान",
+    "subtitle": "आगमन साक्ष्य की जांच करें और किसानों तथा खरीदारों के बीच लॉक एस्क्रो निपटान का निष्पक्ष फैसला करें।",
+    "tabs": {
+      "all": "सभी मामले",
+      "open": "खुले विवाद"
+    },
+    "loading": "विवाद रिकॉर्ड लोड हो रहे हैं...",
+    "emptyTitle": "इस कतार में कोई विवाद नहीं",
+    "emptySubtitle": "सभी सक्रिय मार्केटप्लेस शिपमेंट सुचारू रूप से निपट रहे हैं।",
+    "escrowClaim": "{{crop}} एस्क्रो दावा",
+    "raisedBy": "द्वारा उठाया गया:",
+    "reviewEvidence": "साक्ष्य की समीक्षा करें",
+    "releaseToFarmer": "किसान को जारी करें",
+    "refundBuyer": "खरीदार को रिफंड करें",
+    "resolution": {
+      "releasedToFarmer": "किसान को जारी किया गया",
+      "refundedToBuyer": "खरीदार को रिफंड किया गया"
+    },
+    "resolvedToast": "विवाद #{{id}} समाधानित ({{resolution}})।",
+    "modalTitle": "मध्यस्थता मामला #{{id}}",
+    "orderId": "ऑर्डर ID",
+    "escrowAtStake": "विवादित एस्क्रो राशि",
+    "claimSummary": "दावा सारांश",
+    "submittedEvidence": "प्रस्तुत साक्ष्य",
+    "noAttachments": "कोई बाहरी संलग्नक अपलोड नहीं किया गया।",
+    "fallbackReason": "गुणवत्ता या परिवहन में असंगति",
+    "fallbackRaisedBy": "मार्केटप्लेस प्रतिभागी"
+  },
+  "kiosks": {
+    "eyebrow": "भौतिक नेटवर्क",
+    "title": "कियोस्क रजिस्ट्री",
+    "subtitle": "ग्राम तौल केंद्र, किसानवाणी वॉइस टर्मिनल और स्थानीय संचालकों का प्रबंधन करें।",
+    "register": "कियोस्क पंजीकृत करें",
+    "operator": "संचालक",
+    "deactivate": "नोड निष्क्रिय करें",
+    "activate": "नोड सक्रिय करें",
+    "editTitle": "कियोस्क {{id}} संपादित करें",
+    "createTitle": "नया कियोस्क पंजीकृत करें",
+    "form": {
+      "name": "कियोस्क का नाम",
+      "district": "जिला",
+      "address": "पूरा पता",
+      "latitude": "अक्षांश",
+      "longitude": "देशांतर",
+      "operatorName": "संचालक का नाम",
+      "operatorPhone": "संचालक का फोन"
+    },
+    "saveChanges": "परिवर्तन सेव करें",
+    "updatedToast": "कियोस्क नोड विवरण अपडेट किया गया।",
+    "registeredToast": "नया कृषि संग्रह कियोस्क पंजीकृत किया गया।",
+    "statusToast": "कियोस्क की संचालन स्थिति अपडेट की गई।"
+  },
+  "fraud": {
+    "eyebrow": "जोखिम और विश्वास इंजन",
+    "title": "धोखाधड़ी समीक्षा डेस्क",
+    "subtitle": "असामान्य मूल्य संकेतों, लेन-देन गति में उछाल और असत्यापित निपटान एंडपॉइंट का ऑडिट करें।",
+    "engineConnected": "FastAPI धोखाधड़ी इंजन कनेक्टेड",
+    "localSnapshot": "स्थानीय नियम स्नैपशॉट",
+    "riskLevels": {
+      "all": "सभी",
+      "minimal": "न्यूनतम",
+      "low": "कम",
+      "medium": "मध्यम",
+      "high": "उच्च"
+    },
+    "riskBadge": "{{level}} जोखिम",
+    "scoreLabel": "स्कोर: {{score}}/100",
+    "searchPlaceholder": "खाता या जिला खोजें...",
+    "loading": "खाता जोखिम वेक्टर का मूल्यांकन हो रहा है...",
+    "rescore": "खाता पुनः स्कोर करें",
+    "rescoreToast": "{{name}} पुनः स्कोर किया गया: {{level}}",
+    "localHeuristicToast": "{{name}} के लिए स्थानीय ह्यूरिस्टिक मूल्यांकन पूर्ण हुआ।",
+    "fallbackAccount": "खाता",
+    "legend": {
+      "lowTitle": "न्यूनतम / कम (0-44)",
+      "lowDesc": "सत्यापित KYC और APMC बैंड के भीतर मूल्य निर्धारण।",
+      "mediumTitle": "मध्यम (45-74)",
+      "mediumDesc": "बढ़ी हुई ऑर्डर गति या लंबित GSTIN सत्यापन।",
+      "highTitle": "उच्च (75-100)",
+      "highDesc": "फ़्लैग की गई लिस्टिंग ऑडिट तक ऑटो-निपटान से रोकी गई हैं।"
+    },
+    "reasonCodes": {
+      "VERIFIED_KYC": "KYC सत्यापन पूर्ण",
+      "CONSISTENT_APMC_PRICING": "मूल्य APMC बेंचमार्क के अनुरूप",
+      "NEW_GSTIN_ACCOUNT": "GSTIN के साथ नया खाता हाल ही में पंजीकृत",
+      "HIGH_DAILY_ORDER_VELOCITY": "एक ही दिन में असामान्य रूप से अधिक ऑर्डर",
+      "APMC_PRICE_UNDER_45PCT": "लिस्टिंग मूल्य APMC बेंचमार्क से 45% से अधिक कम",
+      "UNVERIFIED_BANK_DETAILS": "बैंक निपटान विवरण अभी सत्यापित नहीं हैं",
+      "PENDING_KYC_AUDIT": "KYC ऑडिट समीक्षा लंबित",
+      "PRICE_BELOW_MEDIAN_40PCT": "लिस्टिंग मूल्य जिले के APMC माध्यिका से 40% से अधिक कम",
+      "PRICE_BELOW_MEDIAN_25PCT": "लिस्टिंग मूल्य जिले के APMC माध्यिका से 25–40% कम",
+      "UNUSUALLY_HIGH_QUANTITY": "मात्रा सामान्य छोटे किसान की क्षमता से अधिक",
+      "POTENTIAL_DUPLICATE_LISTING": "24 घंटे के भीतर उसी किसान की समान लिस्टिंग",
+      "NEW_ACCOUNT_HIGH_VALUE": "नया खाता (7 दिन से कम) उच्च मूल्य की लिस्टिंग पोस्ट कर रहा है",
+      "MULTIPLE_ACCOUNTS_24H": "24 घंटे में एक ही डिवाइस या IP से 3 या अधिक पंजीकरण",
+      "SUSPICIOUS_PHONE_PATTERN": "फोन नंबर ज्ञात टेस्ट या नकली पैटर्न से मेल खाता है",
+      "INCOMPLETE_FARMER_PROFILE": "किसान प्रोफ़ाइल में जिला या भूमि का आकार नहीं है",
+      "INCOMPLETE_BUYER_PROFILE": "खरीदार प्रोफ़ाइल में व्यवसाय प्रकार या पता नहीं है",
+      "LOW_TRUST_SCORE": "विश्वास स्कोर 20 से कम"
+    }
+  }
+}

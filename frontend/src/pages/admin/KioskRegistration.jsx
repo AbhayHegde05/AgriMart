@@ -1,7 +1,9 @@
 // Admin Portal — Village Collection Kiosk & Operator Registry
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/ui/Toast'
 import { Modal, StatusBadge } from '../../components/ui'
+import { translateDistrict, translateDataValue } from '../../lib/i18nData'
 import {
   MapPin, Plus, Phone, User, Edit3, Store
 } from 'lucide-react'
@@ -54,8 +56,11 @@ const EMPTY_FORM = {
 }
 
 function KioskRegistration() {
+  const { t } = useTranslation(['admin', 'common'])
+  const { t: td } = useTranslation('data')
   const toast = useToast()
   const [kiosks, setKiosks] = useState(INITIAL_KIOSKS)
+  const nextId = useRef(104)
   const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [formData, setFormData] = useState(EMPTY_FORM)
@@ -85,31 +90,31 @@ function KioskRegistration() {
     e.preventDefault()
     if (editingId) {
       setKiosks(prev => prev.map(k => (k.id === editingId ? { ...k, ...formData } : k)))
-      toast.success('Kiosk node details updated.')
+      toast.success(t('kiosks.updatedToast'))
     } else {
       const nextKiosk = {
         ...formData,
-        id: `KSK-${Math.floor(104 + Math.random() * 800)}`
+        id: `KSK-${nextId.current++}`
       }
       setKiosks(prev => [nextKiosk, ...prev])
-      toast.success('New agricultural collection kiosk registered.')
+      toast.success(t('kiosks.registeredToast'))
     }
     setModalOpen(false)
   }
 
   const toggleActive = (id) => {
     setKiosks(prev => prev.map(k => (k.id === id ? { ...k, is_active: !k.is_active } : k)))
-    toast.info('Kiosk operational status updated.')
+    toast.info(t('kiosks.statusToast'))
   }
 
   return (
     <div className="space-y-6 pb-16">
       <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Physical Network</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Kiosk Registry</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('kiosks.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('kiosks.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Manage village weighing centers, KisanVani voice terminals, and local operators.
+            {t('kiosks.subtitle')}
           </p>
         </div>
 
@@ -119,7 +124,7 @@ function KioskRegistration() {
           className="btn-canopy text-sm inline-flex items-center gap-2"
         >
           <Plus className="w-4 h-4" strokeWidth={1.75} />
-          Register Kiosk
+          {t('kiosks.register')}
         </button>
       </div>
 
@@ -134,7 +139,7 @@ function KioskRegistration() {
                   </div>
                   <div>
                     <span className="font-mono text-[11px] font-semibold text-muted num-tabular">{kiosk.id}</span>
-                    <h3 className="font-display text-lg font-semibold text-loam leading-snug">{kiosk.name}</h3>
+                    <h3 className="font-display text-lg font-semibold text-loam leading-snug">{translateDataValue(td, 'kiosks', kiosk.name)}</h3>
                   </div>
                 </div>
                 <StatusBadge status={kiosk.is_active ? 'Active' : 'Inactive'} />
@@ -143,11 +148,11 @@ function KioskRegistration() {
               <div className="space-y-1.5 text-xs text-muted">
                 <p className="flex items-start gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-canopy shrink-0 mt-0.5" strokeWidth={1.75} />
-                  <span>{kiosk.address} ({kiosk.district})</span>
+                  <span>{translateDataValue(td, 'kiosks', kiosk.address)} ({translateDistrict(td, kiosk.district)})</span>
                 </p>
                 <p className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-canopy shrink-0" strokeWidth={1.75} />
-                  <span>Operator: {kiosk.operator_name}</span>
+                  <span>{t('kiosks.operator')}: {kiosk.operator_name}</span>
                 </p>
                 <p className="flex items-center gap-1.5 font-mono num-tabular">
                   <Phone className="w-3.5 h-3.5 text-canopy shrink-0" strokeWidth={1.75} />
@@ -162,7 +167,7 @@ function KioskRegistration() {
                 onClick={() => toggleActive(kiosk.id)}
                 className="text-xs font-medium text-canopy hover:underline"
               >
-                {kiosk.is_active ? 'Deactivate Node' : 'Activate Node'}
+                {kiosk.is_active ? t('kiosks.deactivate') : t('kiosks.activate')}
               </button>
               <button
                 type="button"
@@ -170,7 +175,7 @@ function KioskRegistration() {
                 className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5"
               >
                 <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
-                Edit
+                {t('common:actions.edit')}
               </button>
             </div>
           </div>
@@ -180,13 +185,13 @@ function KioskRegistration() {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingId ? `Edit Kiosk ${editingId}` : 'Register New Kiosk'}
+        title={editingId ? t('kiosks.editTitle', { id: editingId }) : t('kiosks.createTitle')}
         size="md"
       >
         <form onSubmit={handleSave} className="space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Kiosk Name</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.name')}</label>
               <input
                 type="text"
                 required
@@ -196,7 +201,7 @@ function KioskRegistration() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">District</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.district')}</label>
               <input
                 type="text"
                 required
@@ -208,7 +213,7 @@ function KioskRegistration() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Full Address</label>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.address')}</label>
             <input
               type="text"
               required
@@ -220,7 +225,7 @@ function KioskRegistration() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Latitude</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.latitude')}</label>
               <input
                 type="text"
                 value={formData.latitude}
@@ -230,7 +235,7 @@ function KioskRegistration() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Longitude</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.longitude')}</label>
               <input
                 type="text"
                 value={formData.longitude}
@@ -243,7 +248,7 @@ function KioskRegistration() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Operator Name</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.operatorName')}</label>
               <input
                 type="text"
                 required
@@ -253,7 +258,7 @@ function KioskRegistration() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Operator Phone</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">{t('kiosks.form.operatorPhone')}</label>
               <input
                 type="text"
                 required
@@ -270,10 +275,10 @@ function KioskRegistration() {
               onClick={() => setModalOpen(false)}
               className="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-loam hover:bg-oat"
             >
-              Cancel
+              {t('common:actions.cancel')}
             </button>
             <button type="submit" className="btn-canopy text-xs px-4 py-2">
-              {editingId ? 'Save Changes' : 'Register Kiosk'}
+              {editingId ? t('kiosks.saveChanges') : t('kiosks.register')}
             </button>
           </div>
         </form>

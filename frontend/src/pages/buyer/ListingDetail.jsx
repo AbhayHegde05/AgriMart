@@ -1,11 +1,19 @@
 // Buyer Portal — Produce Listing Detail & Order Commitment
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
+import { readOrderCache } from '../../lib/orderData'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { CropImage, GradeBadge } from '../../components/ui'
 import { getAPMCBenchmark } from '../../lib/cropImages'
+import {
+  translateCrop,
+  translateDistrict,
+  translateListingDescription,
+  formatLocalizedNumber,
+} from '../../lib/i18nData'
 import FarmerConnectModal from '../../components/farmer/FarmerConnectModal'
 import {
   ArrowLeft, MapPin, ShieldCheck, Users, TrendingDown,
@@ -90,6 +98,8 @@ const DEFAULT_ITEMS = {
 function ListingDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation(['buyer', 'common'])
+  const { t: td } = useTranslation('data')
   const { user } = useAuth()
   const toast = useToast()
 
@@ -147,10 +157,9 @@ function ListingDetail() {
   const handleAddToCart = () => {
     if (!listing) return
     const safeQty = Math.max(1, Math.min(Number(qty) || 1, listing.qty_avail || 1000))
-    const existingRaw = localStorage.getItem('agrimart_cart_items')
-    const existing = existingRaw ? JSON.parse(existingRaw) : []
+    const existing = readOrderCache('agrimart_cart_items')
 
-    const filtered = existing.filter(item => String(item.id) !== String(listing.id))
+    const filtered = existing.filter(item => String(item.listing_id ?? item.id) !== String(listing.id))
     const cartEntry = {
       id: listing.id,
       farmer_id: listing.farmer_id || listing.farmers?.id || null,
@@ -159,14 +168,18 @@ function ListingDetail() {
       qty: safeQty,
       qty_avail: listing.qty_avail,
       ai_grade: listing.ai_grade || 'A',
-      district: listing.district || listing.farmers?.district || 'Karnataka',
-      farmer_name: listing.farmers?.full_name || 'Verified Farmer',
+      district: listing.district || listing.farmers?.district || t('common:defaults.karnataka'),
+      farmer_name: listing.farmers?.full_name || t('common:defaults.verifiedFarmer'),
       pooling_joined: joinPool,
       buyer_id: user?.id || null
     }
 
     localStorage.setItem('agrimart_cart_items', JSON.stringify([cartEntry, ...filtered]))
-    toast.success(`Added ${safeQty} kg of ${listing.crop_type} to procurement cart.`)
+    toast.success(t('listing.addedToast', {
+      qty: formatLocalizedNumber(safeQty, i18n.language),
+      unit: t('common:units.kg'),
+      crop: translateCrop(td, listing.crop_type),
+    }))
     navigate('/buyer/cart')
   }
 
@@ -185,15 +198,20 @@ function ListingDetail() {
   if (!listing) {
     return (
       <div className="plane-1 p-12 text-center">
-        <p className="text-loam font-medium">Harvest lot not found.</p>
-        <Link to="/buyer/market" className="btn-canopy mt-4 inline-block text-sm">Back to Catalogue</Link>
+        <p className="text-loam font-medium">{t('listing.notFound')}</p>
+        <Link to="/buyer/market" className="btn-canopy mt-4 inline-block text-sm">{t('listing.backToCatalogue')}</Link>
       </div>
     )
   }
 
   const apmc = getAPMCBenchmark(listing.crop_type, listing.price)
-  const district = listing.district || listing.farmers?.district || 'Karnataka'
-  const farmerName = listing.farmers?.full_name || 'Verified Farmer'
+  const district = translateDistrict(
+    td,
+    listing.district || listing.farmers?.district || t('common:defaults.karnataka')
+  )
+  const cropName = translateCrop(td, listing.crop_type)
+  const description = translateListingDescription(td, listing.id, listing.description)
+  const farmerName = listing.farmers?.full_name || t('common:defaults.verifiedFarmer')
   const totalEstimate = Math.round((Number(qty) || 0) * Number(listing.price || 0))
   const qtyPresets = [25, 50, 100, 250].filter(v => v <= (listing.qty_avail || 500))
 
@@ -204,7 +222,7 @@ function ListingDetail() {
         className="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-canopy transition-colors"
       >
         <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-        Back to Marketplace Catalogue
+        {t('listing.backToMarketplace')}
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -213,38 +231,38 @@ function ListingDetail() {
           <div className="plane-1 overflow-hidden">
             <CropImage
               cropType={listing.crop_type}
-              alt={listing.crop_type}
+              alt={cropName}
               aspectRatio="4/3"
               className="rounded-none"
             />
           </div>
 
           <div className="plane-1 p-6 space-y-4">
-            <h2 className="font-display text-xl font-semibold text-loam">Harvest Quality & Provenance</h2>
+            <h2 className="font-display text-xl font-semibold text-loam">{t('listing.qualityTitle')}</h2>
             <p className="text-sm text-muted leading-relaxed">
-              {listing.description || 'Fresh farm-gate harvest inspected through AgriMart quality checks and dispatched directly from the producing district.'}
+              {description || t('listing.descriptionFallback')}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-hairline">
               <div className="p-3.5 rounded-lg bg-oat">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Origin District</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t('listing.originDistrict')}</p>
                 <p className="text-sm font-semibold text-loam mt-1 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-canopy" strokeWidth={1.75} />
                   {district}
                 </p>
               </div>
               <div className="p-3.5 rounded-lg bg-oat">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Farmer Trust</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t('listing.farmerTrust')}</p>
                 <p className="text-sm font-semibold text-loam mt-1 flex items-center gap-1.5 num-tabular">
                   <ShieldCheck className="w-4 h-4 text-status-verified" strokeWidth={1.75} />
-                  {listing.farmers?.trust_score || 95}/100 Verified
+                  {t('listing.trustVerified', { score: listing.farmers?.trust_score || 95 })}
                 </p>
               </div>
               <div className="p-3.5 rounded-lg bg-oat">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Fulfillment</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">{t('listing.fulfillment')}</p>
                 <p className="text-sm font-semibold text-loam mt-1 flex items-center gap-1.5">
                   <Truck className="w-4 h-4 text-terracotta" strokeWidth={1.75} />
-                  Escrow Protected
+                  {t('listing.escrowProtected')}
                 </p>
               </div>
             </div>
@@ -256,21 +274,21 @@ function ListingDetail() {
           <div className="plane-1 p-6 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Direct Farm Lot</p>
-                <h1 className="font-display text-3xl font-semibold text-loam mt-1">{listing.crop_type}</h1>
-                <p className="text-xs text-muted mt-1">Supplied by {farmerName}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('listing.directFarmLot')}</p>
+                <h1 className="font-display text-3xl font-semibold text-loam mt-1">{cropName}</h1>
+                <p className="text-xs text-muted mt-1">{t('listing.suppliedBy', { name: farmerName })}</p>
               </div>
               <GradeBadge grade={listing.ai_grade || 'A'} />
             </div>
 
             <div className="p-4 rounded-xl bg-oat border border-hairline flex items-baseline justify-between">
               <div>
-                <span className="font-mono text-3xl font-bold text-loam num-tabular">₹{listing.price}</span>
-                <span className="text-sm text-muted ml-1">/ kg</span>
+                <span className="font-mono text-3xl font-bold text-loam num-tabular">₹{formatLocalizedNumber(listing.price, i18n.language)}</span>
+                <span className="text-sm text-muted ml-1">/ {t('common:units.kg')}</span>
               </div>
               <div className="text-right">
-                <span className="text-xs font-mono font-semibold text-loam num-tabular">{listing.qty_avail} kg</span>
-                <p className="text-[11px] text-muted">Available</p>
+                <span className="text-xs font-mono font-semibold text-loam num-tabular">{formatLocalizedNumber(listing.qty_avail, i18n.language)} {t('common:units.kg')}</span>
+                <p className="text-[11px] text-muted">{t('listing.available')}</p>
               </div>
             </div>
 
@@ -279,9 +297,13 @@ function ListingDetail() {
               <div className="flex items-center gap-2.5">
                 <TrendingDown className="w-5 h-5 text-canopy shrink-0" strokeWidth={1.75} />
                 <div>
-                  <p className="text-xs font-semibold text-canopy">{apmc.badgeText}</p>
+                  <p className="text-xs font-semibold text-canopy">
+                    {apmc.isLower
+                      ? t('market.apmcBelow', { percent: apmc.diffPercent })
+                      : t('market.apmcAbove', { percent: apmc.diffPercent })}
+                  </p>
                   <p className="text-[11px] text-muted num-tabular">
-                    Regional APMC benchmark: ₹{apmc.benchmark}/kg
+                    {t('listing.apmcBenchmark', { price: apmc.benchmark, unit: t('common:units.kg') })}
                   </p>
                 </div>
               </div>
@@ -294,9 +316,9 @@ function ListingDetail() {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold uppercase tracking-wider text-muted">
-                  Order Quantity (kg)
+                  {t('listing.orderQuantity', { unit: t('common:units.kg') })}
                 </label>
-                <span className="text-xs text-muted num-tabular">Max {listing.qty_avail} kg</span>
+                <span className="text-xs text-muted num-tabular">{t('listing.maxQty', { qty: listing.qty_avail, unit: t('common:units.kg') })}</span>
               </div>
 
               <input
@@ -321,7 +343,7 @@ function ListingDetail() {
                           : 'bg-surface border-hairline text-loam hover:bg-oat'
                       }`}
                     >
-                      {preset} kg
+                      {formatLocalizedNumber(preset, i18n.language)} {t('common:units.kg')}
                     </button>
                   ))}
                 </div>
@@ -340,10 +362,10 @@ function ListingDetail() {
                 <div className="text-xs">
                   <p className="font-semibold text-loam flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} />
-                    Join Regional Group-Buying Pool
+                    {t('listing.joinPoolTitle')}
                   </p>
                   <p className="text-muted mt-0.5">
-                    Combine logistics with nearby buyers to reduce freight cost per kg.
+                    {t('listing.joinPoolDesc')}
                   </p>
                 </div>
               </label>
@@ -352,9 +374,9 @@ function ListingDetail() {
             {/* Total & Actions */}
             <div className="pt-3 border-t border-hairline space-y-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted">Estimated Lot Subtotal</span>
+                <span className="text-muted">{t('listing.estimatedSubtotal')}</span>
                 <span className="font-mono text-xl font-bold text-loam num-tabular">
-                  ₹{totalEstimate.toLocaleString('en-IN')}
+                  ₹{formatLocalizedNumber(totalEstimate, i18n.language)}
                 </span>
               </div>
 
@@ -364,7 +386,7 @@ function ListingDetail() {
                 className="w-full btn-canopy py-3 text-sm inline-flex items-center justify-center gap-2"
               >
                 <ShoppingCart className="w-4 h-4" strokeWidth={1.75} />
-                Add to Procurement Cart
+                {t('listing.addToCart')}
               </button>
 
               <button
@@ -373,12 +395,12 @@ function ListingDetail() {
                 className="w-full py-2.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-sm font-medium text-loam inline-flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageSquare className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-                Connect with {farmerName}
+                {t('listing.connectWith', { name: farmerName })}
               </button>
 
               <div className="flex items-center justify-center gap-2 text-[11px] text-muted pt-1">
                 <Lock className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-                <span>Funds held safely in AgriMart Escrow until physical delivery check</span>
+                <span>{t('listing.escrowNote')}</span>
                 <CheckCircle2 className="w-3.5 h-3.5 text-status-verified" strokeWidth={1.75} />
               </div>
             </div>

@@ -1,20 +1,26 @@
 // OrderHub - Farmer Order Dispatch & Fulfillment Hub
 import { useState, useEffect } from 'react'
+import { normalizeOrder } from '../../lib/orderData'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { Loader2, Package, Truck, ArrowRight } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui/Badge'
+import { translateCrop, formatLocalizedNumber } from '../../lib/i18nData'
 
 const TABS = [
-  { key: 'All', label: 'All Orders' },
-  { key: 'Pending', label: 'Pending Approval' },
-  { key: 'Accepted', label: 'Accepted (Escrow Locked)' },
-  { key: 'Dispatched', label: 'In Transit' },
-  { key: 'Completed', label: 'Completed' },
+  { key: 'All', labelKey: 'orders.tabs.all' },
+  { key: 'Pending', labelKey: 'orders.tabs.pending' },
+  { key: 'Accepted', labelKey: 'orders.tabs.accepted' },
+  { key: 'Dispatched', labelKey: 'orders.tabs.dispatched' },
+  { key: 'Completed', labelKey: 'orders.tabs.completed' },
 ]
 
 export default function OrderHub() {
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const { profile } = useAuth()
   const { success: showSuccess } = useToast()
   const [activeTab, setActiveTab] = useState('All')
@@ -98,7 +104,7 @@ export default function OrderHub() {
       list = list.filter((o) => o.status === activeTab)
     }
 
-    setOrders(list)
+    setOrders(list.map(normalizeOrder))
     setLoading(false)
   }
 
@@ -118,14 +124,14 @@ export default function OrderHub() {
       } catch (dbErr) {}
     }
 
-    showSuccess(`Order status updated to ${newStatus}`)
+    showSuccess(t('orders.statusUpdated', { status: tc(`status.${newStatus.toLowerCase()}`) }))
   }
 
   const getNextAction = (status) => {
     switch (status) {
-      case 'Pending': return { label: 'Accept Order', next: 'Accepted' }
-      case 'Accepted': return { label: 'Dispatch Order', next: 'Dispatched' }
-      case 'Dispatched': return { label: 'Mark Delivered', next: 'Completed' }
+      case 'Pending': return { label: t('orders.acceptOrder'), next: 'Accepted' }
+      case 'Accepted': return { label: t('orders.dispatchOrder'), next: 'Dispatched' }
+      case 'Dispatched': return { label: t('orders.markDelivered'), next: 'Completed' }
       default: return null
     }
   }
@@ -138,11 +144,13 @@ export default function OrderHub() {
     )
   }
 
+  const activeTabLabel = t(TABS.find((tab) => tab.key === activeTab)?.labelKey || 'orders.tabs.all')
+
   return (
     <div className="space-y-6 pb-12">
       <div>
-        <h1 className="text-3xl font-display font-semibold text-loam">Order Dispatch &amp; Fulfillment</h1>
-        <p className="text-muted text-sm mt-1">Track buyer orders, advance dispatch stages, and manage escrow payouts.</p>
+        <h1 className="text-3xl font-display font-semibold text-loam">{t('orders.pageTitle')}</h1>
+        <p className="text-muted text-sm mt-1">{t('orders.subtitle')}</p>
       </div>
 
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-hairline">
@@ -156,7 +164,7 @@ export default function OrderHub() {
                 : 'bg-surface text-muted border-hairline hover:bg-oat hover:text-loam'
             }`}
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </button>
         ))}
       </div>
@@ -165,13 +173,18 @@ export default function OrderHub() {
         {orders.length === 0 ? (
           <div className="plane-1 p-12 text-center space-y-3">
             <Package className="w-12 h-12 text-muted/50 mx-auto" strokeWidth={1.75} />
-            <p className="text-muted font-medium text-sm">No orders found under "{activeTab}".</p>
+            <p className="text-muted font-medium text-sm">
+              {t('orders.noOrdersInTab', { tab: activeTabLabel })}
+            </p>
           </div>
         ) : (
           orders.map((order) => {
             const action = getNextAction(order.status)
-            const cropName = order.produce_listings?.crop_type || order.crop_type || 'Tomato (Grade A)'
-            const buyerName = order.buyers?.full_name || order.buyer_name || 'Verified Buyer'
+            const cropName = translateCrop(
+              td,
+              order.produce_listings?.crop_type || order.crop_type || 'Tomato (Grade A)'
+            )
+            const buyerName = order.buyers?.full_name || order.buyer_name || tc('defaults.verifiedBuyer')
 
             return (
               <div
@@ -181,7 +194,7 @@ export default function OrderHub() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
                     <span className="num-tabular text-xs font-semibold text-muted">
-                      ID {order.id.slice(0, 10)}
+                      {t('orders.idLabel', { id: order.id.slice(0, 10) })}
                     </span>
                     <StatusBadge status={order.status} size="sm" />
                   </div>
@@ -190,13 +203,19 @@ export default function OrderHub() {
 
                   <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
                     <span>
-                      Quantity: <strong className="text-loam num-tabular">{order.quantity ?? order.qty ?? 0} kg</strong>
+                      {t('orders.quantityLabel')}{' '}
+                      <strong className="text-loam num-tabular">
+                        {formatLocalizedNumber(order.quantity ?? order.qty ?? 0, i18n.language)} {tc('units.kg')}
+                      </strong>
                     </span>
                     <span>
-                      Escrow Total: <strong className="text-canopy num-tabular">₹{Number(order.total_cost ?? order.total_amt ?? 0).toLocaleString('en-IN')}</strong>
+                      {t('orders.escrowTotalLabel')}{' '}
+                      <strong className="text-canopy num-tabular">
+                        ₹{formatLocalizedNumber(order.total_cost ?? order.total_amt ?? 0, i18n.language)}
+                      </strong>
                     </span>
                     <span>
-                      Buyer: <strong className="text-loam">{buyerName}</strong>
+                      {t('orders.buyerLabel')} <strong className="text-loam">{buyerName}</strong>
                     </span>
                   </div>
                 </div>

@@ -1,10 +1,17 @@
 // Buyer Portal — Active Orders & Escrow Release Manager
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { normalizeOrder, readOrderCache } from '../../lib/orderData'
+import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge, Modal } from '../../components/ui'
+import {
+  translateCrop,
+  translateDistrict,
+  formatLocalizedNumber,
+} from '../../lib/i18nData'
 import {
   PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock
 } from 'lucide-react'
@@ -39,8 +46,13 @@ const DEMO_ORDERS = [
 ]
 
 function ActiveOrders() {
+  const { t, i18n } = useTranslation(['buyer', 'common'])
+  const { t: td } = useTranslation('data')
   const { user } = useAuth()
   const toast = useToast()
+
+  const translateStatus = (status) => t(`common:status.${String(status || '').toLowerCase()}`, { defaultValue: status })
+  const translateEscrowStatus = (status) => translateStatus(status || 'Locked')
 
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
@@ -53,8 +65,7 @@ function ActiveOrders() {
   const fetchOrders = async () => {
     setLoading(true)
     try {
-      const localRaw = localStorage.getItem('agrimart_active_orders')
-      const localOrders = localRaw ? JSON.parse(localRaw) : []
+      const localOrders = readOrderCache('agrimart_active_orders')
 
       let remoteOrders = []
       if (user?.id) {
@@ -65,16 +76,16 @@ function ActiveOrders() {
           .order('created_at', { ascending: false })
 
         if (!error && data) {
-          remoteOrders = data.map(row => ({
+          remoteOrders = data.map(normalizeOrder).map(row => ({
             id: row.id,
-            crop_type: row.produce_listings?.crop_type || 'Produce',
+            crop_type: row.produce_listings?.crop_type || t('common:defaults.produce'),
             qty: row.qty,
             price_per_kg: row.produce_listings?.price || Math.round(row.total_amt / (row.qty || 1)),
             total_amt: row.total_amt,
             status: row.status || 'Pending',
             escrow_status: row.status === 'Completed' ? 'Released' : 'Locked',
-            district: row.farmers?.district || 'Karnataka',
-            farmer_name: row.farmers?.full_name || 'Verified Farmer',
+            district: row.farmers?.district || t('common:defaults.karnataka'),
+            farmer_name: row.farmers?.full_name || t('common:defaults.verifiedFarmer'),
             created_at: row.created_at
           }))
         }
@@ -87,8 +98,7 @@ function ActiveOrders() {
       ]
       setOrders(combined.length > 0 ? combined : DEMO_ORDERS)
     } catch {
-      const localRaw = localStorage.getItem('agrimart_active_orders')
-      const localOrders = localRaw ? JSON.parse(localRaw) : []
+      const localOrders = readOrderCache('agrimart_active_orders')
       setOrders(localOrders.length > 0 ? localOrders : DEMO_ORDERS)
     } finally {
       setLoading(false)
@@ -128,7 +138,7 @@ function ActiveOrders() {
       }
     }
 
-    toast.success('Delivery confirmed and escrow funds released to the farmer.')
+    toast.success(t('orders.releaseToast'))
     if (selectedOrder && String(selectedOrder.id) === String(orderId)) {
       setSelectedOrder({ ...selectedOrder, status: 'Completed', escrow_status: 'Released' })
     }
@@ -138,14 +148,14 @@ function ActiveOrders() {
     <div className="space-y-6 pb-16">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Logistics & Escrow</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Active Orders</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('orders.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('orders.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Monitor dispatch milestones and release locked escrow funds upon delivery inspection.
+            {t('orders.subtitle')}
           </p>
         </div>
         <Link to="/buyer/market" className="btn-canopy text-sm">
-          Order More Produce
+          {t('orders.orderMore')}
         </Link>
       </div>
 
@@ -158,10 +168,10 @@ function ActiveOrders() {
       ) : orders.length === 0 ? (
         <div className="plane-1 p-12 text-center space-y-3">
           <PackageCheck className="w-10 h-10 text-muted mx-auto" strokeWidth={1.5} />
-          <h3 className="font-display text-xl font-semibold text-loam">No active orders yet</h3>
-          <p className="text-sm text-muted">Browse the marketplace to place your first escrow-protected order.</p>
+          <h3 className="font-display text-xl font-semibold text-loam">{t('orders.emptyTitle')}</h3>
+          <p className="text-sm text-muted">{t('orders.emptyDesc')}</p>
           <Link to="/buyer/market" className="btn-canopy text-sm inline-block mt-2">
-            Explore Catalogue
+            {t('orders.exploreCatalogue')}
           </Link>
         </div>
       ) : (
@@ -187,22 +197,22 @@ function ActiveOrders() {
                         ) : (
                           <Lock className="w-3.5 h-3.5" strokeWidth={1.75} />
                         )}
-                        Escrow {order.escrow_status || 'Locked'}
+                        {t('orders.escrowStatus', { status: translateEscrowStatus(order.escrow_status) })}
                       </span>
                     </div>
 
                     <h3 className="font-display text-xl font-semibold text-loam">
-                      {order.crop_type} — <span className="font-mono num-tabular">{order.qty} kg</span>
+                      {translateCrop(td, order.crop_type)} — <span className="font-mono num-tabular">{formatLocalizedNumber(order.qty, i18n.language)} {t('common:units.kg')}</span>
                     </h3>
                     <p className="text-xs text-muted flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-                      {order.farmer_name} ({order.district})
+                      {order.farmer_name} ({translateDistrict(td, order.district)})
                     </p>
                   </div>
 
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2">
                     <p className="font-mono text-2xl font-bold text-loam num-tabular">
-                      ₹{Number(order.total_amt || 0).toLocaleString('en-IN')}
+                      ₹{formatLocalizedNumber(order.total_amt || 0, i18n.language)}
                     </p>
                     <div className="flex items-center gap-2">
                       <button
@@ -211,14 +221,14 @@ function ActiveOrders() {
                         className="px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-xs font-medium text-loam inline-flex items-center gap-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        Details
+                        {t('orders.details')}
                       </button>
                       <Link
                         to={`/buyer/orders/track/${order.id}`}
                         className="px-3 py-1.5 rounded-lg border border-hairline bg-oat hover:bg-hairline/60 text-xs font-medium text-loam inline-flex items-center gap-1.5"
                       >
                         <Truck className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-                        Track
+                        {t('orders.track')}
                       </Link>
                       {order.status !== 'Completed' && (
                         <button
@@ -227,7 +237,7 @@ function ActiveOrders() {
                           className="btn-canopy text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
                         >
                           <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          Confirm & Release
+                          {t('orders.confirmRelease')}
                         </button>
                       )}
                     </div>
@@ -246,7 +256,7 @@ function ActiveOrders() {
                         <p className={`text-[11px] font-medium ${
                           completed ? 'text-loam' : 'text-muted'
                         }`}>
-                          {stage}
+                          {translateStatus(stage)}
                         </p>
                       </div>
                     )
@@ -262,27 +272,27 @@ function ActiveOrders() {
         <Modal
           isOpen={Boolean(selectedOrder)}
           onClose={() => setSelectedOrder(null)}
-          title={`Order #${selectedOrder.id}`}
+          title={t('orders.modalTitle', { id: selectedOrder.id })}
           size="md"
         >
           <div className="space-y-4 text-sm">
             <div className="p-4 rounded-xl bg-oat space-y-2">
               <div className="flex justify-between">
-                <span className="text-muted">Crop Variety</span>
-                <span className="font-semibold text-loam">{selectedOrder.crop_type}</span>
+                <span className="text-muted">{t('orders.cropVariety')}</span>
+                <span className="font-semibold text-loam">{translateCrop(td, selectedOrder.crop_type)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Quantity</span>
-                <span className="font-mono font-semibold text-loam num-tabular">{selectedOrder.qty} kg</span>
+                <span className="text-muted">{t('orders.quantity')}</span>
+                <span className="font-mono font-semibold text-loam num-tabular">{formatLocalizedNumber(selectedOrder.qty, i18n.language)} {t('common:units.kg')}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Unit Price</span>
-                <span className="font-mono text-loam num-tabular">₹{selectedOrder.price_per_kg || '-'}/kg</span>
+                <span className="text-muted">{t('orders.unitPrice')}</span>
+                <span className="font-mono text-loam num-tabular">₹{selectedOrder.price_per_kg ? formatLocalizedNumber(selectedOrder.price_per_kg, i18n.language) : '-'}/{t('common:units.kg')}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-hairline">
-                <span className="font-semibold text-loam">Escrow Amount</span>
+                <span className="font-semibold text-loam">{t('orders.escrowAmount')}</span>
                 <span className="font-mono font-bold text-canopy num-tabular">
-                  ₹{Number(selectedOrder.total_amt || 0).toLocaleString('en-IN')}
+                  ₹{formatLocalizedNumber(selectedOrder.total_amt || 0, i18n.language)}
                 </span>
               </div>
             </div>
@@ -293,7 +303,7 @@ function ActiveOrders() {
                 onClick={() => setSelectedOrder(null)}
                 className="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-loam hover:bg-oat"
               >
-                Close
+                {t('common:actions.close')}
               </button>
               {selectedOrder.status !== 'Completed' && (
                 <button
@@ -301,7 +311,7 @@ function ActiveOrders() {
                   onClick={() => releaseEscrow(selectedOrder.id)}
                   className="btn-canopy text-xs px-4 py-2"
                 >
-                  Confirm Delivery & Release Escrow
+                  {t('orders.confirmDeliveryRelease')}
                 </button>
               )}
             </div>

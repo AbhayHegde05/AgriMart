@@ -1,5 +1,6 @@
 // WalletPayouts - Editorial Escrow Ledger & Instant Bank Transfers
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Loader2, IndianRupee, Clock, Banknote, ShieldCheck,
@@ -7,8 +8,61 @@ import {
 } from 'lucide-react'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge } from '../../components/ui/Badge'
+import {
+  translateCrop,
+  translateDataValue,
+  formatLocalizedDate,
+  formatLocalizedNumber,
+} from '../../lib/i18nData'
+
+const TXN_TYPE_KEYS = {
+  Credit: 'wallet.types.credit',
+  'Escrow Hold': 'wallet.types.escrowHold',
+  'Bank Payout': 'wallet.types.bankPayout',
+}
+
+function localizeTransactionDescription(t, td, description) {
+  if (!description) return description
+
+  const escrowPayout = description.match(/^Escrow Payout - (.+) Order #(.+)$/)
+  if (escrowPayout) {
+    return t('wallet.txnDescriptions.escrowPayout', {
+      crop: translateCrop(td, escrowPayout[1]),
+      id: escrowPayout[2],
+    })
+  }
+
+  const escrowHold = description.match(/^Escrow Hold - (.+) Order #(.+)$/)
+  if (escrowHold) {
+    return t('wallet.txnDescriptions.escrowHold', {
+      crop: translateCrop(td, escrowHold[1]),
+      id: escrowHold[2],
+    })
+  }
+
+  const withdrawal = description.match(/^Withdrawal to (.+) A\/C ending (\d+)$/)
+  if (withdrawal) {
+    return t('wallet.txnDescriptions.withdrawal', {
+      bank: translateDataValue(td, 'banks', withdrawal[1]),
+      last4: withdrawal[2],
+    })
+  }
+
+  const instantPayout = description.match(/^Instant Payout to (.+) \((\d+)\)$/)
+  if (instantPayout) {
+    return t('wallet.txnDescriptions.instantPayout', {
+      bank: translateDataValue(td, 'banks', instantPayout[1]),
+      last4: instantPayout[2],
+    })
+  }
+
+  return description
+}
 
 export default function WalletPayouts() {
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const { profile } = useAuth()
   const { success: showSuccess, error: showError } = useToast()
 
@@ -95,18 +149,20 @@ export default function WalletPayouts() {
 
   const saveBankDetails = () => {
     localStorage.setItem('agrimart_bank_details', JSON.stringify(bankDetails))
-    showSuccess('Bank and UPI payment details updated')
+    showSuccess(t('wallet.bankUpdated'))
     setShowBankForm(false)
   }
 
   const handleRequestPayout = () => {
     const amt = Number(payoutAmount)
     if (!amt || amt <= 0) {
-      showError('Please enter a valid payout amount')
+      showError(t('wallet.invalidPayout'))
       return
     }
     if (amt > wallet.balance) {
-      showError(`Payout amount exceeds available balance (Max: ₹${wallet.balance})`)
+      showError(t('wallet.exceedsBalance', {
+        balance: formatLocalizedNumber(wallet.balance, i18n.language),
+      }))
       return
     }
 
@@ -130,7 +186,10 @@ export default function WalletPayouts() {
       setProcessingPayout(false)
       setShowPayoutModal(false)
       setPayoutAmount('')
-      showSuccess(`Payout of ₹${amt.toLocaleString('en-IN')} initiated to ${bankDetails.bank_name}`)
+      showSuccess(t('wallet.payoutInitiated', {
+        amount: formatLocalizedNumber(amt, i18n.language),
+        bank: translateDataValue(td, 'banks', bankDetails.bank_name),
+      }))
     }, 900)
   }
 
@@ -142,19 +201,21 @@ export default function WalletPayouts() {
     )
   }
 
+  const last4 = bankDetails.account_number.slice(-4)
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-display font-semibold text-loam">Escrow Wallet &amp; Payouts</h1>
-          <p className="text-muted text-sm mt-1">Track locked buyer escrow funds and withdraw directly to your bank.</p>
+          <h1 className="text-3xl font-display font-semibold text-loam">{t('wallet.pageTitle')}</h1>
+          <p className="text-muted text-sm mt-1">{t('wallet.subtitle')}</p>
         </div>
 
         <button
           onClick={fetchWallet}
           className="px-4 py-2 bg-surface hover:bg-oat border border-hairline text-loam rounded-xl text-xs font-semibold transition-colors flex items-center gap-2"
         >
-          <RefreshCw className="w-4 h-4" strokeWidth={1.75} /> Refresh Balance
+          <RefreshCw className="w-4 h-4" strokeWidth={1.75} /> {t('wallet.refreshBalance')}
         </button>
       </div>
 
@@ -163,9 +224,9 @@ export default function WalletPayouts() {
         <div className="bg-canopy text-white rounded-2xl p-6 shadow-plane-2 space-y-4">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-white/75 text-xs font-semibold uppercase tracking-wider">Available for Payout</p>
+              <p className="text-white/75 text-xs font-semibold uppercase tracking-wider">{t('wallet.availableForPayout')}</p>
               <h2 className="text-3xl font-bold num-tabular text-white mt-1">
-                ₹{wallet.balance.toLocaleString('en-IN')}
+                ₹{formatLocalizedNumber(wallet.balance, i18n.language)}
               </h2>
             </div>
             <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center">
@@ -177,16 +238,16 @@ export default function WalletPayouts() {
             onClick={() => setShowPayoutModal(true)}
             className="w-full py-2.5 bg-surface text-canopy hover:bg-oat font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
           >
-            <Send className="w-3.5 h-3.5" strokeWidth={1.75} /> Request Bank Payout
+            <Send className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('wallet.requestBankPayout')}
           </button>
         </div>
 
         <div className="plane-1 p-6 space-y-4">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-muted text-xs font-semibold uppercase tracking-wider">Escrow Locked</p>
+              <p className="text-muted text-xs font-semibold uppercase tracking-wider">{t('wallet.escrowLocked')}</p>
               <h2 className="text-3xl font-bold num-tabular text-loam mt-1">
-                ₹{wallet.pending.toLocaleString('en-IN')}
+                ₹{formatLocalizedNumber(wallet.pending, i18n.language)}
               </h2>
             </div>
             <div className="w-10 h-10 bg-terracotta-tint rounded-xl flex items-center justify-center">
@@ -195,23 +256,23 @@ export default function WalletPayouts() {
           </div>
           <p className="text-xs text-muted flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-status-verified shrink-0" strokeWidth={1.75} />
-            Released upon buyer delivery confirmation
+            {t('wallet.releasedOnDelivery')}
           </p>
         </div>
 
         <div className="plane-1 p-6 space-y-4">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-muted text-xs font-semibold uppercase tracking-wider">Lifetime Harvest Earnings</p>
+              <p className="text-muted text-xs font-semibold uppercase tracking-wider">{t('wallet.lifetimeEarnings')}</p>
               <h2 className="text-3xl font-bold num-tabular text-loam mt-1">
-                ₹{wallet.totalEarned.toLocaleString('en-IN')}
+                ₹{formatLocalizedNumber(wallet.totalEarned, i18n.language)}
               </h2>
             </div>
             <div className="w-10 h-10 bg-canopy-tint rounded-xl flex items-center justify-center">
               <Banknote className="w-5 h-5 text-canopy" strokeWidth={1.75} />
             </div>
           </div>
-          <p className="text-xs text-muted font-medium">Direct APMC benchmark settlement</p>
+          <p className="text-xs text-muted font-medium">{t('wallet.apmcSettlement')}</p>
         </div>
       </div>
 
@@ -222,9 +283,13 @@ export default function WalletPayouts() {
             <Building2 className="w-5 h-5 text-canopy" strokeWidth={1.75} />
           </div>
           <div>
-            <h4 className="font-semibold text-loam text-sm">Linked Bank &amp; UPI Account</h4>
+            <h4 className="font-semibold text-loam text-sm">{t('wallet.linkedBank')}</h4>
             <p className="text-xs text-muted num-tabular mt-0.5">
-              {bankDetails.bank_name} (A/C ****{bankDetails.account_number.slice(-4)}, IFSC {bankDetails.ifsc})
+              {t('wallet.accountSummary', {
+                bank: translateDataValue(td, 'banks', bankDetails.bank_name),
+                last4,
+                ifsc: bankDetails.ifsc,
+              })}
             </p>
           </div>
         </div>
@@ -233,43 +298,50 @@ export default function WalletPayouts() {
           onClick={() => setShowBankForm(true)}
           className="px-4 py-2 bg-oat hover:bg-canopy-tint text-loam font-semibold text-xs rounded-xl transition-colors border border-hairline"
         >
-          Update Bank Details
+          {t('wallet.updateBank')}
         </button>
       </div>
 
       {/* Transactions Table */}
       <div className="plane-1 overflow-hidden">
         <div className="px-6 py-4 border-b border-hairline">
-          <h3 className="font-semibold text-loam text-base">Escrow &amp; Payout Ledger</h3>
+          <h3 className="font-semibold text-loam text-base">{t('wallet.ledgerTitle')}</h3>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-oat border-b border-hairline text-[11px] font-semibold text-muted uppercase tracking-wider">
-                <th className="py-3 px-6">Date</th>
-                <th className="py-3 px-4">Description</th>
-                <th className="py-3 px-4">Amount</th>
-                <th className="py-3 px-4">Type</th>
-                <th className="py-3 px-6 text-right">Status</th>
+                <th className="py-3 px-6">{t('wallet.date')}</th>
+                <th className="py-3 px-4">{t('wallet.description')}</th>
+                <th className="py-3 px-4">{t('wallet.amount')}</th>
+                <th className="py-3 px-4">{t('wallet.type')}</th>
+                <th className="py-3 px-6 text-right">{t('wallet.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline text-xs">
-              {transactions.map((txn) => (
-                <tr key={txn.id} className="hover:bg-oat/40 transition-colors">
-                  <td className="py-3.5 px-6 text-muted num-tabular">
-                    {new Date(txn.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="py-3.5 px-4 text-loam font-medium">{txn.description}</td>
-                  <td className="py-3.5 px-4 num-tabular font-bold text-loam">
-                    ₹{Number(txn.amount).toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3.5 px-4 text-muted">{txn.type}</td>
-                  <td className="py-3.5 px-6 text-right">
-                    <StatusBadge status={txn.status} size="sm" />
-                  </td>
-                </tr>
-              ))}
+              {transactions.map((txn) => {
+                const typeKey = TXN_TYPE_KEYS[txn.type]
+                return (
+                  <tr key={txn.id} className="hover:bg-oat/40 transition-colors">
+                    <td className="py-3.5 px-6 text-muted num-tabular">
+                      {formatLocalizedDate(txn.created_at, i18n.language)}
+                    </td>
+                    <td className="py-3.5 px-4 text-loam font-medium">
+                      {localizeTransactionDescription(t, td, txn.description)}
+                    </td>
+                    <td className="py-3.5 px-4 num-tabular font-bold text-loam">
+                      ₹{formatLocalizedNumber(txn.amount, i18n.language)}
+                    </td>
+                    <td className="py-3.5 px-4 text-muted">
+                      {typeKey ? t(typeKey) : txn.type}
+                    </td>
+                    <td className="py-3.5 px-6 text-right">
+                      <StatusBadge status={txn.status} size="sm" />
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -279,11 +351,11 @@ export default function WalletPayouts() {
       {showBankForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-loam/45 p-4">
           <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 shadow-plane-2 space-y-4">
-            <h3 className="text-lg font-display font-semibold text-loam">Update Bank &amp; UPI Account</h3>
+            <h3 className="text-lg font-display font-semibold text-loam">{t('wallet.updateBankTitle')}</h3>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-muted uppercase mb-1">Account Holder Name</label>
+                <label className="block text-xs font-semibold text-muted uppercase mb-1">{t('wallet.accountHolder')}</label>
                 <input
                   type="text"
                   value={bankDetails.account_holder}
@@ -293,7 +365,7 @@ export default function WalletPayouts() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-muted uppercase mb-1">Account Number</label>
+                <label className="block text-xs font-semibold text-muted uppercase mb-1">{t('wallet.accountNumber')}</label>
                 <input
                   type="text"
                   value={bankDetails.account_number}
@@ -305,7 +377,7 @@ export default function WalletPayouts() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-muted uppercase mb-1">IFSC Code</label>
+                  <label className="block text-xs font-semibold text-muted uppercase mb-1">{t('wallet.ifscCode')}</label>
                   <input
                     type="text"
                     value={bankDetails.ifsc}
@@ -315,7 +387,7 @@ export default function WalletPayouts() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-muted uppercase mb-1">Bank Name</label>
+                  <label className="block text-xs font-semibold text-muted uppercase mb-1">{t('wallet.bankName')}</label>
                   <input
                     type="text"
                     value={bankDetails.bank_name}
@@ -328,13 +400,13 @@ export default function WalletPayouts() {
 
             <div className="flex gap-3 pt-2">
               <button onClick={saveBankDetails} className="btn-canopy flex-1 py-2.5 text-xs">
-                Save Details
+                {t('wallet.saveDetails')}
               </button>
               <button
                 onClick={() => setShowBankForm(false)}
                 className="flex-1 py-2.5 bg-oat hover:bg-hairline text-loam font-semibold text-xs rounded-xl"
               >
-                Cancel
+                {tc('actions.cancel')}
               </button>
             </div>
           </div>
@@ -345,25 +417,28 @@ export default function WalletPayouts() {
       {showPayoutModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-loam/45 p-4">
           <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 shadow-plane-2 space-y-4">
-            <h3 className="text-lg font-display font-semibold text-loam">Request Bank Payout</h3>
+            <h3 className="text-lg font-display font-semibold text-loam">{t('wallet.requestPayoutTitle')}</h3>
 
             <div className="p-3 bg-canopy-tint border border-canopy/15 rounded-xl text-xs font-semibold text-canopy">
-              Available Balance: <span className="num-tabular text-sm font-bold">₹{wallet.balance.toLocaleString('en-IN')}</span>
+              {t('wallet.availableBalanceLabel')}{' '}
+              <span className="num-tabular text-sm font-bold">
+                ₹{formatLocalizedNumber(wallet.balance, i18n.language)}
+              </span>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-muted uppercase mb-1">Payout Amount (₹)</label>
+              <label className="block text-xs font-semibold text-muted uppercase mb-1">{t('wallet.payoutAmount')}</label>
               <input
                 type="number"
                 value={payoutAmount}
                 onChange={(e) => setPayoutAmount(e.target.value)}
-                placeholder="Enter amount"
+                placeholder={t('wallet.enterAmount')}
                 className="w-full px-4 py-2.5 bg-canvas border border-hairline rounded-xl text-lg num-tabular font-bold text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
               />
             </div>
 
             <p className="text-xs text-muted">
-              Funds transfer to {bankDetails.bank_name} A/C ****{bankDetails.account_number.slice(-4)} via NEFT/UPI.
+              {t('wallet.transferTo', { bank: translateDataValue(td, 'banks', bankDetails.bank_name), last4 })}
             </p>
 
             <div className="flex gap-3 pt-2">
@@ -373,13 +448,13 @@ export default function WalletPayouts() {
                 className="btn-canopy flex-1 py-2.5 text-xs gap-2"
               >
                 {processingPayout ? <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} /> : <Send className="w-4 h-4" strokeWidth={1.75} />}
-                Confirm Payout
+                {t('wallet.confirmPayout')}
               </button>
               <button
                 onClick={() => setShowPayoutModal(false)}
                 className="flex-1 py-2.5 bg-oat hover:bg-hairline text-loam font-semibold text-xs rounded-xl"
               >
-                Cancel
+                {tc('actions.cancel')}
               </button>
             </div>
           </div>

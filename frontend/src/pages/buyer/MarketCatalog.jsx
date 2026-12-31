@@ -7,12 +7,29 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { CropImage, GradeBadge } from '../../components/ui'
 import { getAPMCBenchmark } from '../../lib/cropImages'
+import {
+  translateCrop,
+  translateDistrict,
+  formatLocalizedNumber,
+  localeForLanguage,
+  toDataKey,
+} from '../../lib/i18nData'
 import FarmerConnectModal from '../../components/farmer/FarmerConnectModal'
 import AgriGeminiVoiceAssistant from '../../components/ai/AgriGeminiVoiceAssistant'
 import {
   Search, Mic, MicOff, SlidersHorizontal, MapPin, ShieldCheck,
   Users, Building2, ShoppingBag, MessageSquare, ArrowUpRight, X, TrendingDown
 } from 'lucide-react'
+
+// Normalizes Devanagari and Kannada digit glyphs to ASCII digits so spoken
+// price ceilings from any locale parse into the numeric filter.
+function toLatinDigits(text) {
+  const map = {
+    '०': 0, '१': 1, '२': 2, '३': 3, '४': 4, '५': 5, '६': 6, '७': 7, '८': 8, '९': 9,
+    '೦': 0, '೧': 1, '೨': 2, '೩': 3, '೪': 4, '೫': 5, '೬': 6, '೭': 7, '೮': 8, '೯': 9,
+  }
+  return String(text).replace(/[०-९೦-೯]/g, (d) => String(map[d]))
+}
 
 const DEFAULT_CATALOG = [
   {
@@ -96,7 +113,8 @@ const DEFAULT_CATALOG = [
 ]
 
 function MarketCatalog() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation(['buyer', 'common'])
+  const { t: td } = useTranslation('data')
   const { user } = useAuth()
   const toast = useToast()
 
@@ -155,19 +173,35 @@ function MarketCatalog() {
     const clean = transcript.toLowerCase()
     setSearch(transcript)
 
-    const knownCrops = ['tomato', 'onion', 'wheat', 'potato', 'rice', 'mango', 'chilli']
-    const matchedCrop = knownCrops.find(c => clean.includes(c))
-    if (matchedCrop) {
-      setFilters(prev => ({ ...prev, crop: matchedCrop }))
+    // Match the spoken crop name in any supported language against the
+    // catalog's stored crop types, using each locale's data bundle instead
+    // of a fixed English word list.
+    const locales = ['en', 'hi', 'kn']
+    const cropKeys = [...new Set(listings.map((item) => item.crop_type).filter(Boolean))]
+    const spokenCrop = cropKeys.find((cropType) => {
+      const key = toDataKey(cropType)
+      return locales.some((lang) => {
+        const bundle = i18n.getResourceBundle(lang, 'data')
+        const localized = bundle?.crops?.[key]
+        return localized && clean.includes(String(localized).toLowerCase())
+      }) || clean.includes(cropType.toLowerCase())
+    })
+    if (spokenCrop) {
+      setFilters(prev => ({ ...prev, crop: spokenCrop }))
     }
 
-    const priceMatch = clean.match(/under\s+(\d+)|below\s+(\d+)|less than\s+(\d+)/)
+    // Accept price ceilings spoken in English, Hindi, or Kannada, with
+    // Latin, Devanagari, and Kannada digits.
+    const digits = '0-9०-९೦-೯'
+    const priceMatch = clean.match(new RegExp(
+      `(?:under|below|less than|कम से|से कम|के नीचे|कडಿಮೆ|ಕಿಂತ)\\s*([${digits}]+)`
+    ))
     if (priceMatch) {
-      const cap = priceMatch[1] || priceMatch[2] || priceMatch[3]
+      const cap = toLatinDigits(priceMatch[1])
       setFilters(prev => ({ ...prev, maxPrice: cap }))
     }
 
-    if (clean.includes('pool') || clean.includes('group')) {
+    if (/(pool|group|समूह|गुट|ಗುಂಪು)/.test(clean)) {
       setActiveTab('pooling')
     }
   }
@@ -175,7 +209,7 @@ function MarketCatalog() {
   const toggleVoiceSearch = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!SpeechRecognition) {
-      toast.warning('Voice search requires a Chromium-based browser.')
+      toast.warning(t('market.voiceUnsupported'))
       return
     }
     if (isListening) {
@@ -184,14 +218,14 @@ function MarketCatalog() {
     }
 
     const recognition = new SpeechRecognition()
-    recognition.lang = 'en-IN'
+    recognition.lang = localeForLanguage(i18n.language)
     recognition.interimResults = false
     setIsListening(true)
 
     recognition.onresult = (event) => {
       const spoken = event.results[0][0].transcript
       processSpokenVoiceQuery(spoken)
-      toast.success(`Filtered for "${spoken}"`)
+      toast.success(t('market.voiceFiltered', { query: spoken }))
     }
     recognition.onerror = () => {
       setIsListening(false)
@@ -269,10 +303,10 @@ function MarketCatalog() {
   }, [listings, activeTab, search, filters])
 
   const tabs = [
-    { id: 'all', label: t('market.allProduce', 'All Harvest Lots'), icon: ShoppingBag },
-    { id: 'pooling', label: t('market.groupBuying', 'Group-Buying Pools'), icon: Users },
-    { id: 'b2b', label: 'Wholesale B2B', icon: Building2 },
-    { id: 'b2c', label: 'Direct Retail', icon: ShieldCheck }
+    { id: 'all', label: t('market.tabs.all'), icon: ShoppingBag },
+    { id: 'pooling', label: t('market.tabs.pooling'), icon: Users },
+    { id: 'b2b', label: t('market.tabs.b2b'), icon: Building2 },
+    { id: 'b2c', label: t('market.tabs.b2c'), icon: ShieldCheck }
   ]
 
   return (
@@ -280,22 +314,22 @@ function MarketCatalog() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-hairline pb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Direct Farm Procurement</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('market.eyebrow')}</p>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-loam tracking-tight mt-1">
-            {t('market.title', 'Verified Mandi Catalogue')}
+            {t('market.title')}
           </h1>
           <p className="text-sm text-muted mt-1">
-            {t('market.subtitle', 'Compare farm-gate harvest lots directly against daily APMC mandi benchmarks.')}
+            {t('market.subtitle')}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="px-3.5 py-2 rounded-lg bg-oat border border-hairline text-xs text-loam font-medium num-tabular">
-            {filteredListings.length} active lots
+            {t('market.activeLots', { count: filteredListings.length })}
           </div>
           <Link to="/buyer/cart" className="btn-canopy text-sm inline-flex items-center gap-2">
             <ShoppingBag className="w-4 h-4" strokeWidth={1.75} />
-            Procurement Cart
+            {t('market.procurementCart')}
           </Link>
         </div>
       </div>
@@ -309,13 +343,13 @@ function MarketCatalog() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('market.searchPlaceholder', 'Search crop, district, or farmer name...')}
+              placeholder={t('market.searchPlaceholder')}
               className="w-full pl-10 pr-10 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-canopy/20 focus:border-canopy"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                aria-label="Clear search"
+                aria-label={t('market.clearSearch')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-loam"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
@@ -336,12 +370,12 @@ function MarketCatalog() {
               {isListening ? (
                 <>
                   <MicOff className="w-4 h-4" strokeWidth={1.75} />
-                  <span>Listening...</span>
+                  <span>{t('market.listening')}</span>
                 </>
               ) : (
                 <>
                   <Mic className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-                  <span>Voice Filter</span>
+                  <span>{t('market.voiceFilter')}</span>
                 </>
               )}
             </button>
@@ -356,7 +390,7 @@ function MarketCatalog() {
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
-              <span>Filters</span>
+              <span>{t('market.filters')}</span>
             </button>
           </div>
         </div>
@@ -387,52 +421,52 @@ function MarketCatalog() {
         {showFilters && (
           <div className="pt-3 border-t border-hairline grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">District</label>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('market.district')}</label>
               <input
                 type="text"
                 value={filters.district}
                 onChange={(e) => setFilters({ ...filters, district: e.target.value })}
-                placeholder="e.g. Kolar, Nashik"
+                placeholder={t('market.districtPlaceholder')}
                 className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam focus:outline-none focus:border-canopy"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">AI Grade</label>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('market.aiGrade')}</label>
               <select
                 value={filters.grade}
                 onChange={(e) => setFilters({ ...filters, grade: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam focus:outline-none focus:border-canopy"
               >
-                <option value="">All Grades</option>
-                <option value="A+">Grade A+</option>
-                <option value="A">Grade A</option>
-                <option value="B">Grade B</option>
+                <option value="">{t('market.allGrades')}</option>
+                <option value="A+">{t('market.gradePlus')}</option>
+                <option value="A">{t('market.gradeA')}</option>
+                <option value="B">{t('market.gradeB')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Max Price (₹/kg)</label>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('market.maxPrice', { unit: t('common:units.kg') })}</label>
               <input
                 type="number"
                 value={filters.maxPrice}
                 onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-                placeholder="e.g. 40"
+                placeholder={t('market.maxPricePlaceholder')}
                 className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam num-tabular focus:outline-none focus:border-canopy"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Sort By</label>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">{t('market.sortBy')}</label>
               <select
                 value={filters.sortBy}
                 onChange={(e) => setFilters({ ...filters, sortBy: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg bg-canvas border border-hairline text-xs text-loam focus:outline-none focus:border-canopy"
               >
-                <option value="recommended">Recommended</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="qty-desc">Highest Quantity</option>
+                <option value="recommended">{t('market.sortRecommended')}</option>
+                <option value="price-asc">{t('market.sortPriceAsc')}</option>
+                <option value="price-desc">{t('market.sortPriceDesc')}</option>
+                <option value="qty-desc">{t('market.sortQtyDesc')}</option>
               </select>
             </div>
 
@@ -442,7 +476,7 @@ function MarketCatalog() {
                 onClick={clearFilters}
                 className="w-full px-3 py-2 rounded-lg border border-hairline bg-oat text-xs font-medium text-loam hover:bg-hairline/50 transition-colors"
               >
-                Reset All Filters
+                {t('market.resetFilters')}
               </button>
             </div>
           </div>
@@ -466,27 +500,29 @@ function MarketCatalog() {
       ) : filteredListings.length === 0 ? (
         <div className="plane-1 p-12 text-center">
           <ShoppingBag className="w-10 h-10 text-muted mx-auto mb-3" strokeWidth={1.5} />
-          <h3 className="font-display text-xl font-semibold text-loam">No matching harvest lots found</h3>
+          <h3 className="font-display text-xl font-semibold text-loam">{t('market.emptyTitle')}</h3>
           <p className="text-sm text-muted mt-1 mb-5">
-            Try clearing active price or district filters to view all verified farm listings.
+            {t('market.emptyDesc')}
           </p>
           <button onClick={clearFilters} className="btn-canopy text-sm">
-            View Full Catalogue
+            {t('market.viewFullCatalogue')}
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredListings.map((item) => {
             const apmc = getAPMCBenchmark(item.crop_type, item.price)
-            const district = item.district || item.farmers?.district || 'Karnataka'
-            const farmerName = item.farmers?.full_name || 'Verified Farmer'
+            const rawDistrict = item.district || item.farmers?.district || t('common:defaults.karnataka')
+            const district = translateDistrict(td, rawDistrict)
+            const cropName = translateCrop(td, item.crop_type)
+            const farmerName = item.farmers?.full_name || t('common:defaults.verifiedFarmer')
             const isVerified = item.farmers?.is_verified ?? true
 
             return (
               <div key={item.id} className="plane-interactive overflow-hidden flex flex-col">
                 <CropImage
                   cropType={item.crop_type}
-                  alt={item.crop_type}
+                  alt={cropName}
                   aspectRatio="4/3"
                   className="rounded-none border-b border-hairline"
                 />
@@ -496,7 +532,7 @@ function MarketCatalog() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <h3 className="font-display text-xl font-semibold text-loam leading-snug">
-                          {item.crop_type}
+                          {cropName}
                         </h3>
                         <p className="text-xs text-muted flex items-center gap-1 mt-0.5">
                           <MapPin className="w-3.5 h-3.5 text-canopy shrink-0" strokeWidth={1.75} />
@@ -515,12 +551,14 @@ function MarketCatalog() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-canopy-tint text-canopy text-xs font-medium num-tabular">
                         <TrendingDown className="w-3.5 h-3.5" strokeWidth={1.75} />
-                        {apmc.badgeText}
+                        {apmc.isLower
+                          ? t('market.apmcBelow', { percent: apmc.diffPercent })
+                          : t('market.apmcAbove', { percent: apmc.diffPercent })}
                       </span>
                       {item.pooling_enabled && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-oat border border-hairline text-loam text-xs font-medium">
                           <Users className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} />
-                          Pool Eligible
+                          {t('market.poolEligible')}
                         </span>
                       )}
                     </div>
@@ -531,15 +569,15 @@ function MarketCatalog() {
                     <div className="flex items-baseline justify-between">
                       <div>
                         <span className="font-mono text-2xl font-bold text-loam num-tabular">
-                          ₹{item.price}
+                          ₹{formatLocalizedNumber(item.price, i18n.language)}
                         </span>
-                        <span className="text-xs text-muted ml-1">/ kg</span>
+                        <span className="text-xs text-muted ml-1">/ {t('common:units.kg')}</span>
                       </div>
                       <div className="text-right">
                         <p className="text-xs font-mono font-semibold text-loam num-tabular">
-                          {item.qty_avail} kg
+                          {formatLocalizedNumber(item.qty_avail, i18n.language)} {t('common:units.kg')}
                         </p>
-                        <p className="text-[11px] text-muted">Available stock</p>
+                        <p className="text-[11px] text-muted">{t('market.availableStock')}</p>
                       </div>
                     </div>
 
@@ -548,13 +586,13 @@ function MarketCatalog() {
                         to={`/buyer/listing/${item.id}`}
                         className="flex-1 btn-canopy text-xs py-2.5 inline-flex items-center justify-center gap-1.5"
                       >
-                        <span>Inspect & Order</span>
+                        <span>{t('market.inspectOrder')}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                       </Link>
                       <button
                         type="button"
                         onClick={() => setConnectListing(item)}
-                        aria-label={`Message ${farmerName}`}
+                        aria-label={t('market.messageFarmer', { name: farmerName })}
                         className="p-2.5 rounded-lg border border-hairline bg-surface hover:bg-oat text-loam transition-colors"
                       >
                         <MessageSquare className="w-4 h-4 text-canopy" strokeWidth={1.75} />

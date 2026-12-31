@@ -6,6 +6,7 @@ import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { Camera, Loader2, CheckCircle2, AlertCircle, X } from 'lucide-react'
+import { translateCrop, translateDistrict, formatLocalizedNumber } from '../../lib/i18nData'
 
 const CROPS = [
   'Tomato', 'Onion', 'Potato', 'Rice', 'Wheat', 'Maize', 'Ragi',
@@ -21,7 +22,9 @@ const DISTRICTS = [
 ]
 
 export default function CreateListing() {
-  const { t } = useTranslation('farmer')
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const navigate = useNavigate()
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
@@ -110,7 +113,7 @@ export default function CreateListing() {
       })
 
       const result = await response.json()
-      if (!response.ok) throw new Error(result.detail || 'Grading failed')
+      if (!response.ok) throw new Error(result.detail || t('createListing.gradingFailed'))
 
       setGradeResult(result)
       setFormData((prev) => ({
@@ -173,7 +176,9 @@ export default function CreateListing() {
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-12">
       <div className="plane-1 p-6">
-        <h1 className="text-2xl font-display font-semibold text-loam">{t('createListing.title')}</h1>
+        <h1 className="text-2xl font-display font-semibold text-loam">
+          {isEditing ? t('createListing.editTitle') : t('createListing.title')}
+        </h1>
         <p className="text-sm text-muted mt-1">{t('createListing.subtitle')}</p>
       </div>
 
@@ -188,7 +193,7 @@ export default function CreateListing() {
           >
             <option value="">{t('createListing.cropPlaceholder')}</option>
             {CROPS.map((crop) => (
-              <option key={crop} value={crop}>{crop}</option>
+              <option key={crop} value={crop}>{translateCrop(td, crop)}</option>
             ))}
           </select>
         </div>
@@ -230,7 +235,7 @@ export default function CreateListing() {
           >
             <option value="">{t('createListing.districtPlaceholder')}</option>
             {DISTRICTS.map((district) => (
-              <option key={district} value={district}>{district}</option>
+              <option key={district} value={district}>{translateDistrict(td, district)}</option>
             ))}
           </select>
         </div>
@@ -259,10 +264,11 @@ export default function CreateListing() {
 
           {imagePreview && (
             <div className="relative max-w-xs mx-auto aspect-[4/3] rounded-xl overflow-hidden border border-hairline">
-              <img src={imagePreview} alt="Crop preview" className="w-full h-full object-cover" />
+              <img src={imagePreview} alt={t('createListing.cropPreviewAlt')} className="w-full h-full object-cover" />
               <button
                 type="button"
                 onClick={() => setImagePreview(null)}
+                aria-label={t('createListing.removeImage')}
                 className="absolute top-2 right-2 bg-status-dispute text-white p-1.5 rounded-full"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
@@ -275,11 +281,11 @@ export default function CreateListing() {
               <div className="flex items-center gap-2 text-canopy">
                 <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
                 <span className="font-semibold text-sm">
-                  {t('createListing.gradeResult', { grade: gradeResult.ai_grade, confidence: Math.round(gradeResult.confidence * 100) })}
+                  {t('createListing.gradeResult', { grade: gradeResult.ai_grade, confidence: formatLocalizedNumber(Math.round(gradeResult.confidence * 100), i18n.language) })}
                 </span>
               </div>
               <p className="text-loam text-xs num-tabular">
-                {t('createListing.suggestedPrice', { min: gradeResult.suggested_price_range.min, max: gradeResult.suggested_price_range.max })}
+                {t('createListing.suggestedPrice', { min: formatLocalizedNumber(gradeResult.suggested_price_range.min, i18n.language), max: formatLocalizedNumber(gradeResult.suggested_price_range.max, i18n.language) })}
               </p>
               <button
                 type="button"
@@ -340,7 +346,7 @@ export default function CreateListing() {
             onClick={() => navigate('/farmer/inventory')}
             className="flex-1 py-3 bg-surface hover:bg-oat text-loam border border-hairline font-semibold text-sm rounded-xl transition-colors"
           >
-            {t('actions.cancel', 'Cancel')}
+            {tc('actions.cancel')}
           </button>
         </div>
       </form>

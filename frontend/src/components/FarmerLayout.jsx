@@ -8,22 +8,23 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { formatLocalizedNumber } from '../lib/i18nData'
 import Notifications from './ui/Notifications'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 
 const navigation = [
-  { name: 'dashboard', href: '/farmer/dashboard', icon: Home, label: 'Dashboard' },
-  { name: 'kisanVani', href: '/farmer/kisan-vani', icon: Mic, label: 'KisanVani Voice' },
-  { name: 'inventory', href: '/farmer/inventory', icon: Package, label: 'Inventory' },
-  { name: 'orders', href: '/farmer/orders', icon: Package, label: 'Orders' },
-  { name: 'dispatch', href: '/farmer/dispatch', icon: Truck, label: 'Dispatch' },
-  { name: 'wallet', href: '/farmer/wallet', icon: CreditCard, label: 'Escrow Wallet' },
-  { name: 'cropDoctor', href: '/farmer/crop-doctor', icon: Stethoscope, label: 'Crop Doctor' },
-  { name: 'profile', href: '/farmer/profile', icon: User, label: 'Profile' },
+  { name: 'dashboard', href: '/farmer/dashboard', icon: Home, labelKey: 'nav.dashboard' },
+  { name: 'kisanVani', href: '/farmer/kisan-vani', icon: Mic, labelKey: 'layout.kisanVani' },
+  { name: 'inventory', href: '/farmer/inventory', icon: Package, labelKey: 'layout.inventory' },
+  { name: 'orders', href: '/farmer/orders', icon: Package, labelKey: 'nav.orders' },
+  { name: 'dispatch', href: '/farmer/dispatch', icon: Truck, labelKey: 'layout.dispatch' },
+  { name: 'wallet', href: '/farmer/wallet', icon: CreditCard, labelKey: 'layout.wallet' },
+  { name: 'cropDoctor', href: '/farmer/crop-doctor', icon: Stethoscope, labelKey: 'layout.cropDoctor' },
+  { name: 'profile', href: '/farmer/profile', icon: User, labelKey: 'nav.profile' },
 ]
 
 export default function FarmerLayout() {
-  const { t } = useTranslation('farmer')
+  const { t, i18n } = useTranslation('common')
   const location = useLocation()
   const { profile, signOut } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -32,7 +33,7 @@ export default function FarmerLayout() {
 
   const currentNav =
     navigation.find((n) => location.pathname === n.href || location.pathname.startsWith(n.href + '/')) ||
-    { label: 'Farmer Portal' }
+    { labelKey: 'layout.farmerPortal' }
 
   const handleSignOut = async () => {
     await signOut()
@@ -46,7 +47,7 @@ export default function FarmerLayout() {
         className={`fixed inset-y-0 left-0 z-40 bg-oat border-r border-hairline transform transition-all duration-200 ease-tactile lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'w-20' : 'w-64'}`}
-        aria-label="Farmer navigation"
+        aria-label={t('layout.farmerNavigation')}
       >
         <div className="flex flex-col h-full">
           {/* Brand */}
@@ -60,14 +61,14 @@ export default function FarmerLayout() {
                   <span className="font-display text-lg font-semibold text-loam block leading-none">
                     AgriMart
                   </span>
-                  <span className="text-[11px] text-muted font-medium">Farmer Portal</span>
+                  <span className="text-[11px] text-muted font-medium">{t('layout.farmerPortal')}</span>
                 </div>
               )}
             </Link>
             <button
               onClick={() => setCollapsed((c) => !c)}
               className="hidden lg:inline-flex p-1.5 rounded-lg text-muted hover:text-loam hover:bg-surface/70 transition-colors"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
               {collapsed ? (
                 <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
@@ -78,16 +79,17 @@ export default function FarmerLayout() {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation" aria-label="Farmer main navigation">
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation" aria-label={t('layout.farmerMainNavigation')}>
             {navigation.map((item) => {
               const Icon = item.icon
+              const label = t(item.labelKey)
               const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
               return (
                 <Link
                   key={item.name}
                   to={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${
                     isActive
                       ? 'bg-canopy-tint text-canopy border border-canopy/15'
@@ -95,7 +97,7 @@ export default function FarmerLayout() {
                   } ${collapsed ? 'justify-center' : ''}`}
                 >
                   <Icon className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="truncate">{label}</span>}
                 </Link>
               )
             })}
@@ -106,23 +108,23 @@ export default function FarmerLayout() {
             <div className="p-3 border-t border-hairline space-y-2.5">
               <div className="grid grid-cols-2 gap-2">
                 <div className="bg-surface p-2.5 rounded-xl border border-hairline">
-                  <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Trust</p>
+                  <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">{t('layout.trust')}</p>
                   <p className="text-base font-bold text-canopy num-tabular mt-0.5">
-                    {profile?.trust_score || 96}%
+                    {formatLocalizedNumber(profile?.trust_score || 96, i18n.language)}%
                   </p>
                 </div>
                 <div className="bg-surface p-2.5 rounded-xl border border-hairline">
-                  <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">Status</p>
+                  <p className="text-[10px] uppercase tracking-wider text-muted font-semibold">{t('layout.status')}</p>
                   <p className="text-xs font-semibold text-loam flex items-center gap-1 mt-1">
                     {profile?.is_verified ? (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5 text-status-verified shrink-0" strokeWidth={1.75} />
-                        <span>Verified</span>
+                        <span>{t('layout.verified')}</span>
                       </>
                     ) : (
                       <>
                         <Clock className="w-3.5 h-3.5 text-terracotta shrink-0" strokeWidth={1.75} />
-                        <span>Pending</span>
+                        <span>{t('layout.pending')}</span>
                       </>
                     )}
                   </p>
@@ -134,8 +136,8 @@ export default function FarmerLayout() {
                   <User className="w-4 h-4 text-white" strokeWidth={1.75} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-loam truncate">{profile?.full_name || 'Farmer Partner'}</p>
-                  <p className="text-[11px] text-muted truncate">{profile?.district || 'Bangalore Urban'}</p>
+                  <p className="text-xs font-semibold text-loam truncate">{profile?.full_name || t('layout.farmerPartner')}</p>
+                  <p className="text-[11px] text-muted truncate">{profile?.district || t('defaults.district')}</p>
                 </div>
               </div>
             </div>
@@ -160,18 +162,18 @@ export default function FarmerLayout() {
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="lg:hidden p-2 rounded-xl border border-hairline text-loam hover:bg-oat"
-                aria-label="Toggle menu"
+                aria-label={t('nav.toggleMenu')}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.75} /> : <Menu className="w-5 h-5" strokeWidth={1.75} />}
               </button>
 
               {/* Breadcrumbs */}
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted truncate">
+              <nav aria-label={t('layout.breadcrumb')} className="flex items-center gap-1.5 text-xs text-muted truncate">
                 <Link to="/" className="hover:text-loam font-medium hidden sm:inline">AgriMart</Link>
                 <BreadcrumbSep className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <Link to="/farmer/dashboard" className="hover:text-loam font-medium hidden sm:inline">Farmer</Link>
+                <Link to="/farmer/dashboard" className="hover:text-loam font-medium hidden sm:inline">{t('profile.farmer')}</Link>
                 <BreadcrumbSep className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <span className="font-semibold text-loam truncate">{currentNav.label}</span>
+                <span className="font-semibold text-loam truncate">{t(currentNav.labelKey)}</span>
               </nav>
             </div>
 
@@ -182,7 +184,7 @@ export default function FarmerLayout() {
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-oat transition-colors"
-                  aria-label="Account menu"
+                  aria-label={t('nav.accountMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
                     <User className="w-4 h-4 text-white" strokeWidth={1.75} />
@@ -198,14 +200,14 @@ export default function FarmerLayout() {
                         className="flex items-center gap-2 px-4 py-2 text-sm text-loam hover:bg-oat"
                       >
                         <Settings className="w-4 h-4 text-muted" strokeWidth={1.75} />
-                        Profile Settings
+                        {t('layout.profileSettings')}
                       </Link>
                       <button
                         onClick={handleSignOut}
                         className="w-full text-left px-4 py-2 text-sm text-status-dispute hover:bg-oat flex items-center gap-2"
                       >
                         <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                        Logout
+                        {t('nav.logout')}
                       </button>
                     </div>
                   </>

@@ -1,5 +1,6 @@
 // Main App with Routing
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from './hooks/useAuth'
 import { dashboardFor } from './lib/authProfile'
 import { CALLBACK_PATH } from './lib/googleAuth'
@@ -44,10 +45,11 @@ import KioskRegistration from './pages/admin/KioskRegistration'
 import FraudDetection from './pages/admin/FraudDetection'
 
 function ProtectedRoute({ children, allowedRoles }) {
+  const { t } = useTranslation('common')
   const { user, profile, loading } = useAuth()
   
   if (loading) {
-    return <LoadingScreen message="Loading your dashboard..." showConnectionStatus={true} />
+    return <LoadingScreen message={t('loadingScreen.dashboard')} showConnectionStatus={true} />
   }
   
   if (!user) {
@@ -61,31 +63,34 @@ function ProtectedRoute({ children, allowedRoles }) {
 }
 
 function RootRedirect() {
+  const { t } = useTranslation('common')
   const { user, profile, loading } = useAuth()
-  if (loading) return <LoadingScreen message="Initializing AgriMart..." showConnectionStatus />
+  if (loading) return <LoadingScreen message={t('loadingScreen.initializing')} showConnectionStatus />
   return user ? <Navigate to={dashboardFor(profile?.role)} replace /> : <LandingPage />
 }
 
 function GoogleCallback() {
+  const { t } = useTranslation('common')
   const { user, callbackError, loading } = useAuth()
-  if (loading) return <LoadingScreen message="Finishing Google sign-in..." />
+  if (loading) return <LoadingScreen message={t('loadingScreen.google')} />
   if (callbackError || !user) {
-    return <Navigate to="/login" state={{ error: callbackError || 'Please start Google sign-in again.' }} replace />
+    return <Navigate to="/login" state={{ error: callbackError || t('errors.googleRestart') }} replace />
   }
   return <Navigate to="/" replace />
 }
 
 function App() {
+  const { t } = useTranslation('common')
   const { profileError, retryProfile, signOut } = useAuth()
 
   if (profileError) {
     return (
       <main className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="plane-1 max-w-sm space-y-5 p-7 text-center">
-          <h1 className="text-xl font-display text-loam">Account unavailable</h1>
+          <h1 className="text-xl font-display text-loam">{t('errors.accountUnavailable')}</h1>
           <p role="alert" className="text-muted text-sm">{profileError}</p>
-          <button onClick={retryProfile} className="btn-canopy w-full py-3">Try again</button>
-          <button onClick={signOut} className="text-sm text-canopy font-semibold">Sign out</button>
+          <button onClick={retryProfile} className="btn-canopy w-full py-3">{t('errors.tryAgain')}</button>
+          <button onClick={signOut} className="text-sm text-canopy font-semibold">{t('errors.signOut')}</button>
         </div>
       </main>
     )

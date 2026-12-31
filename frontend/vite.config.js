@@ -37,6 +37,7 @@ export default defineConfig(({ command, mode }) => {
             vendor: ['react', 'react-dom', 'react-router-dom'],
             ui: ['lucide-react', 'react-i18next', 'i18next'],
             supabase: ['@supabase/supabase-js'],
+            map: ['leaflet', 'react-leaflet'],
           },
         },
       },

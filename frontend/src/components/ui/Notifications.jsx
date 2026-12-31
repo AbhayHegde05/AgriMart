@@ -1,8 +1,13 @@
 // Notifications - Editorial notification drawer
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Bell, X, AlertTriangle, Package, Truck, IndianRupee, Shield } from 'lucide-react'
+import { formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
+
+const DEMO_KEYS = { 'notif-1': 'order', 'notif-2': 'escrow', 'notif-3': 'alert' }
 
 export default function Notifications() {
+  const { t, i18n } = useTranslation('common')
   const [notifications, setNotifications] = useState([])
   const [isOpen, setIsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -11,8 +16,11 @@ export default function Notifications() {
     const loadNotifications = () => {
       try {
         const stored = JSON.parse(localStorage.getItem('agrimart_notifications') || '[]')
-        setNotifications(stored)
-        setUnreadCount(stored.filter((n) => !n.read).length)
+        const hydrated = stored.map((n) => (
+          DEMO_KEYS[n.id] && !n.demoKey ? { ...n, demoKey: DEMO_KEYS[n.id] } : n
+        ))
+        setNotifications(hydrated)
+        setUnreadCount(hydrated.filter((n) => !n.read).length)
       } catch (e) {
         console.warn('Failed to load notifications:', e)
       }
@@ -24,6 +32,7 @@ export default function Notifications() {
       const demoNotifications = [
         {
           id: 'notif-1',
+          demoKey: 'order',
           type: 'order',
           title: 'New Order Received',
           message: 'Metro Cash & Carry placed an order for 250 kg Tomato (Grade A)',
@@ -32,6 +41,7 @@ export default function Notifications() {
         },
         {
           id: 'notif-2',
+          demoKey: 'escrow',
           type: 'escrow',
           title: 'Escrow Payment Released',
           message: '₹22,000 released to your wallet for order #ord-102',
@@ -40,6 +50,7 @@ export default function Notifications() {
         },
         {
           id: 'notif-3',
+          demoKey: 'alert',
           type: 'alert',
           title: 'Price Alert: Tomato',
           message: 'APMC benchmark price for Tomato increased to ₹30/kg',
@@ -106,11 +117,11 @@ export default function Notifications() {
     const diffMins = Math.floor(diffMs / 60000)
     const diffHours = Math.floor(diffMs / 3600000)
     const diffDays = Math.floor(diffMs / 86400000)
-    if (diffMins < 1) return 'Just now'
-    if (diffMins < 60) return `${diffMins}m ago`
-    if (diffHours < 24) return `${diffHours}h ago`
-    if (diffDays < 7) return `${diffDays}d ago`
-    return date.toLocaleDateString()
+    if (diffMins < 1) return t('notifications.justNow')
+    if (diffMins < 60) return t('notifications.minutesAgo', { count: diffMins })
+    if (diffHours < 24) return t('notifications.hoursAgo', { count: diffHours })
+    if (diffDays < 7) return t('notifications.daysAgo', { count: diffDays })
+    return formatLocalizedDate(isoString, i18n.language)
   }
 
   return (
@@ -118,12 +129,12 @@ export default function Notifications() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 text-muted hover:text-loam hover:bg-oat rounded-xl transition-colors"
-        aria-label="Notifications"
+        aria-label={t('notifications.ariaLabel')}
       >
         <Bell className="w-5 h-5" strokeWidth={1.75} />
         {unreadCount > 0 && (
           <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-terracotta text-white text-[10px] font-bold rounded-full flex items-center justify-center num-tabular">
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {unreadCount > 9 ? `${formatLocalizedNumber(9, i18n.language)}+` : formatLocalizedNumber(unreadCount, i18n.language)}
           </span>
         )}
       </button>
@@ -133,10 +144,10 @@ export default function Notifications() {
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
           <div className="absolute right-0 top-11 w-96 max-w-[calc(100vw-2rem)] bg-surface border border-hairline rounded-2xl shadow-plane-2 z-50 max-h-[480px] flex flex-col">
             <div className="p-4 border-b border-hairline flex items-center justify-between">
-              <h3 className="font-semibold text-loam text-sm">Notifications</h3>
+              <h3 className="font-semibold text-loam text-sm">{t('notifications.title')}</h3>
               {unreadCount > 0 && (
                 <button onClick={markAllAsRead} className="text-xs font-semibold text-canopy hover:underline">
-                  Mark all read
+                  {t('notifications.markAllRead')}
                 </button>
               )}
             </div>
@@ -145,11 +156,13 @@ export default function Notifications() {
               {notifications.length === 0 ? (
                 <div className="p-8 text-center">
                   <Bell className="w-10 h-10 text-muted/40 mx-auto mb-2" strokeWidth={1.75} />
-                  <p className="text-sm text-muted">No notifications yet</p>
+                  <p className="text-sm text-muted">{t('notifications.empty')}</p>
                 </div>
               ) : (
                 notifications.map((notif) => {
                   const Icon = getIcon(notif.type)
+                  const title = notif.demoKey ? t(`notifications.demo.${notif.demoKey}Title`) : notif.title
+                  const message = notif.demoKey ? t(`notifications.demo.${notif.demoKey}Message`) : notif.message
                   return (
                     <div
                       key={notif.id}
@@ -161,16 +174,16 @@ export default function Notifications() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="font-semibold text-loam text-sm">{notif.title}</p>
+                            <p className="font-semibold text-loam text-sm">{title}</p>
                             <button
                               onClick={() => clearNotification(notif.id)}
                               className="text-muted hover:text-loam shrink-0"
-                              aria-label="Clear notification"
+                              aria-label={t('notifications.clearOne')}
                             >
                               <X className="w-4 h-4" strokeWidth={1.75} />
                             </button>
                           </div>
-                          <p className="text-xs text-muted mt-1 line-clamp-2">{notif.message}</p>
+                          <p className="text-xs text-muted mt-1 line-clamp-2">{message}</p>
                           <div className="flex items-center justify-between mt-2">
                             <span className="text-[11px] text-muted num-tabular">{formatTime(notif.time)}</span>
                             {!notif.read && (
@@ -178,7 +191,7 @@ export default function Notifications() {
                                 onClick={() => markAsRead(notif.id)}
                                 className="text-[11px] font-semibold text-canopy hover:underline"
                               >
-                                Mark as read
+                                {t('notifications.markAsRead')}
                               </button>
                             )}
                           </div>
@@ -199,7 +212,7 @@ export default function Notifications() {
                 }}
                 className="text-xs font-semibold text-muted hover:text-loam"
               >
-                Clear all notifications
+                {t('notifications.clearAll')}
               </button>
             </div>
           </div>

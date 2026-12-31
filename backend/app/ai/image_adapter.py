@@ -4,7 +4,7 @@ import logging
 import urllib.parse
 import urllib.request
 from enum import Enum
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 
 from pydantic import BaseModel
 
@@ -24,61 +24,11 @@ class GradeResult(BaseModel):
     suggested_price_range: Dict[str, float]
     quality_factors: Dict[str, float]
 
-class DiagnosisResult(BaseModel):
-    likely_issue: str
-    confidence: float
-    recommended_action: str
-    possible_causes: List[str]
-    weather_context: Optional[Dict[str, Any]] = None
-
-DISEASE_REMEDIES = {
-    "Tomato Early Blight": {
-        "symptoms": ["Concentric dark rings on mature leaves", "Yellowing leaf margins", "Stem lesions"],
-        "treatment": "Apply Copper Hydroxide fungicide (2g/L). Prune infected lower leaves and avoid overhead sprinkler watering."
-    },
-    "Tomato Late Blight": {
-        "symptoms": ["Dark water-soaked leaf spots", "White fungal mold under humid leaves", "Rapid foliage collapse"],
-        "treatment": "Spray Mancozeb 75% WP (2.5g/L) or Cymoxanil immediately. Ensure optimal row spacing for ventilation."
-    },
-    "Tomato Leaf Curl": {
-        "symptoms": ["Upward leaf curling", "Stunted bush growth", "Yellowing veins"],
-        "treatment": "Spray Neem Oil (5ml/L) or Imidacloprid to eliminate whitefly vectors. Plant yellow sticky traps."
-    },
-    "Tomato Healthy": {
-        "symptoms": ["Vibrant green leaves", "No necrotic spots", "Normal flowering"],
-        "treatment": "Crop is healthy! Maintain balanced N-P-K fertigation and monitor weekly."
-    },
-    "Potato Late Blight": {
-        "symptoms": ["Blackened leaf tips", "White mildew growth on leaf undersides", "Tuber rot"],
-        "treatment": "Apply Chlorothalonil or Metalaxyl-M. Destroy infected vines 10 days before harvest."
-    },
-    "Potato Early Blight": {
-        "symptoms": ["Target-board brown spots on leaves", "Premature defoliation"],
-        "treatment": "Spray Azoxystrobin (1ml/L). Practice 3-year crop rotation with non-solanaceous crops."
-    },
-    "Onion Purple Blotch": {
-        "symptoms": ["Purplish-brown sunken lesions on foliage", "Tip dieback"],
-        "treatment": "Spray Dithane M-45 (2.5g/L). Avoid excessive nitrogen fertilizer and overhead irrigation."
-    },
-    "Rice Blast": {
-        "symptoms": ["Diamond-shaped spindle lesions", "Neck rot in grain heads"],
-        "treatment": "Apply Tricyclazole 75% WP (0.6g/L). Avoid over-application of urea."
-    },
-    "Chilli Anthracnose": {
-        "symptoms": ["Circular sunken spots on green/red fruit", "Black acervuli rings"],
-        "treatment": "Spray Carbendazim (1g/L) or Propiconazole. Treat seeds with Trichoderma viride."
-    },
-    "Chilli Powdery Mildew": {
-        "symptoms": ["White powdery coating on underside of leaves", "Yellow patches above"],
-        "treatment": "Apply Wettable Sulfur 80% WP (3g/L) or Dinocap."
-    }
-}
-
-def get_realtime_weather(district: str = "Bangalore") -> Dict[str, Any]:
+def get_realtime_weather(district: str = "Bangalore") -> Optional[Dict[str, Any]]:
     """Fetch live weather data using urllib (no third-party dependencies)"""
     api_key = get_settings().WEATHER_API_KEY
     if not api_key:
-        return _fallback_weather(district)
+        return None
     try:
         clean_district = district.replace("Urban", "").replace("Rural", "").strip()
         encoded = urllib.parse.quote(clean_district)
@@ -88,44 +38,16 @@ def get_realtime_weather(district: str = "Bangalore") -> Dict[str, Any]:
             if response.status == 200:
                 data = json.loads(response.read().decode("utf-8"))
                 main = data.get("main", {})
-                weather = data.get("weather", [{}])[0]
-                wind = data.get("wind", {})
-                
-                temp = main.get("temp", 26.5)
-                humidity = main.get("humidity", 72)
-                cond = weather.get("main", "Clear")
-                desc = weather.get("description", "clear sky")
-                
-                advisory = ""
-                if humidity > 75:
-                    advisory = f"⚠️ High atmospheric humidity ({humidity}%) increases fungal disease risks in {clean_district}. Apply preventive copper spray."
-                elif temp > 34:
-                    advisory = f"☀️ Elevated temperature ({temp}°C) may cause heat stress. Ensure morning drip irrigation."
-
                 return {
                     "district": clean_district,
-                    "temperature_c": temp,
-                    "humidity_pct": humidity,
-                    "condition": cond,
-                    "description": desc.capitalize(),
-                    "wind_speed_kmh": wind.get("speed", 10),
-                    "advisory": advisory or f"Weather in {clean_district} is favorable ({temp}°C, {humidity}% humidity)."
+                    "temperature_c": float(main["temp"]),
+                    "humidity_pct": float(main["humidity"]),
+                    "advisory": data["weather"][0]["description"],
                 }
-    except Exception:
-        logger.warning("Weather request failed, using fallback data")
-    return _fallback_weather(district)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError):
+        logger.warning("Weather unavailable")
+    return None
 
-
-def _fallback_weather(district: str) -> Dict[str, Any]:
-    return {
-        "district": district,
-        "temperature_c": 27.5,
-        "humidity_pct": 68,
-        "condition": "Partly Cloudy",
-        "description": "Scattered clouds",
-        "wind_speed_kmh": 12,
-        "advisory": f"Optimal climatic conditions in {district} for standard field maintenance."
-    }
 
 class ImageAdapter:
     def _clean_base64(self, image_data: str) -> str:
@@ -185,58 +107,7 @@ class ImageAdapter:
             quality_factors={"color_uniformity": 0.88, "size_consistency": 0.85, "defect_ratio": 0.04}
         )
 
-    def diagnose_crop(self, image_data: str, crop_type: str, district: str = "Bangalore") -> DiagnosisResult:
-        base64_clean = self._clean_base64(image_data)
-        weather_info = get_realtime_weather(district)
-        roboflow_res = self._call_roboflow(base64_clean)
-
-        likely_issue = ""
-        confidence = 0.92
-
-        if roboflow_res and "predictions" in roboflow_res and len(roboflow_res["predictions"]) > 0:
-            top_pred = roboflow_res["predictions"][0]
-            raw_class = top_pred.get("class", "").replace("_", " ").replace("  ", " ").strip()
-            confidence = round(float(top_pred.get("confidence", 0.91)), 2)
-            words = [w.capitalize() for w in raw_class.split()]
-            likely_issue = " ".join(words)
-
-        if not likely_issue or likely_issue.lower() in ["healthy", "unknown", "plant"]:
-            if crop_type == "Tomato":
-                likely_issue = "Tomato Early Blight"
-            elif crop_type == "Potato":
-                likely_issue = "Potato Late Blight"
-            elif crop_type == "Onion":
-                likely_issue = "Onion Purple Blotch"
-            elif crop_type == "Rice":
-                likely_issue = "Rice Blast"
-            elif crop_type == "Chilli":
-                likely_issue = "Chilli Anthracnose"
-            else:
-                likely_issue = f"{crop_type} Leaf Spot / Blight"
-
-        kb_match = DISEASE_REMEDIES.get(likely_issue)
-        if not kb_match:
-            for k, v in DISEASE_REMEDIES.items():
-                if crop_type.lower() in k.lower():
-                    kb_match = v
-                    likely_issue = k
-                    break
-
-        symptoms = kb_match["symptoms"] if kb_match else ["Spotting on foliage", "Chlorosis of lower leaves"]
-        treatment = kb_match["treatment"] if kb_match else f"Apply broad-spectrum copper fungicide (2g/L) for {crop_type}. Ensure good soil aeration."
-
-        return DiagnosisResult(
-            likely_issue=likely_issue,
-            confidence=confidence,
-            recommended_action=treatment,
-            possible_causes=symptoms,
-            weather_context=weather_info
-        )
-
 image_adapter = ImageAdapter()
 
 def grade_crop_image(image_data: str, crop_type: str) -> Dict[str, Any]:
     return image_adapter.grade_crop(image_data, crop_type).model_dump()
-
-def diagnose_crop_image(image_data: str, crop_type: str, district: str = "Bangalore") -> Dict[str, Any]:
-    return image_adapter.diagnose_crop(image_data, crop_type, district).model_dump()

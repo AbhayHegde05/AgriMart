@@ -1,10 +1,12 @@
 // Role Select Page (after verification)
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import { Tractor, Building2, CheckCircle2, Loader2, Sprout } from 'lucide-react'
 
 export default function RoleSelect() {
+  const { t } = useTranslation('common')
   const { user, profile, loading, createProfile, signOut } = useAuth()
 
   const [selectedRole, setSelectedRole] = useState(null)
@@ -19,7 +21,7 @@ export default function RoleSelect() {
     try {
       await createProfile(selectedRole)
     } catch {
-      setError('Could not save your workspace. Please try again.')
+      setError(t('auth.saveWorkspaceFailed'))
     } finally {
       setSaving(false)
     }
@@ -43,8 +45,8 @@ export default function RoleSelect() {
           <div className="w-14 h-14 bg-canopy-tint rounded-2xl flex items-center justify-center mx-auto mb-4 border border-canopy/15">
             <Sprout className="w-7 h-7 text-canopy" strokeWidth={1.75} />
           </div>
-          <h1 className="text-2xl font-display font-semibold text-loam">Welcome to AgriMart</h1>
-          <p className="text-sm text-muted mt-1">Select your primary workspace role to continue</p>
+          <h1 className="text-2xl font-display font-semibold text-loam">{t('auth.roleSelectTitle')}</h1>
+          <p className="text-sm text-muted mt-1">{t('auth.roleSelectSubtitle')}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -59,8 +61,8 @@ export default function RoleSelect() {
             }`}
           >
             <Tractor className="mx-auto w-9 h-9 mb-2.5 text-canopy" strokeWidth={1.75} />
-            <span className="block text-base font-semibold text-loam">Farmer</span>
-            <span className="text-xs text-muted">I sell produce</span>
+            <span className="block text-base font-semibold text-loam">{t('auth.farmer')}</span>
+            <span className="text-xs text-muted">{t('auth.roleFarmerSell')}</span>
             {selectedRole === 'farmer' && (
               <CheckCircle2 className="mx-auto mt-2.5 w-5 h-5 text-canopy" strokeWidth={1.75} />
             )}
@@ -77,8 +79,8 @@ export default function RoleSelect() {
             }`}
           >
             <Building2 className="mx-auto w-9 h-9 mb-2.5 text-terracotta" strokeWidth={1.75} />
-            <span className="block text-base font-semibold text-loam">Buyer</span>
-            <span className="text-xs text-muted">I procure produce</span>
+            <span className="block text-base font-semibold text-loam">{t('auth.buyer')}</span>
+            <span className="text-xs text-muted">{t('auth.roleBuyerProcure')}</span>
             {selectedRole === 'buyer' && (
               <CheckCircle2 className="mx-auto mt-2.5 w-5 h-5 text-canopy" strokeWidth={1.75} />
             )}
@@ -95,13 +97,13 @@ export default function RoleSelect() {
           {saving ? (
             <>
               <Loader2 className="animate-spin w-4 h-4 mr-2" strokeWidth={1.75} />
-              Setting up workspace...
+              {t('auth.settingUp')}
             </>
-          ) : 'Continue'}
+          ) : t('actions.continue')}
         </button>
 
         <button onClick={signOut} disabled={saving} className="text-sm font-semibold text-canopy">
-          Sign out
+          {t('nav.signOut')}
         </button>
       </div>
     </div>

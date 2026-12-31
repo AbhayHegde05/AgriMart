@@ -1,5 +1,6 @@
 // Buyer Portal — Business Profile & Procurement Account Settings
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { Building2, ShieldCheck, Save, CheckCircle2, MapPin } from 'lucide-react'
@@ -7,6 +8,7 @@ import { Building2, ShieldCheck, Save, CheckCircle2, MapPin } from 'lucide-react
 const BUYER_TYPES = ['Consumer', 'Retailer', 'Wholesaler']
 
 function BusinessProfile() {
+  const { t } = useTranslation(['buyer', 'common'])
   const { user, profile, updateProfile } = useAuth()
   const toast = useToast()
 
@@ -36,9 +38,9 @@ function BusinessProfile() {
     setSaving(true)
     try {
       await updateProfile(formData)
-      toast.success('Business profile updated successfully.')
+      toast.success(t('profile.updateSuccess'))
     } catch {
-      toast.error('Failed to save business profile changes.')
+      toast.error(t('profile.updateError'))
     } finally {
       setSaving(false)
     }
@@ -48,10 +50,10 @@ function BusinessProfile() {
     <div className="max-w-3xl space-y-6 pb-16">
       <div className="border-b border-hairline pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">Account Settings</p>
-          <h1 className="font-display text-3xl font-semibold text-loam mt-1">Business Profile</h1>
+          <p className="text-xs font-semibold uppercase tracking-wider text-canopy">{t('profile.eyebrow')}</p>
+          <h1 className="font-display text-3xl font-semibold text-loam mt-1">{t('profile.title')}</h1>
           <p className="text-sm text-muted mt-1">
-            Maintain KYC and delivery credentials for B2B wholesale invoicing and escrow settlement.
+            {t('profile.subtitle')}
           </p>
         </div>
 
@@ -59,12 +61,12 @@ function BusinessProfile() {
           {profile?.is_verified ? (
             <>
               <CheckCircle2 className="w-3.5 h-3.5 text-status-verified" strokeWidth={1.75} />
-              Verified Buyer
+              {t('common:defaults.verifiedBuyer')}
             </>
           ) : (
             <>
               <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-              Standard Account
+              {t('profile.standardAccount')}
             </>
           )}
         </span>
@@ -74,21 +76,21 @@ function BusinessProfile() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-              Authorized Contact Name
+              {t('profile.contactName')}
             </label>
             <input
               type="text"
               required
               value={formData.full_name}
               onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-              placeholder="Full name"
+              placeholder={t('profile.fullNamePlaceholder')}
               className="w-full px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:border-canopy"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-              Buyer Classification
+              {t('profile.buyerClassification')}
             </label>
             <select
               value={formData.buyer_type}
@@ -96,7 +98,7 @@ function BusinessProfile() {
               className="w-full px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:border-canopy"
             >
               {BUYER_TYPES.map((type) => (
-                <option key={type} value={type}>{type}</option>
+                <option key={type} value={type}>{t(`profile.buyerTypes.${type.toLowerCase()}`)}</option>
               ))}
             </select>
           </div>
@@ -107,21 +109,21 @@ function BusinessProfile() {
             <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
               <span className="inline-flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-                Registered Business / Store Name
+                {t('profile.businessName')}
               </span>
             </label>
             <input
               type="text"
               value={formData.biz_name}
               onChange={(e) => setFormData({ ...formData, biz_name: e.target.value })}
-              placeholder="e.g. Sahyadri Fresh Mart Pvt Ltd"
+              placeholder={t('profile.businessNamePlaceholder')}
               className="w-full px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:border-canopy"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
-              GSTIN (Optional for B2C)
+              {t('profile.gstin')}
             </label>
             <input
               type="text"
@@ -137,21 +139,21 @@ function BusinessProfile() {
           <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
             <span className="inline-flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
-              Delivery Warehouse / Mandi Address
+              {t('profile.address')}
             </span>
           </label>
           <textarea
             rows={3}
             value={formData.address}
             onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-            placeholder="Street address, APMC yard bay, city, PIN code"
+            placeholder={t('profile.addressPlaceholder')}
             className="w-full px-3.5 py-2.5 rounded-lg bg-canvas border border-hairline text-sm text-loam focus:outline-none focus:border-canopy"
           />
         </div>
 
         <div className="pt-3 border-t border-hairline flex items-center justify-between">
           <span className="text-xs text-muted">
-            Signed in as <span className="font-mono text-loam">{user?.email || 'buyer@agrimart.in'}</span>
+            {t('profile.signedInAs')} <span className="font-mono text-loam">{user?.email || 'buyer@agrimart.in'}</span>
           </span>
           <button
             type="submit"
@@ -159,7 +161,7 @@ function BusinessProfile() {
             className="btn-canopy text-sm inline-flex items-center gap-2 disabled:opacity-60"
           >
             <Save className="w-4 h-4" strokeWidth={1.75} />
-            <span>{saving ? 'Saving...' : 'Save Business Profile'}</span>
+            <span>{saving ? t('common:common.saving') : t('profile.saveButton')}</span>
           </button>
         </div>
       </form>

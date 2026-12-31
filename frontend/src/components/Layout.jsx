@@ -32,7 +32,7 @@ export default function Layout() {
         className={`fixed inset-y-0 left-0 z-40 w-64 bg-oat border-r border-hairline transform transition-transform duration-200 lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
-        aria-label="Sidebar"
+        aria-label={t('nav.sidebar')}
       >
         <div className="flex flex-col h-full">
           <div className="h-16 px-5 border-b border-hairline flex items-center">
@@ -44,12 +44,12 @@ export default function Layout() {
             </Link>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation" aria-label="Main navigation">
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation" aria-label={t('nav.mainNavigation')}>
             {navigation.map((item) => {
               const isActive = location.pathname.startsWith(item.href)
               return (
                 <Link
-                  key={item.name}
+                  key={item.href}
                   to={item.href}
                   className={`flex items-center px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
                     isActive
@@ -70,9 +70,11 @@ export default function Layout() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-loam truncate">
-                  {profile?.full_name || user?.phone || 'User'}
+                  {profile?.full_name || user?.phone || t('defaults.user')}
                 </p>
-                <p className="text-xs text-muted capitalize">{profile?.role}</p>
+                <p className="text-xs text-muted capitalize">
+                  {profile?.role ? t(`profile.${profile.role}`, { defaultValue: profile.role }) : ''}
+                </p>
               </div>
             </div>
           </div>
@@ -94,7 +96,7 @@ export default function Layout() {
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="lg:hidden p-2 rounded-xl border border-hairline text-loam"
-                aria-label="Toggle menu"
+                aria-label={t('nav.toggleMenu')}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.75} /> : <Menu className="w-5 h-5" strokeWidth={1.75} />}
               </button>
@@ -109,6 +111,7 @@ export default function Layout() {
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-oat"
+                  aria-label={t('nav.accountMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
                     <User className="w-4 h-4 text-white" strokeWidth={1.75} />
@@ -121,14 +124,14 @@ export default function Layout() {
                       className="flex items-center gap-2 px-4 py-2 text-sm text-loam hover:bg-oat"
                     >
                       <Settings className="w-4 h-4 text-muted" strokeWidth={1.75} />
-                      Profile
+                      {t('nav.profile')}
                     </Link>
                     <button
                       onClick={handleSignOut}
                       className="w-full text-left px-4 py-2 text-sm text-status-dispute hover:bg-oat flex items-center gap-2"
                     >
                       <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                      Sign Out
+                      {t('nav.signOut')}
                     </button>
                   </div>
                 )}

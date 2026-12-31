@@ -10,6 +10,7 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 import { useVoiceAgent } from '../../hooks/useVoiceAgent'
 import { Card } from '../../components/ui'
+import { translateCrop, translateDistrict, translateDataValue, formatLocalizedNumber } from '../../lib/i18nData'
 
 const LANGUAGES = [
   { code: 'en', name: 'English', native: 'English' },
@@ -18,16 +19,16 @@ const LANGUAGES = [
 ]
 
 const SAMPLE_PROMPTS = [
-  { label: '30 kg Tomato at ₹25 (EN)', text: 'list 30kg of tomato, 25rs per kg', lang: 'en' },
-  { label: '5 Quintal Pyaaz at ₹30 (HI)', text: '5 quintal pyaaz, 30 rs/kg', lang: 'hi' },
-  { label: '200 kg Tomato (KN)', text: 'ನನ್ನ ಬಳಿ 200 ಕಿಲೋ ಟೊಮ್ಯಾಟೊ 28 ರೂಪಾಯಿ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇದೆ', lang: 'kn' },
-  { label: 'APMC Tomato Benchmark', text: 'What is the market price of Tomato in Bangalore?', lang: 'en' },
+  { labelKey: 'kisanVani.samplePrompts.one', text: 'list 30kg of tomato, 25rs per kg', lang: 'en' },
+  { labelKey: 'kisanVani.samplePrompts.two', text: '5 quintal pyaaz, 30 rs/kg', lang: 'hi' },
+  { labelKey: 'kisanVani.samplePrompts.three', text: 'ನನ್ನ ಬಳಿ 200 ಕಿಲೋ ಟೊಮ್ಯಾಟೊ 28 ರೂಪಾಯಿ ಬೆಂಗಳೂರಿನಲ್ಲಿ ಇದೆ', lang: 'kn' },
+  { labelKey: 'kisanVani.samplePrompts.four', text: 'What is the market price of Tomato in Bangalore?', lang: 'en' },
 ]
 
 const STEPS = [
-  { key: 'listening', label: 'Listening' },
-  { key: 'creating', label: 'Creating Listing' },
-  { key: 'created', label: 'Listed in Marketplace' },
+  { key: 'listening', labelKey: 'kisanVani.steps.listening' },
+  { key: 'creating', labelKey: 'kisanVani.steps.creating' },
+  { key: 'created', labelKey: 'kisanVani.steps.created' },
 ]
 
 const WAVE_BARS = [14, 24, 34, 20, 38, 28, 18, 32, 22, 16]
@@ -40,7 +41,9 @@ function getStepIndex(status) {
 }
 
 export default function KisanVaniVoiceAction() {
-  const { t } = useTranslation('farmer')
+  const { t, i18n } = useTranslation('farmer')
+  const { t: tc } = useTranslation('common')
+  const { t: td } = useTranslation('data')
   const navigate = useNavigate()
   const { user, profile } = useAuth()
 
@@ -81,6 +84,18 @@ export default function KisanVaniVoiceAction() {
     sendTextPrompt(manualText, selectedLanguage)
   }
 
+  const detectedLanguageLabel = (() => {
+    const code = (detectedLanguage || '').split(/[-_]/)[0].toLowerCase()
+    if (code === 'en') return tc('language.english')
+    if (code === 'hi') return tc('language.hindi')
+    if (code === 'kn') return tc('language.kannada')
+    return detectedLanguage
+  })()
+
+  const riskLevelKey = executionStatus.riskLevel
+    ? `kisanVani.riskLevels.${String(executionStatus.riskLevel).toLowerCase()}`
+    : null
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       {/* Editorial Console Header */}
@@ -89,7 +104,7 @@ export default function KisanVaniVoiceAction() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-canopy-tint text-canopy rounded-full text-xs font-semibold border border-canopy/15">
               <Mic className="w-3.5 h-3.5" strokeWidth={1.75} />
-              KisanVani Voice Console
+              {t('kisanVani.consoleBadge')}
             </span>
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
@@ -99,23 +114,30 @@ export default function KisanVaniVoiceAction() {
               }`}
             >
               {connected ? <Wifi className="w-3.5 h-3.5" strokeWidth={1.75} /> : <WifiOff className="w-3.5 h-3.5" strokeWidth={1.75} />}
-              {connected ? `Live Stream (${sttProvider.toUpperCase()})` : 'REST Fallback Mode'}
+              {connected
+                ? t('kisanVani.liveStream', { provider: sttProvider.toUpperCase() })
+                : t('kisanVani.restFallback')}
             </span>
           </div>
 
           <h1 className="text-3xl font-display font-semibold text-loam">
-            {t('kisanVani.title', 'KisanVani - Voice Listing')}
+            {t('kisanVani.title')}
           </h1>
           <p className="text-muted text-sm max-w-xl leading-relaxed">
-            Speak in English, Hindi, or Kannada. Quantities in quintals or tons convert automatically to kilograms, pass fraud checks, and publish under your farmer account.
+            {t('kisanVani.subtitleLong')}
           </p>
         </div>
 
-        <div className="bg-oat p-1.5 rounded-xl border border-hairline flex gap-1 shrink-0">
+        <div
+          role="group"
+          aria-label={t('kisanVani.selectLanguage')}
+          className="bg-oat p-1.5 rounded-xl border border-hairline flex gap-1 shrink-0"
+        >
           {LANGUAGES.map((lang) => (
             <button
               key={lang.code}
               onClick={() => setSelectedLanguage(lang.code)}
+              title={tc(`language.${lang.code === 'en' ? 'english' : lang.code === 'hi' ? 'hindi' : 'kannada'}`)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 selectedLanguage === lang.code
                   ? 'bg-surface text-canopy shadow-plane-1 border border-hairline'
@@ -133,13 +155,13 @@ export default function KisanVaniVoiceAction() {
         <div className="flex items-center justify-between gap-4 px-5 py-3 bg-terracotta-tint border border-terracotta/25 rounded-xl text-loam text-xs font-semibold">
           <div className="flex items-center gap-2">
             <WifiOff className="w-4 h-4 text-terracotta shrink-0" strokeWidth={1.75} />
-            <span>WebSocket offline. Using /voice/parse-listing fallback until server reconnects.</span>
+            <span>{t('kisanVani.offlineBanner')}</span>
           </div>
           <button
             onClick={reconnect}
             className="px-3 py-1.5 bg-canopy text-white rounded-lg hover:bg-canopy-hover transition-colors"
           >
-            Reconnect
+            {t('kisanVani.reconnect')}
           </button>
         </div>
       )}
@@ -172,7 +194,7 @@ export default function KisanVaniVoiceAction() {
                 >
                   {isDone ? <CheckCircle2 className="w-4 h-4" strokeWidth={2} /> : idx + 1}
                 </div>
-                <span className="text-xs font-semibold">{step.label}</span>
+                <span className="text-xs font-semibold">{t(step.labelKey)}</span>
               </div>
             )
           })}
@@ -187,7 +209,7 @@ export default function KisanVaniVoiceAction() {
             <button
               onClick={recording ? stopRecording : startRecording}
               disabled={processing && !recording}
-              aria-label={recording ? 'Stop recording' : 'Start recording'}
+              aria-label={recording ? t('kisanVani.stopRecording') : t('kisanVani.startRecording')}
               className={`w-28 h-28 mx-auto rounded-full flex items-center justify-center transition-all duration-200 ease-tactile border ${
                 recording
                   ? 'bg-status-dispute text-white border-status-dispute shadow-plane-2'
@@ -228,10 +250,10 @@ export default function KisanVaniVoiceAction() {
 
             <p className="text-xs font-semibold text-muted">
               {recording
-                ? 'Listening now — tap to stop or keep speaking'
+                ? t('kisanVani.listeningHint')
                 : processing
-                ? 'Processing spoken instruction...'
-                : 'Tap microphone to speak crop, quantity, and price'}
+                ? t('kisanVani.processingHint')
+                : t('kisanVani.idleHint')}
             </p>
 
             {audioPlaying && (
@@ -239,21 +261,21 @@ export default function KisanVaniVoiceAction() {
                 onClick={clearAudioQueue}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-oat border border-hairline text-loam text-xs font-semibold rounded-full hover:bg-surface"
               >
-                <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} /> Interrupt Audio
+                <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('kisanVani.interruptAudio')}
               </button>
             )}
           </div>
 
           <form onSubmit={handleSubmitText} className="pt-4 border-t border-hairline text-left space-y-2">
             <label className="block text-xs font-semibold text-muted uppercase tracking-wider">
-              Type Voice Instruction
+              {t('kisanVani.typeInstruction')}
             </label>
             <div className="flex gap-2">
               <input
                 type="text"
                 value={manualText}
                 onChange={(e) => setManualText(e.target.value)}
-                placeholder="e.g. list 30kg of tomato, 25rs per kg"
+                placeholder={t('kisanVani.instructionPlaceholder')}
                 className="flex-1 px-3.5 py-2.5 bg-canvas border border-hairline rounded-xl text-sm text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
               />
               <button
@@ -261,14 +283,14 @@ export default function KisanVaniVoiceAction() {
                 disabled={processing || !manualText.trim()}
                 className="btn-canopy px-4 py-2.5 text-sm shrink-0 disabled:opacity-50"
               >
-                Send
+                {tc('actions.send')}
               </button>
             </div>
           </form>
 
           <div className="pt-2 text-left">
             <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <Lightbulb className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} /> Quick Voice Samples
+              <Lightbulb className="w-3.5 h-3.5 text-terracotta" strokeWidth={1.75} /> {t('kisanVani.quickSamples')}
             </p>
             <div className="flex flex-wrap gap-2">
               {SAMPLE_PROMPTS.map((sample, idx) => (
@@ -281,7 +303,7 @@ export default function KisanVaniVoiceAction() {
                   }}
                   className="px-3 py-1.5 bg-canvas hover:bg-canopy-tint border border-hairline hover:border-canopy/30 rounded-xl text-xs font-medium text-loam transition-colors text-left"
                 >
-                  {sample.label}
+                  {t(sample.labelKey)}
                 </button>
               ))}
             </div>
@@ -294,11 +316,11 @@ export default function KisanVaniVoiceAction() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-canopy">
                 <Languages className="w-4 h-4" strokeWidth={1.75} />
-                Live Transcript
+                {t('kisanVani.liveTranscript')}
               </div>
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 bg-oat border border-hairline text-loam rounded-full text-[11px] font-semibold uppercase">
-                  {detectedLanguage}
+                  {detectedLanguageLabel}
                 </span>
                 {transcript && (
                   <span
@@ -306,7 +328,7 @@ export default function KisanVaniVoiceAction() {
                       isTranscriptFinal ? 'bg-canopy-tint text-canopy' : 'bg-oat text-muted'
                     }`}
                   >
-                    {isTranscriptFinal ? 'FINAL' : 'LIVE'}
+                    {isTranscriptFinal ? t('kisanVani.final') : t('kisanVani.live')}
                   </span>
                 )}
               </div>
@@ -314,17 +336,22 @@ export default function KisanVaniVoiceAction() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-4 bg-canvas border border-hairline rounded-xl min-h-[88px]">
-                <p className="text-[11px] font-semibold uppercase text-muted mb-1">Spoken Script</p>
+                <p className="text-[11px] font-semibold uppercase text-muted mb-1">{t('kisanVani.spokenScript')}</p>
                 <p className="text-sm font-medium text-loam">
-                  {transcript || <span className="text-muted italic">Speak into microphone to see live text...</span>}
+                  {transcript || <span className="text-muted italic">{t('kisanVani.transcriptPlaceholder')}</span>}
                 </p>
               </div>
               <div className="p-4 bg-oat/55 border border-hairline rounded-xl min-h-[88px]">
-                <p className="text-[11px] font-semibold uppercase text-muted mb-1">Parsed Intent</p>
+                <p className="text-[11px] font-semibold uppercase text-muted mb-1">{t('kisanVani.parsedIntent')}</p>
                 <p className="text-sm font-medium text-loam">
                   {actionPayload?.crop_type
-                    ? `${actionPayload.quantity_kg} kg ${actionPayload.crop_type} at ₹${actionPayload.price_per_kg}/kg (${actionPayload.district})`
-                    : <span className="text-muted italic">Normalized kg and rate appear here...</span>}
+                    ? t('kisanVani.parsedIntentFormat', {
+                        qty: actionPayload.quantity_kg,
+                        crop: translateCrop(td, actionPayload.crop_type),
+                        price: actionPayload.price_per_kg,
+                        district: translateDistrict(td, actionPayload.district),
+                      })
+                    : <span className="text-muted italic">{t('kisanVani.parsedPlaceholder')}</span>}
                 </p>
               </div>
             </div>
@@ -334,7 +361,7 @@ export default function KisanVaniVoiceAction() {
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted flex items-center gap-2">
                 <Sprout className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-                Order Confirmation &amp; Guardrails
+                {t('kisanVani.confirmationTitle')}
               </h3>
               {executionStatus.riskLevel && (
                 <span
@@ -345,7 +372,10 @@ export default function KisanVaniVoiceAction() {
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  Fraud: {executionStatus.riskLevel} ({executionStatus.fraudScore ?? 0})
+                  {t('kisanVani.fraudLabel', {
+                    level: t(riskLevelKey, { defaultValue: executionStatus.riskLevel }),
+                    score: executionStatus.fraudScore ?? 0,
+                  })}
                 </span>
               )}
             </div>
@@ -353,20 +383,20 @@ export default function KisanVaniVoiceAction() {
             {actionPayload?.crop_type && actionPayload?.quantity_kg !== undefined ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
-                  <p className="text-[11px] text-muted font-medium">Crop</p>
-                  <p className="text-lg font-semibold text-loam mt-0.5">{actionPayload.crop_type}</p>
+                  <p className="text-[11px] text-muted font-medium">{t('kisanVani.cropType')}</p>
+                  <p className="text-lg font-semibold text-loam mt-0.5">{translateCrop(td, actionPayload.crop_type)}</p>
                 </div>
                 <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
-                  <p className="text-[11px] text-muted font-medium">Quantity</p>
-                  <p className="text-lg font-bold text-loam num-tabular mt-0.5">{actionPayload.quantity_kg} kg</p>
+                  <p className="text-[11px] text-muted font-medium">{t('kisanVani.quantity')}</p>
+                  <p className="text-lg font-bold text-loam num-tabular mt-0.5">{formatLocalizedNumber(actionPayload.quantity_kg, i18n.language)} {tc('units.kg')}</p>
                 </div>
                 <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
-                  <p className="text-[11px] text-muted font-medium">Price</p>
-                  <p className="text-lg font-bold text-canopy num-tabular mt-0.5">₹{actionPayload.price_per_kg}/kg</p>
+                  <p className="text-[11px] text-muted font-medium">{t('kisanVani.price')}</p>
+                  <p className="text-lg font-bold text-canopy num-tabular mt-0.5">₹{formatLocalizedNumber(actionPayload.price_per_kg, i18n.language)}/{tc('units.kg')}</p>
                 </div>
                 <div className="p-3.5 bg-canvas rounded-xl border border-hairline">
-                  <p className="text-[11px] text-muted font-medium">District</p>
-                  <p className="text-lg font-semibold text-loam mt-0.5">{actionPayload.district}</p>
+                  <p className="text-[11px] text-muted font-medium">{t('kisanVani.district')}</p>
+                  <p className="text-lg font-semibold text-loam mt-0.5">{translateDistrict(td, actionPayload.district)}</p>
                 </div>
               </div>
             ) : executionStatus.marketRates ? (
@@ -374,21 +404,21 @@ export default function KisanVaniVoiceAction() {
                 {executionStatus.marketRates.map((rate, i) => (
                   <div key={i} className="flex items-center justify-between p-3.5 bg-canvas border border-hairline rounded-xl text-sm">
                     <div>
-                      <p className="font-semibold text-loam">{rate.market_name}</p>
-                      <p className="text-xs text-muted">{rate.crop_type} ({rate.district})</p>
+                      <p className="font-semibold text-loam">{translateDataValue(td, 'markets', rate.market_name)}</p>
+                      <p className="text-xs text-muted">{translateCrop(td, rate.crop_type)} ({translateDistrict(td, rate.district)})</p>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-canopy num-tabular flex items-center justify-end">
-                        <IndianRupee className="w-3.5 h-3.5" strokeWidth={1.75} />{rate.modal_price}/kg
+                        <IndianRupee className="w-3.5 h-3.5" strokeWidth={1.75} />{formatLocalizedNumber(rate.modal_price, i18n.language)}/{tc('units.kg')}
                       </p>
-                      <p className="text-[11px] text-muted num-tabular">₹{rate.min_price}–₹{rate.max_price}</p>
+                      <p className="text-[11px] text-muted num-tabular">₹{formatLocalizedNumber(rate.min_price, i18n.language)}–₹{formatLocalizedNumber(rate.max_price, i18n.language)}</p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="text-sm text-muted italic py-2">
-                Structured listing details and fraud scoring results appear automatically when you speak.
+                {t('kisanVani.confirmationEmpty')}
               </p>
             )}
 
@@ -397,15 +427,15 @@ export default function KisanVaniVoiceAction() {
                 <div className="flex items-center gap-3 text-canopy">
                   <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} />
                   <div>
-                    <p className="font-semibold text-sm">Listed in Marketplace</p>
-                    <p className="text-xs text-muted num-tabular">Listing ID: {executionStatus.listingId}</p>
+                    <p className="font-semibold text-sm">{t('kisanVani.listedInMarketplace')}</p>
+                    <p className="text-xs text-muted num-tabular">{t('kisanVani.listingId', { id: executionStatus.listingId })}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => navigate('/farmer/inventory')}
                   className="btn-canopy px-4 py-2 text-xs gap-1.5 shrink-0"
                 >
-                  View Inventory <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  {t('kisanVani.viewInventory')} <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             )}
@@ -432,17 +462,18 @@ export default function KisanVaniVoiceAction() {
                 </div>
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    {audioPlaying ? 'Speaking Confirmation (Speak to interrupt)' : 'Voice Reply'}
+                    {audioPlaying ? t('kisanVani.speakingConfirmation') : t('kisanVani.voiceReply')}
                   </p>
                   <p className="text-sm font-medium text-loam">
-                    {lastSpokenReply || 'Audio stream ready'}
+                    {lastSpokenReply || t('kisanVani.audioReady')}
                   </p>
                 </div>
               </div>
               <button
                 onClick={reset}
                 className="p-2 bg-surface hover:bg-canvas border border-hairline rounded-xl text-muted hover:text-loam transition-colors"
-                title="Reset session"
+                title={t('kisanVani.resetSession')}
+                aria-label={t('kisanVani.resetSession')}
               >
                 <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
               </button>

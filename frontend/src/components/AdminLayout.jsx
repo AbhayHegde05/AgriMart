@@ -1,5 +1,6 @@
 // Admin Layout - Clean analytical light-editorial command rail
 import { Outlet, Link, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, User, BarChart2, Users, Shield,
   AlertTriangle, Building2, Search, Sprout, ChevronLeft, ChevronRight
@@ -9,15 +10,16 @@ import { useAuth } from '../hooks/useAuth'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 
 const navigation = [
-  { name: 'metrics', href: '/admin/metrics', icon: BarChart2, label: 'System Metrics' },
-  { name: 'verification', href: '/admin/verification', icon: Users, label: 'User Verification' },
-  { name: 'escrow', href: '/admin/escrow', icon: Shield, label: 'Escrow Manager' },
-  { name: 'disputes', href: '/admin/disputes', icon: AlertTriangle, label: 'Dispute Resolution' },
-  { name: 'kiosks', href: '/admin/kiosks', icon: Building2, label: 'Kiosk Registration' },
-  { name: 'fraud', href: '/admin/fraud', icon: Search, label: 'Fraud Detection' },
+  { name: 'metrics', href: '/admin/metrics', icon: BarChart2, labelKey: 'layout.systemMetrics' },
+  { name: 'verification', href: '/admin/verification', icon: Users, labelKey: 'layout.userVerification' },
+  { name: 'escrow', href: '/admin/escrow', icon: Shield, labelKey: 'layout.escrowManager' },
+  { name: 'disputes', href: '/admin/disputes', icon: AlertTriangle, labelKey: 'layout.disputeResolution' },
+  { name: 'kiosks', href: '/admin/kiosks', icon: Building2, labelKey: 'layout.kioskRegistration' },
+  { name: 'fraud', href: '/admin/fraud', icon: Search, labelKey: 'layout.fraudDetection' },
 ]
 
 export default function AdminLayout() {
+  const { t } = useTranslation('common')
   const location = useLocation()
   const { signOut } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -26,7 +28,7 @@ export default function AdminLayout() {
 
   const currentNav =
     navigation.find((n) => location.pathname === n.href || location.pathname.startsWith(n.href + '/')) ||
-    { label: 'Admin Command' }
+    { labelKey: 'layout.adminCommand' }
 
   const handleSignOut = async () => {
     await signOut()
@@ -39,7 +41,7 @@ export default function AdminLayout() {
         className={`fixed inset-y-0 left-0 z-40 bg-oat border-r border-hairline transform transition-all duration-200 ease-tactile lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'w-20' : 'w-64'}`}
-        aria-label="Admin navigation"
+        aria-label={t('layout.adminNavigation')}
       >
         <div className="flex flex-col h-full">
           <div className="h-16 px-4 border-b border-hairline flex items-center justify-between">
@@ -52,29 +54,30 @@ export default function AdminLayout() {
                   <span className="font-display text-lg font-semibold text-loam block leading-none">
                     AgriMart
                   </span>
-                  <span className="text-[11px] text-muted font-medium">Governance Desk</span>
+                  <span className="text-[11px] text-muted font-medium">{t('layout.governanceDesk')}</span>
                 </div>
               )}
             </Link>
             <button
               onClick={() => setCollapsed((c) => !c)}
               className="hidden lg:inline-flex p-1.5 rounded-lg text-muted hover:text-loam hover:bg-surface/70"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? t('layout.expandSidebar') : t('layout.collapseSidebar')}
             >
               {collapsed ? <ChevronRight className="w-4 h-4" strokeWidth={1.75} /> : <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />}
             </button>
           </div>
 
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto" role="navigation" aria-label={t('layout.adminMainNavigation')}>
             {navigation.map((item) => {
               const Icon = item.icon
+              const label = t(item.labelKey)
               const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
               return (
                 <Link
                   key={item.name}
                   to={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  title={collapsed ? item.label : undefined}
+                  title={collapsed ? label : undefined}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 ${
                     isActive
                       ? 'bg-canopy-tint text-canopy border border-canopy/15'
@@ -82,7 +85,7 @@ export default function AdminLayout() {
                   } ${collapsed ? 'justify-center' : ''}`}
                 >
                   <Icon className="w-5 h-5 shrink-0" strokeWidth={1.75} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="truncate">{label}</span>}
                 </Link>
               )
             })}
@@ -95,8 +98,8 @@ export default function AdminLayout() {
                   <Shield className="w-4 h-4 text-white" strokeWidth={1.75} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-loam truncate">Administrator</p>
-                  <p className="text-[11px] text-muted">Operations &amp; Escrow</p>
+                  <p className="text-xs font-semibold text-loam truncate">{t('layout.administrator')}</p>
+                  <p className="text-[11px] text-muted">{t('layout.opsEscrow')}</p>
                 </div>
               </div>
             </div>
@@ -115,17 +118,17 @@ export default function AdminLayout() {
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="lg:hidden p-2 rounded-xl border border-hairline text-loam hover:bg-oat"
-                aria-label="Toggle menu"
+                aria-label={t('nav.toggleMenu')}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" strokeWidth={1.75} /> : <Menu className="w-5 h-5" strokeWidth={1.75} />}
               </button>
 
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted truncate">
+              <nav aria-label={t('layout.breadcrumb')} className="flex items-center gap-1.5 text-xs text-muted truncate">
                 <Link to="/" className="hover:text-loam font-medium hidden sm:inline">AgriMart</Link>
                 <ChevronRight className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <Link to="/admin/metrics" className="hover:text-loam font-medium hidden sm:inline">Admin</Link>
+                <Link to="/admin/metrics" className="hover:text-loam font-medium hidden sm:inline">{t('profile.admin')}</Link>
                 <ChevronRight className="w-3.5 h-3.5 hidden sm:inline text-muted/60" strokeWidth={1.75} />
-                <span className="font-semibold text-loam truncate">{currentNav.label}</span>
+                <span className="font-semibold text-loam truncate">{t(currentNav.labelKey)}</span>
               </nav>
             </div>
 
@@ -135,7 +138,7 @@ export default function AdminLayout() {
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-oat"
-                  aria-label="Admin menu"
+                  aria-label={t('layout.adminMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
                     <User className="w-4 h-4 text-white" strokeWidth={1.75} />
@@ -150,7 +153,7 @@ export default function AdminLayout() {
                         className="w-full text-left px-4 py-2 text-sm text-status-dispute hover:bg-oat flex items-center gap-2"
                       >
                         <LogOut className="w-4 h-4" strokeWidth={1.75} />
-                        Sign Out
+                        {t('nav.signOut')}
                       </button>
                     </div>
                   </>

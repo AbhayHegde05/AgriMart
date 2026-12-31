@@ -1,0 +1,184 @@
+{
+  "crops": {
+    "cucumber": "Cucumber",
+    "spinach": "Spinach",
+    "capsicum": "Capsicum",
+    "peas": "Peas",
+    "radish": "Radish",
+    "grapes": "Grapes",
+    "papaya": "Papaya",
+    "guava": "Guava",
+    "apple": "Apple",
+    "orange": "Orange",
+    "lemon": "Lemon",
+    "pomegranate": "Pomegranate",
+    "watermelon": "Watermelon",
+    "pineapple": "Pineapple",
+    "strawberry": "Strawberry",
+    "jackfruit": "Jackfruit",
+    "sapota": "Sapota",
+    "tomato": "Tomato",
+    "onion": "Onion",
+    "potato": "Potato",
+    "rice": "Rice",
+    "wheat": "Wheat",
+    "maize": "Maize",
+    "ragi": "Ragi",
+    "coconut": "Coconut",
+    "banana": "Banana",
+    "mango": "Mango",
+    "chilli": "Chilli",
+    "cabbage": "Cabbage",
+    "cauliflower": "Cauliflower",
+    "brinjal": "Brinjal",
+    "okra": "Okra",
+    "pumpkin": "Pumpkin",
+    "carrot": "Carrot",
+    "beetroot": "Beetroot",
+    "groundnut": "Groundnut",
+    "soybean": "Soybean",
+    "cotton": "Cotton",
+    "sugarcane": "Sugarcane",
+    "chickpea": "Chickpea",
+    "pigeon_pea": "Pigeon Pea",
+    "tomato_grade_a": "Tomato (Grade A)",
+    "rice_sona_masoori": "Rice (Sona Masoori)",
+    "rice_sona": "Rice (Sona)"
+  },
+  "districts": {
+    "bangalore_urban": "Bangalore Urban",
+    "bangalore_rural": "Bangalore Rural",
+    "mysore": "Mysore",
+    "hubli": "Hubli",
+    "dharwad": "Dharwad",
+    "mangalore": "Mangalore",
+    "belgaum": "Belgaum",
+    "gulbarga": "Gulbarga",
+    "bidar": "Bidar",
+    "raichur": "Raichur",
+    "koppal": "Koppal",
+    "bellary": "Bellary",
+    "chitradurga": "Chitradurga",
+    "davangere": "Davangere",
+    "shimoga": "Shimoga",
+    "tumkur": "Tumkur",
+    "kolar": "Kolar",
+    "mandya": "Mandya",
+    "bangalore": "Bangalore",
+    "bengaluru": "Bengaluru",
+    "hassan": "Hassan",
+    "byadgi": "Byadgi",
+    "nashik": "Nashik",
+    "ludhiana": "Ludhiana",
+    "agra": "Agra",
+    "ratnagiri": "Ratnagiri"
+  },
+  "buyerTypes": {
+    "wholesale_chain": "Wholesale Chain",
+    "restaurant_chain": "Restaurant Chain",
+    "retail_chain": "Retail Chain",
+    "wholesaler": "Wholesaler",
+    "retailer": "Retailer",
+    "consumer": "Consumer",
+    "exporter": "Exporter",
+    "processor": "Processor",
+    "cooperative": "Cooperative",
+    "hotel": "Hotel",
+    "caterer": "Caterer"
+  },
+  "weather": {
+    "partlyCloudy": "Partly Cloudy",
+    "advisoryHumidity": "High humidity ({{humidity}}%) in {{district}} increases fungal disease risks. Apply preventive copper spray."
+  },
+  "grades": {
+    "grade_a": "Grade A",
+    "hassan_premium": "Hassan Premium",
+    "red_nashik": "Red Nashik",
+    "sona_masoori": "Sona Masoori",
+    "organic": "Organic",
+    "byadgi_grade_1": "Byadgi Grade 1",
+    "alphonso": "Alphonso",
+    "tiptur_tender": "Tiptur Tender"
+  },
+  "harvest": {
+    "todayAt": "Today, {{time}}",
+    "yesterday": "Yesterday",
+    "daysAgo": "{{count}} days ago"
+  },
+  "disputeReasons": {
+    "dsp_401": "Grade mismatch on crate arrival — 15% bruised produce reported at Bengaluru hub.",
+    "dsp_398": "Delayed transit checkpoint scan due to highway weather diversion."
+  },
+  "listingDescriptions": {
+    "cat_1": "Freshly harvested Kolar Roma tomatoes, sorted and packed in ventilated 25 kg crates ready for same-day cold-chain dispatch.",
+    "cat_2": "Cured Nashik red onions with low moisture retention, ideal for wholesale storage and inter-state mandi distribution.",
+    "cat_3": "Clean sharbati wheat grain screened for uniform kernel size and moisture below 11.5%.",
+    "cat_4": "Soil-brushed table potatoes graded for uniform sizing and bruise-free transport.",
+    "cat_5": "Aged Sona Masoori rice milled cleanly with minimal broken grain percentage.",
+    "cat_6": "Naturally ripened Alphonso mangoes harvested at peak Brix sweetness and packed in cushioned trays."
+  },
+  "diseaseSamples": {
+    "tomato": {
+      "issue": "Tomato Early Blight",
+      "action": "Apply Copper Hydroxide fungicide (2g/L). Prune infected lower leaves and avoid overhead sprinkler watering.",
+      "causes": [
+        "Concentric dark rings on leaves",
+        "High humidity propagation",
+        "Fungal spore survival in soil"
+      ]
+    },
+    "potato": {
+      "issue": "Potato Late Blight",
+      "action": "Apply Chlorothalonil or Metalaxyl-M immediately. Destroy infected foliage 10 days prior to harvest.",
+      "causes": [
+        "Dark water-soaked leaf lesions",
+        "White sporulation on leaf underside",
+        "Cool, damp night temperatures"
+      ]
+    },
+    "onion": {
+      "issue": "Onion Purple Blotch",
+      "action": "Spray Dithane M-45 (2.5g/L). Avoid excessive nitrogen fertilizer application.",
+      "causes": [
+        "Purplish-brown sunken leaf spots",
+        "Tip dieback"
+      ]
+    },
+    "rice": {
+      "issue": "Rice Blast",
+      "action": "Apply Tricyclazole 75% WP (0.6g/L). Maintain 5cm water level in field.",
+      "causes": [
+        "Diamond-shaped spindle lesions",
+        "Neck rot in grain heads"
+      ]
+    }
+  },
+  "logistics": {
+    "manjunath_transport": "Manjunath Transport",
+    "hoskote_toll_plaza": "Hoskote Toll Plaza",
+    "apmc_yard_yeshwanthpur_bangalore": "APMC Yard, Yeshwanthpur, Bangalore",
+    "indiranagar_100ft_rd_bangalore": "Indiranagar 100ft Rd, Bangalore"
+  },
+  "kiosks": {
+    "kolar_mandi_collection_hub": "Kolar Mandi Collection Hub",
+    "apmc_yard_gate_2_kolar_karnataka_563101": "APMC Yard Gate 2, Kolar, Karnataka 563101",
+    "mandya_rice_cane_weighing_kiosk": "Mandya Rice & Cane Weighing Kiosk",
+    "mc_road_agri_plaza_mandya_karnataka_571401": "MC Road Agri Plaza, Mandya, Karnataka 571401",
+    "nashik_onion_grading_center": "Nashik Onion Grading Center",
+    "lasalgaon_mandi_road_nashik_maharashtra_422306": "Lasalgaon Mandi Road, Nashik, Maharashtra 422306"
+  },
+  "banks": {
+    "state_bank_of_india": "State Bank of India"
+  }
+,
+  "markets": {
+    "kolar_main_market": "Kolar Main Market",
+    "apmc_yard_yeshwanthpur": "APMC Yard, Yeshwanthpur",
+    "hoskote_market": "Hoskote Market",
+    "mandya_apmc": "Mandya APMC",
+    "mysore_apmc": "Mysore APMC",
+    "hubli_apmc": "Hubli APMC",
+    "davangere_market": "Davangere Market",
+    "tumkur_apmc": "Tumkur APMC"
+  }
+}

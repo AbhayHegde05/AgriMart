@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '../../lib/utils'
+import { formatLocalizedNumber } from '../../lib/i18nData'
 
 export function Avatar({ src, alt, name, size = 'md', className = '', status, statusPosition = 'bottom-right' }) {
   const sizes = {
@@ -73,6 +75,7 @@ export function Avatar({ src, alt, name, size = 'md', className = '', status, st
 }
 
 export function AvatarGroup({ avatars = [], max = 5, size = 'md', className = '' }) {
+  const { i18n } = useTranslation('common')
   const visible = avatars.slice(0, max)
   const remaining = avatars.length - max
 
@@ -93,7 +96,7 @@ export function AvatarGroup({ avatars = [], max = 5, size = 'md', className = ''
             sizes[size]
           )}
         >
-          +{remaining}
+          +{formatLocalizedNumber(remaining, i18n.language)}
         </div>
       )}
     </div>

@@ -1,13 +1,16 @@
 // Speech recognition and local answers stay in the browser.
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { API_BASE } from '../../lib/api'
 import { supabase } from '../../lib/supabaseClient'
+import { localeForLanguage } from '../../lib/i18nData'
 import { 
   Sparkles, Mic, MicOff, Volume2, VolumeX, Bot, 
   Send, X, Loader2
 } from 'lucide-react'
 
 export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
+  const { t, i18n } = useTranslation(['buyer', 'common'])
   const [isOpen, setIsOpen] = useState(false)
   const [isListening, setIsListening] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
@@ -16,11 +19,11 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
   const [messages, setMessages] = useState([
     {
       role: 'model',
-      text: userRole === 'farmer' 
-        ? "Namaste! I am AgriGemini AI Voice Assistant. Speak your question and I will automatically answer and speak back!"
-        : "Hello! I am AgriGemini Procurement AI. Speak your question about produce prices or farmers and I will automatically answer!"
+      textKey: userRole === 'farmer' ? 'assistant.welcome.farmer' : 'assistant.welcome.buyer'
     }
   ])
+
+  const getMessageText = (msg) => (msg.textKey ? t(msg.textKey) : msg.text)
   const [inputQuery, setInputQuery] = useState('')
   
   const recognitionRef = useRef(null)
@@ -38,7 +41,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       const recognition = new SpeechRecognition()
       recognition.continuous = false
       recognition.interimResults = true
-      recognition.lang = 'en-IN'
+      recognition.lang = localeForLanguage(i18n.language)
       recognition.maxAlternatives = 3
 
       recognition.onresult = (event) => {
@@ -63,7 +66,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
         console.warn('Speech recognition error:', event.error)
         setIsListening(false)
         if (event.error === 'not-allowed') {
-          alert('Microphone permission denied. Please allow microphone access in your browser settings.')
+          alert(t('assistant.alerts.micDenied'))
         } else if (event.error === 'no-speech') {
           // No speech detected, just reset
           setTranscript('')
@@ -79,11 +82,11 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
     } else {
       console.warn('Speech recognition not supported in this browser')
     }
-  }, [])
+  }, [i18n.language])
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
-      alert('Voice search requires Google Chrome or Microsoft Edge browser. Please use one of these browsers for voice features.')
+      alert(t('assistant.alerts.browserUnsupported'))
       return
     }
 
@@ -104,7 +107,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
         setIsListening(true)
       } catch (e) {
         console.error('Error starting recognition:', e)
-        alert('Could not start microphone. Please check permissions.')
+        alert(t('assistant.alerts.micStartFailed'))
       }
     }
   }
@@ -114,39 +117,40 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
     const q = query.toLowerCase()
 
     if (q.includes('cheapest tomato') || (q.includes('tomato') && (q.includes('cheap') || q.includes('price') || q.includes('rate')))) {
-      return "The cheapest Grade-A Tomatoes on AgriMart are available at ₹28/kg directly from farmer Ramesh Gowda in Bangalore Urban!"
+      return t('assistant.answers.cheapestTomato')
     }
     if (q.includes('potato') && (q.includes('cheap') || q.includes('price') || q.includes('100kg') || q.includes('rate'))) {
-      return "Hassan Premium Potatoes are available at ₹22/kg from farmer Manjunath H in Hassan. 100kg costs ₹2,200 total!"
+      return t('assistant.answers.potato')
     }
     if (q.includes('which farmer') || q.includes('farmer name') || q.includes('who sells') || q.includes('farmer can i get')) {
       if (q.includes('tomato')) {
-        return "You can get fresh tomatoes directly from farmer Ramesh Gowda in Bangalore Urban (96% Trust Score)!"
+        return t('assistant.answers.farmerTomato')
       } else if (q.includes('onion')) {
-        return "Onions are available from farmer Suresh Patil in Hubli (₹32/kg) with Group Buying Pool active!"
+        return t('assistant.answers.farmerOnion')
       } else if (q.includes('rice')) {
-        return "Premium Sona Masoori Rice is supplied by farmer Mahesh Gowda in Mandya (₹44/kg)!"
+        return t('assistant.answers.farmerRice')
       }
-      return "You can connect directly with verified farmers like Ramesh Gowda (Tomatoes), Suresh Patil (Onions), and Mahesh Gowda (Rice) via the 1-to-1 Chat & Call feature!"
+      return t('assistant.answers.farmerGeneric')
     }
     if (q.includes('escrow') || q.includes('payment') || q.includes('payout')) {
-      return "AgriMart Escrow holds buyer payments safely until delivery is approved. Once approved, funds transfer instantly into the farmer's bank account or wallet!"
+      return t('assistant.answers.escrow')
     }
     if (q.includes('kisan') || q.includes('voice') || q.includes('speak')) {
-      return "KisanVani allows farmers to speak crop type, quantity, and price in Kannada, Hindi, or English to auto-create marketplace listings!"
+      return t('assistant.answers.kisanVani')
     }
     if (q.includes('pool') || q.includes('group')) {
-      return "Group Buying Pools let buyers combine purchase quantities for crops like Onions (Suresh Patil) and Rice (Mahesh Gowda) to unlock up to 12% wholesale discounts!"
+      return t('assistant.answers.pool')
     }
 
     return null
   }
 
-  const handleSendQuery = async (queryText) => {
+  const handleSendQuery = async (queryText, displayText) => {
     const query = queryText || inputQuery
     if (!query.trim() || loading) return
+    const shownQuery = displayText || query
 
-    const userMsg = { role: 'user', text: query }
+    const userMsg = { role: 'user', text: shownQuery }
     setMessages(prev => [...prev, userMsg])
     setInputQuery('')
     setTranscript('')
@@ -188,7 +192,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       }
 
       if (!aiResponseText || aiResponseText.length < 10) {
-        aiResponseText = `Regarding "${query}", you can view live APMC mandi benchmarks and connect directly with verified farmers like Ramesh Gowda on the AgriMart Catalog.`
+        aiResponseText = t('assistant.fallbacks.general', { query: shownQuery })
       }
 
       const modelMsg = { role: 'model', text: aiResponseText }
@@ -196,7 +200,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       speakText(aiResponseText)
     } catch (err) {
       console.warn('Assistant unavailable, using fallback:', err.message)
-      const fallbackText = `For "${query}", please check the AgriMart produce catalog where farmer Ramesh Gowda offers tomatoes at ₹28/kg and Suresh Patil offers onions at ₹32/kg.`
+      const fallbackText = t('assistant.fallbacks.offline', { query: shownQuery })
       setMessages(prev => [...prev, { role: 'model', text: fallbackText }])
       speakText(fallbackText)
     } finally {
@@ -214,6 +218,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
       window.speechSynthesis.cancel()
 
       const utterance = new SpeechSynthesisUtterance(text)
+      utterance.lang = localeForLanguage(i18n.language)
       utterance.rate = 1.0
       utterance.pitch = 1.0
       utterance.volume = 1.0
@@ -247,7 +252,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
         className="fixed bottom-6 right-6 z-40 px-4 py-3 bg-canopy hover:bg-canopy-hover text-white rounded-full shadow-plane-2 transition-all duration-200 ease-tactile flex items-center gap-2 border border-canopy"
       >
         <Bot className="w-5 h-5" strokeWidth={1.75} />
-        <span className="hidden sm:inline font-semibold text-xs tracking-wide">AgriGemini Assistant</span>
+        <span className="hidden sm:inline font-semibold text-xs tracking-wide">{t('assistant.title')}</span>
       </button>
 
       {/* Main AI Assistant Drawer */}
@@ -260,12 +265,12 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
                 <Bot className="w-5 h-5 text-canopy" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="font-semibold text-sm text-loam">AgriGemini Assistant</h3>
-                <p className="text-[11px] text-muted">Live catalog and mandi intelligence</p>
+                <h3 className="font-semibold text-sm text-loam">{t('assistant.title')}</h3>
+                <p className="text-[11px] text-muted">{t('assistant.subtitle')}</p>
               </div>
             </div>
 
-            <button onClick={() => setIsOpen(false)} className="p-2 text-muted hover:text-loam rounded-xl hover:bg-surface">
+            <button onClick={() => setIsOpen(false)} aria-label={t('common:actions.close')} className="p-2 text-muted hover:text-loam rounded-xl hover:bg-surface">
               <X className="w-5 h-5" strokeWidth={1.75} />
             </button>
           </div>
@@ -287,7 +292,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
 
             <div className="space-y-1">
               <p className="text-xs font-semibold text-canopy">
-                {isListening ? 'Listening... Auto-sends when you finish speaking' : 'Tap microphone and speak'}
+                {isListening ? t('assistant.listening') : t('assistant.tapToSpeak')}
               </p>
               {transcript && (
                 <p className="text-xs text-muted italic max-w-xs mx-auto">"{transcript}"</p>
@@ -299,7 +304,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
                 onClick={stopSpeaking}
                 className="inline-flex items-center gap-1.5 px-3 py-1 bg-terracotta-tint text-terracotta rounded-full text-xs font-semibold border border-terracotta/25"
               >
-                <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} /> Stop Audio
+                <VolumeX className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('assistant.stopAudio')}
               </button>
             )}
           </div>
@@ -307,22 +312,22 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
           {/* Quick Preset Questions Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto p-2.5 bg-oat/60 border-b border-hairline">
             <button
-              onClick={() => handleSendQuery('where can I get the cheapest tomato price')}
+              onClick={() => handleSendQuery('where can I get the cheapest tomato price', t('assistant.quickPrompts.cheapestTomato'))}
               className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
             >
-              Cheapest Tomato Price
+              {t('assistant.quickPrompts.cheapestTomato')}
             </button>
             <button
-              onClick={() => handleSendQuery('from which farmer can I get tomatoes')}
+              onClick={() => handleSendQuery('from which farmer can I get tomatoes', t('assistant.quickPrompts.farmerDetails'))}
               className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
             >
-              Farmer Details
+              {t('assistant.quickPrompts.farmerDetails')}
             </button>
             <button
-              onClick={() => handleSendQuery('how does escrow payment work')}
+              onClick={() => handleSendQuery('how does escrow payment work', t('assistant.quickPrompts.escrowPayouts'))}
               className="px-3 py-1 bg-surface hover:bg-canopy-tint border border-hairline text-loam rounded-full text-[11px] font-semibold whitespace-nowrap"
             >
-              Escrow Payouts
+              {t('assistant.quickPrompts.escrowPayouts')}
             </button>
           </div>
 
@@ -340,13 +345,13 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
                       : 'bg-surface border border-hairline text-loam rounded-bl-none shadow-plane-1'
                   }`}
                 >
-                  <p>{msg.text}</p>
+                  <p>{getMessageText(msg)}</p>
                   {msg.role === 'model' && (
                     <button
-                      onClick={() => speakText(msg.text)}
+                      onClick={() => speakText(getMessageText(msg))}
                       className="inline-flex items-center gap-1 text-[11px] text-canopy hover:underline font-semibold pt-0.5"
                     >
-                      <Volume2 className="w-3.5 h-3.5" strokeWidth={1.75} /> Read aloud
+                      <Volume2 className="w-3.5 h-3.5" strokeWidth={1.75} /> {t('assistant.readAloud')}
                     </button>
                   )}
                 </div>
@@ -356,7 +361,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
             {loading && (
               <div className="flex items-center gap-2 text-canopy text-xs font-semibold p-2">
                 <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />
-                <span>Checking AgriMart catalog...</span>
+                <span>{t('assistant.checking')}</span>
               </div>
             )}
             <div ref={chatEndRef} />
@@ -369,7 +374,7 @@ export default function AgriGeminiVoiceAssistant({ userRole = 'farmer' }) {
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendQuery()}
-              placeholder="Ask about crop prices or farmers..."
+              placeholder={t('assistant.placeholder')}
               className="flex-1 px-3.5 py-2.5 bg-canvas border border-hairline rounded-xl text-xs text-loam focus:outline-none focus:ring-2 focus:ring-canopy"
             />
             <button

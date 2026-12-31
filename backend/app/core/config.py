@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: Optional[str] = None
     RESEND_API_KEY: Optional[str] = None
     GEMINI_API_KEY: Optional[str] = None
+    GEMINI_VISION_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_MODEL: str = "gemini-1.5-flash"
     WHISPER_API_KEY: Optional[str] = None
     VISION_API_KEY: Optional[str] = None
