@@ -518,3 +518,330 @@ def test_price_insights_refresh_admin_only(fake):
 
 def test_sentry_noop_without_dsn():
     assert init_sentry(SimpleNamespace(SENTRY_DSN=None)) is False
+
+
+# ---------------------------------------------------------------------------
+# Demo simulation — local/test-only escrow lifecycle
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def demo_settings(monkeypatch):
+    """Settings that look like a Razorpay test environment."""
+    settings = SimpleNamespace(
+        razorpay_enabled=True,
+        RAZORPAY_KEY_ID="rzp_test_demokey",
+        RAZORPAY_KEY_SECRET="test-secret",
+        RAZORPAY_WEBHOOK_SECRET="wh-secret",
+        RAZORPAYX_ACCOUNT_NUMBER="1234567890",
+        PAYOUT_WEEKDAY=5,
+        PAYOUT_MIN_AMOUNT_INR=100.0,
+        PAYOUT_HOLD_DAYS=0,
+        SMS_PROVIDER="mock",
+        push_enabled=False,
+        RESEND_API_KEY=None,
+        RESEND_FROM_EMAIL=None,
+    )
+    monkeypatch.setattr(payments_router, "get_settings", lambda: settings)
+    return settings
+
+
+@pytest.fixture
+def live_settings(monkeypatch):
+    """Settings that look like a Razorpay LIVE environment."""
+    settings = SimpleNamespace(
+        razorpay_enabled=True,
+        RAZORPAY_KEY_ID="rzp_live_productionkey",
+        RAZORPAY_KEY_SECRET="live-secret",
+        RAZORPAY_WEBHOOK_SECRET="wh-live-secret",
+        RAZORPAYX_ACCOUNT_NUMBER="9999999999",
+        PAYOUT_WEEKDAY=5,
+        PAYOUT_MIN_AMOUNT_INR=100.0,
+        PAYOUT_HOLD_DAYS=0,
+        SMS_PROVIDER="none",
+        push_enabled=False,
+        RESEND_API_KEY=None,
+        RESEND_FROM_EMAIL=None,
+    )
+    monkeypatch.setattr(payments_router, "get_settings", lambda: settings)
+    return settings
+
+
+def _seed_demo_order(db, status="Accepted", total=1200):
+    db.seed("produce_listings", [{"id": "ldemo", "farmer_id": "farmer-1", "crop_type": "Tomato", "district": "Kolar"}])
+    db.seed("orders", [{
+        "id": "odemo", "buyer_id": "buyer-1", "listing_id": "ldemo",
+        "quantity": 50, "total_cost": total, "status": status,
+    }])
+
+
+def test_demo_simulate_full_lifecycle(fake, demo_settings):
+    """pay → mark_dispatched → mark_received walks the happy path."""
+    db = fake(BUYER)
+    _seed_demo_order(db)
+
+    # Step 1: pay
+    pay = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    assert pay.status_code == 200, pay.text
+    body = pay.json()
+    assert body["demo"] is True
+    assert body["step"] == "pay"
+    assert "DEMO" in body["label"]
+    assert "Held" in body["escrow_state"]
+    assert "success@razorpay" in body["test_upi_id"]
+    assert "no real" in body["note"].lower() or "no network" in body["note"].lower()
+
+    txn = db.store["transactions"][0]
+    assert txn["status"] == "Locked"
+    assert txn["razorpay_payment_id"].startswith("demo_pay_")
+    assert txn["paid_at"]
+
+    # Step 2: mark_dispatched
+    dispatch = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "mark_dispatched"})
+    assert dispatch.status_code == 200, dispatch.text
+    assert "Dispatched" in dispatch.json()["label"]
+    assert "Held" in dispatch.json()["escrow_state"]
+    assert db.store["orders"][0]["status"] == "Dispatched"
+    # Transaction still Locked during transit
+    assert db.store["transactions"][0]["status"] == "Locked"
+
+    # Step 3: mark_received
+    receive = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "mark_received"})
+    assert receive.status_code == 200, receive.text
+    assert receive.json()["transaction_status"] == "Released"
+    assert receive.json()["order_status"] == "Completed"
+    assert "Released" in receive.json()["escrow_state"]
+    assert "no real payout" in receive.json()["note"].lower()
+    assert db.store["orders"][0]["status"] == "Completed"
+    assert db.store["transactions"][0]["status"] == "Released"
+
+
+def test_demo_simulate_blocked_on_live_key(fake, live_settings):
+    """Endpoint must refuse entirely when the key is rzp_live_*."""
+    db = fake(BUYER)
+    _seed_demo_order(db)
+    res = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    assert res.status_code == 503
+    assert "test" in res.json()["detail"].lower() or "live" in res.json()["detail"].lower()
+    # Nothing written to the DB
+    assert "transactions" not in db.store
+
+
+def test_demo_simulate_sentinel_guards_live_orders(fake, demo_settings):
+    """mark_dispatched and mark_received must refuse if the transaction
+    was NOT created by demo/simulate (i.e. it has a real payment ID)."""
+    db = fake(BUYER)
+    _seed_demo_order(db, status="Dispatched")
+    # Seed a transaction with a real Razorpay payment ID (not demo_pay_ prefix)
+    db.seed("transactions", [{
+        "id": "t-live", "order_id": "odemo", "amount": 1200,
+        "status": "Locked", "paid_at": "2027-01-15T10:00:00+00:00",
+        "razorpay_payment_id": "pay_realRazorpayId123",
+        "razorpay_order_id": "order_realRazorpayId",
+    }])
+
+    dispatch = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "mark_dispatched"})
+    assert dispatch.status_code == 409
+    assert "demo" in dispatch.json()["detail"].lower() or "sentinel" in dispatch.json()["detail"].lower() or "live" in dispatch.json()["detail"].lower()
+
+    receive = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "mark_received"})
+    assert receive.status_code == 409
+
+    # Order and transaction must be unmodified
+    assert db.store["orders"][0]["status"] == "Dispatched"
+    assert db.store["transactions"][0]["status"] == "Locked"
+    assert db.store["transactions"][0]["razorpay_payment_id"] == "pay_realRazorpayId123"
+
+
+def test_demo_simulate_no_double_pay(fake, demo_settings):
+    """Second call to 'pay' on an already-paid order must be rejected."""
+    db = fake(BUYER)
+    _seed_demo_order(db)
+    client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    second = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    assert second.status_code == 409
+    assert len(db.store.get("transactions", [])) == 1  # no duplicate rows
+
+
+def test_demo_simulate_requires_order_party(fake, demo_settings):
+    """A buyer who does not own the order must be rejected."""
+    other_buyer = {"id": "buyer-other", "email": "o@example.invalid", "phone": None, "role": "buyer"}
+    db = fake(other_buyer)
+    _seed_demo_order(db)
+    res = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    assert res.status_code == 403
+
+
+def test_demo_simulate_zero_amount_rejected(fake, demo_settings):
+    db = fake(BUYER)
+    _seed_demo_order(db, total=0)
+    res = client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    assert res.status_code == 422
+
+
+def test_demo_simulate_released_balance_visible_to_payout(fake, demo_settings):
+    """After mark_received the Released transaction should contribute to
+    the farmer's available payout balance (same path as a real release)."""
+    db = fake(BUYER)
+    _seed_demo_order(db)
+    client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "pay"})
+    client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "mark_dispatched"})
+    client.post("/payments/demo/simulate", json={"order_id": "odemo", "step": "mark_received"})
+
+    # Switch to farmer and check that the Released amount appears in balance
+    fake(FARMER)
+    mine = client.get("/payments/payouts/mine")
+    assert mine.status_code == 200  # farmer can list their own payouts
+
+    # Attempt to schedule a payout up to the released amount
+    scheduled = client.post("/payments/payouts/schedule", json={
+        "amount": 1000, "payout_mode": "bank", "account_holder": "Farmer One",
+        "account_number": "123456789012", "ifsc": "SBIN0001234",
+    })
+    # Should succeed: 1000 <= 1200 released
+    assert scheduled.status_code == 201, scheduled.text
+    assert scheduled.json()["amount"] == 1000
+
+    # Over-limit should fail
+    over = client.post("/payments/payouts/schedule", json={
+        "amount": 500, "payout_mode": "bank", "account_holder": "Farmer One",
+        "account_number": "123456789012", "ifsc": "SBIN0001234",
+    })
+    assert over.status_code == 422  # 1000 already committed, only 200 left
+
+
+# ---------------------------------------------------------------------------
+# Invoice endpoint — is_test flag and payment block logic
+# ---------------------------------------------------------------------------
+
+from app.routers import market as market_router
+
+
+@pytest.fixture
+def market_fake(monkeypatch):
+    """Fixture that overrides get_settings for the market router too."""
+    fake_client = FakeSupabase()
+    state = {"user": BUYER}
+
+    def as_user(user, settings_override=None):
+        state["user"] = user
+        app.dependency_overrides[deps.get_current_user] = lambda: state["user"]
+        app.dependency_overrides[deps.get_supabase] = lambda: fake_client
+        if settings_override is not None:
+            from app.core.config import get_settings as _gs
+            app.dependency_overrides[_gs] = lambda: settings_override
+        return fake_client
+
+    yield as_user
+    app.dependency_overrides.clear()
+
+
+def _seed_invoice_order(db, with_txn=False, payment_id=None, escrow_status="Locked"):
+    db.seed("buyers", [{"buyer_id": "buyer-1", "full_name": "Arjun Rao"}])
+    db.seed("farmers", [{"farmer_id": "farmer-1", "full_name": "Ramesh Gowda"}])
+    db.seed("produce_listings", [{"id": "linv", "farmer_id": "farmer-1", "crop_type": "Tomato", "district": "Kolar"}])
+    db.seed("orders", [{
+        "id": "oinv", "buyer_id": "buyer-1", "listing_id": "linv",
+        "quantity": 100, "total_cost": 2800, "status": "Completed",
+        "created_at": "2027-01-15T10:00:00+00:00",
+        "updated_at": "2027-01-15T12:00:00+00:00",
+    }])
+    if with_txn:
+        db.seed("transactions", [{
+            "id": "tinv", "order_id": "oinv", "amount": 2800,
+            "status": escrow_status,
+            "razorpay_payment_id": payment_id or "pay_testABC123",
+            "razorpay_order_id": "order_testXYZ",
+            "paid_at": "2027-01-15T11:30:00+00:00",
+        }])
+
+
+def test_invoice_is_test_flag_from_key(market_fake, monkeypatch):
+    """is_test derives from the server key prefix, never from payment IDs."""
+    test_settings = SimpleNamespace(RAZORPAY_KEY_ID="rzp_test_xyz", razorpay_enabled=True)
+    live_settings = SimpleNamespace(RAZORPAY_KEY_ID="rzp_live_xyz", razorpay_enabled=True)
+    no_key_settings = SimpleNamespace(RAZORPAY_KEY_ID=None, razorpay_enabled=False)
+
+    # Test key → is_test True
+    db = market_fake(BUYER, settings_override=test_settings)
+    _seed_invoice_order(db, with_txn=True)
+    res = client.get("/market/invoices/oinv")
+    assert res.status_code == 200, res.text
+    assert res.json()["is_test"] is True
+
+    # Live key → is_test False, even with the same payment data
+    db2 = FakeSupabase()
+    _seed_invoice_order(db2, with_txn=True)
+    from app.core.config import get_settings as _gs
+    app.dependency_overrides[_gs] = lambda: live_settings
+    app.dependency_overrides[deps.get_supabase] = lambda: db2
+    res2 = client.get("/market/invoices/oinv")
+    assert res2.status_code == 200
+    assert res2.json()["is_test"] is False
+
+    # No key configured → is_test True (fail closed)
+    db3 = FakeSupabase()
+    _seed_invoice_order(db3, with_txn=True)
+    app.dependency_overrides[_gs] = lambda: no_key_settings
+    app.dependency_overrides[deps.get_supabase] = lambda: db3
+    res3 = client.get("/market/invoices/oinv")
+    assert res3.status_code == 200
+    assert res3.json()["is_test"] is True
+
+
+def test_invoice_payment_block_only_when_verified(market_fake, monkeypatch):
+    """payment block is None when no verified payment exists; present when it does."""
+    from app.core.config import get_settings as _gs
+    settings_obj = SimpleNamespace(RAZORPAY_KEY_ID="rzp_test_xyz", razorpay_enabled=True)
+
+    # No transaction at all → payment block absent
+    db = market_fake(BUYER, settings_override=settings_obj)
+    _seed_invoice_order(db, with_txn=False)
+    res = client.get("/market/invoices/oinv")
+    assert res.status_code == 200
+    assert res.json()["payment"] is None
+
+    # Transaction present but no paid_at (unpaid) → payment block absent
+    db2 = FakeSupabase()
+    _seed_invoice_order(db2)
+    db2.seed("transactions", [{
+        "id": "tunpaid", "order_id": "oinv", "amount": 2800,
+        "status": "Locked", "razorpay_payment_id": None, "paid_at": None,
+    }])
+    app.dependency_overrides[_gs] = lambda: settings_obj
+    app.dependency_overrides[deps.get_supabase] = lambda: db2
+    res2 = client.get("/market/invoices/oinv")
+    assert res2.status_code == 200
+    assert res2.json()["payment"] is None
+
+    # Transaction with payment ID and paid_at → payment block present
+    db3 = FakeSupabase()
+    _seed_invoice_order(db3, with_txn=True)
+    app.dependency_overrides[_gs] = lambda: settings_obj
+    app.dependency_overrides[deps.get_supabase] = lambda: db3
+    res3 = client.get("/market/invoices/oinv")
+    assert res3.status_code == 200
+    assert res3.json()["payment"] is not None
+    assert res3.json()["payment"]["razorpay_payment_id"] == "pay_testABC123"
+    assert res3.json()["payment"]["escrow_status"] == "Locked"
+
+
+def test_invoice_access_control(market_fake, monkeypatch):
+    """Only the buyer, the farmer, and admins can fetch the invoice."""
+    from app.core.config import get_settings as _gs
+    settings_obj = SimpleNamespace(RAZORPAY_KEY_ID="rzp_test_xyz", razorpay_enabled=True)
+
+    db = market_fake(BUYER, settings_override=settings_obj)
+    _seed_invoice_order(db, with_txn=True)
+    assert client.get("/market/invoices/oinv").status_code == 200
+
+    other = {"id": "buyer-other", "email": "o@x.invalid", "phone": None, "role": "buyer"}
+    app.dependency_overrides[deps.get_current_user] = lambda: other
+    app.dependency_overrides[deps.get_supabase] = lambda: db
+    app.dependency_overrides[_gs] = lambda: settings_obj
+    assert client.get("/market/invoices/oinv").status_code == 403
+
+    app.dependency_overrides[deps.get_current_user] = lambda: FARMER
+    assert client.get("/market/invoices/oinv").status_code == 200
+
+    app.dependency_overrides[deps.get_current_user] = lambda: ADMIN
+    assert client.get("/market/invoices/oinv").status_code == 200

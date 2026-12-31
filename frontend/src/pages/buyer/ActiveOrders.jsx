@@ -9,7 +9,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { StatusBadge, Modal } from '../../components/ui'
 import { fetchInvoice } from '../../lib/marketApi'
-import { normalizeInvoice, downloadInvoice, printInvoice, formatMoney } from '../../lib/invoiceFormat'
+import { normalizeInvoice, downloadInvoice, printInvoice, formatMoney, generateDemoPdfInvoice } from '../../lib/invoiceFormat'
+import InvoiceAnimation from '../../components/buyer/InvoiceAnimation'
 import {
   translateCrop,
   translateDistrict,
@@ -18,7 +19,7 @@ import {
 import {
   PackageCheck, Truck, ShieldCheck, CheckCircle2, MapPin, Eye, Lock, FileText, Printer, Download, CreditCard, Loader2, RotateCcw
 } from 'lucide-react'
-import { fetchPaymentConfig } from '../../lib/paymentsApi'
+import { fetchPaymentConfig, demoSimulate } from '../../lib/paymentsApi'
 import { payOrderWithRazorpay } from '../../lib/razorpayCheckout'
 
 const STATUS_STAGES = ['Pending', 'Accepted', 'Dispatched', 'Completed']
@@ -66,8 +67,11 @@ function ActiveOrders() {
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [invoice, setInvoice] = useState(null)
   const [invoiceLoading, setInvoiceLoading] = useState(false)
+  const [showInvoiceAnimation, setShowInvoiceAnimation] = useState(false)
   const [paymentsEnabled, setPaymentsEnabled] = useState(false)
   const [payingOrderId, setPayingOrderId] = useState(null)
+  const [demoSimulateId, setDemoSimulateId] = useState(null)
+  const [demoStep, setDemoStep] = useState({}) // orderId -> current step label
 
   useEffect(() => {
     fetchOrders()
@@ -88,11 +92,63 @@ function ActiveOrders() {
       if (result?.status === 'paid') {
         toast.success(t('orders.paymentSuccess'))
         await fetchOrders()
+        // Fetch and show the invoice animation + auto-trigger PDF after verified payment
+        try {
+          const raw = await fetchInvoice(order.id)
+          const shaped = normalizeInvoice(raw)
+          if (shaped) {
+            setInvoice(shaped)
+            setShowInvoiceAnimation(true)
+          }
+        } catch {
+          // Non-fatal: invoice fetch failure doesn't block the success flow
+        }
       } else if (result?.status !== 'dismissed') {
         toast.error(t('orders.paymentFailed'))
       }
     } finally {
       setPayingOrderId(null)
+    }
+  }
+
+  // Demo escrow flow: pay → mark_dispatched → mark_received
+  // Each click advances to the next step and shows what escrow is doing.
+  const handleDemoSimulate = async (order) => {
+    setDemoSimulateId(order.id)
+    try {
+      // Determine which step to run based on order state
+      let step = 'pay'
+      if (order.status === 'Accepted' && order.escrow_status === 'Locked') step = 'mark_dispatched'
+      else if (order.status === 'Dispatched' && order.escrow_status === 'Locked') step = 'mark_received'
+
+      const result = await demoSimulate(order.id, step)
+      if (!result) {
+        toast.error('Demo simulate unavailable — check that RAZORPAY_KEY_ID starts with rzp_test_')
+        return
+      }
+      toast.success(result.label || `DEMO: ${step} done`)
+      await fetchOrders()
+
+      // After pay step, fetch invoice and show animation
+      if (step === 'pay') {
+        try {
+          const raw = await fetchInvoice(order.id)
+          const shaped = normalizeInvoice(raw)
+          if (shaped) {
+            setInvoice(shaped)
+            setShowInvoiceAnimation(true)
+          }
+        } catch { /* non-fatal */ }
+      }
+
+      // After mark_received, show escrow release toast
+      if (step === 'mark_received') {
+        setDemoStep(prev => ({ ...prev, [order.id]: 'Released' }))
+      }
+    } catch {
+      toast.error('Demo simulation failed')
+    } finally {
+      setDemoSimulateId(null)
     }
   }
 
@@ -330,6 +386,25 @@ function ActiveOrders() {
                           {t('orders.payWithRazorpay')}
                         </button>
                       )}
+                      {/* Demo escrow walkthrough button — visible when payments are enabled in test mode */}
+                      {paymentsEnabled && !isDemo && STATUS_STAGES.slice(0, 3).includes(order.status) && order.status !== 'Completed' && (
+                        <button
+                          type="button"
+                          disabled={Boolean(demoSimulateId)}
+                          onClick={() => handleDemoSimulate(order)}
+                          className="px-3 py-1.5 rounded-lg border border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 text-xs font-medium text-amber-800 inline-flex items-center gap-1.5 disabled:opacity-60"
+                          title="Demo: simulate pay → dispatch → delivery received → escrow release"
+                        >
+                          {demoSimulateId === order.id
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} />
+                            : <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} />}
+                          {order.escrow_status === 'Locked' && order.status === 'Dispatched'
+                            ? 'Demo: Mark Received'
+                            : order.escrow_status === 'Locked' && order.status === 'Accepted'
+                            ? 'Demo: Mark Dispatched'
+                            : 'Demo Pay'}
+                        </button>
+                      )}
                       {order.escrow_status === 'Locked' && order.status === 'Dispatched' && (
                         <button
                           type="button"
@@ -389,6 +464,50 @@ function ActiveOrders() {
             )
           })}
         </div>
+      )}
+
+      {/* Invoice animation modal — shown after verified payment */}
+      {showInvoiceAnimation && invoice && (
+        <Modal
+          isOpen={showInvoiceAnimation}
+          onClose={() => { setShowInvoiceAnimation(false) }}
+          title={invoice.is_test ? '🧾 Demo Invoice — Test Mode' : '🧾 Payment Confirmed'}
+          size="md"
+        >
+          <div className="space-y-4">
+            {invoice.is_test && (
+              <div className="px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                ⚠ This is a Razorpay <strong>test-mode</strong> payment. No real money was transferred.
+                The escrow hold and release below are simulated for demonstration purposes.
+              </div>
+            )}
+            <InvoiceAnimation
+              invoice={invoice}
+              className="w-full"
+              onDone={() => {
+                // Auto-open print/PDF dialog once the animation finishes
+                generateDemoPdfInvoice(invoice)
+              }}
+            />
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowInvoiceAnimation(false)}
+                className="px-4 py-2 rounded-lg border border-hairline text-xs font-medium text-loam hover:bg-oat"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => generateDemoPdfInvoice(invoice)}
+                className="btn-canopy text-xs px-4 py-2 inline-flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                {invoice.is_test ? 'Save Demo PDF' : 'Save PDF'}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {selectedOrder && (

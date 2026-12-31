@@ -874,6 +874,7 @@ async def order_invoice(
     order_id: str,
     user: dict = Depends(get_current_user),
     supabase_client=Depends(get_supabase),
+    settings=Depends(get_settings),
 ):
     client = _require_client(supabase_client)
     orders = _execute(client.table("orders").select("*").eq("id", order_id).limit(1))
@@ -909,7 +910,6 @@ async def order_invoice(
     # (rzp_test_* = test mode, rzp_live_* = live). This is the only
     # trustworthy signal: payment IDs and status can be absent or
     # intermediate and must not influence the flag.
-    settings = get_settings()
     key_id = settings.RAZORPAY_KEY_ID or ""
     is_test: bool = key_id.startswith("rzp_test_") or not key_id
 

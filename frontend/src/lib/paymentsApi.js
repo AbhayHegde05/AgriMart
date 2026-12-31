@@ -39,3 +39,7 @@ export async function fetchMyPayouts() {
   const rows = await call('/payments/payouts/mine', null, [])
   return Array.isArray(rows) ? rows : []
 }
+
+export function demoSimulate(orderId, step) {
+  return call('/payments/demo/simulate', { method: 'POST', body: { order_id: orderId, step } }, null)
+}
