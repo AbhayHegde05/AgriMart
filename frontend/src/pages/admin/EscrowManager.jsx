@@ -165,7 +165,7 @@ function EscrowManager() {
               type="button"
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                filter === tab.id ? 'bg-canopy text-white' : 'bg-oat text-muted hover:text-loam'
+                filter === tab.id ? 'bg-canopy text-accent-ink' : 'bg-oat text-muted hover:text-loam'
               }`}
             >
               {tab.label}

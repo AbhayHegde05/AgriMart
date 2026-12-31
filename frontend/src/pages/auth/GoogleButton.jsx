@@ -36,7 +36,7 @@ export default function GoogleButton({ role, disabled, pending, setPending, setE
         onClick={handleGoogle}
         disabled={disabled}
         aria-busy={pending}
-        className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#747775] bg-white px-4 py-3 text-sm font-medium text-[#1f1f1f] transition-colors hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-canopy disabled:opacity-60"
+        className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-hairline bg-surface px-4 py-3 text-sm font-medium text-loam transition-colors hover:bg-oat focus-visible:ring-2 focus-visible:ring-canopy disabled:opacity-60"
       >
         {pending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : (
           <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">

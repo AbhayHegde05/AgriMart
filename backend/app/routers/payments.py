@@ -21,6 +21,7 @@ from app.services.payments import (
     RazorpayError,
     available_payout_balance,
     mask_destination,
+    to_paise,
     next_payout_date,
     verify_checkout_signature,
     verify_webhook_signature,
@@ -130,33 +131,49 @@ async def create_payment_order(
     order, _farmer_id = _order_for_party(client, body.order_id, user)
     if order.get("buyer_id") != user["id"]:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
-    amount = float(order.get("total_cost") or 0)
+    if order.get("status") not in ("Pending", "Accepted", "Dispatched"):
+        raise HTTPException(status_code=409, detail="Order is not payable")
+    txn = _txn_by_order(client, body.order_id)
+    if txn and (txn.get("status") != "Locked" or txn.get("paid_at") or txn.get("razorpay_payment_id")):
+        raise HTTPException(status_code=409, detail="Transaction already settled")
+    amount = float(order.get("total_amt") or order.get("total_cost") or 0)
     if amount <= 0:
         raise HTTPException(status_code=422, detail="Order total must be positive")
+    if txn and txn.get("razorpay_order_id"):
+        if to_paise(txn["amount"]) != to_paise(amount):
+            raise HTTPException(status_code=409, detail="Order amount changed")
+        return {"razorpay_order_id": txn["razorpay_order_id"], "amount": to_paise(amount),
+                "currency": "INR", "transaction": txn}
     created = _gateway(lambda: razorpay.create_order(
         amount, receipt=f"agrimart-{str(body.order_id)[:24]}", notes={"order_id": body.order_id}
     ))
-    txn = _txn_by_order(client, body.order_id)
+    if not created.get("id") or created.get("amount") != to_paise(amount) or created.get("currency") != "INR":
+        raise HTTPException(status_code=502, detail="Invalid gateway order")
     if txn:
         updated = _execute(
             client.table("transactions")
             .update({"razorpay_order_id": created.get("id"), "amount": amount})
-            .eq("id", txn["id"]).select()
+            .eq("id", txn["id"]).eq("status", "Locked").is_("razorpay_order_id", None).select()
         )
-        txn = updated[0] if updated else txn
+        if not updated:
+            raise HTTPException(status_code=409, detail="Checkout already started")
+        txn = updated[0]
     else:
         rows = _execute(
             client.table("transactions")
             .insert({"order_id": body.order_id, "amount": amount, "status": "Locked", "razorpay_order_id": created.get("id")})
             .select()
         )
-        txn = rows[0] if rows else {}
+        if not rows:
+            raise HTTPException(status_code=503, detail="Transaction unavailable")
+        txn = rows[0]
     return {"razorpay_order_id": created.get("id"), "amount": created.get("amount"), "currency": created.get("currency", "INR"), "transaction": txn}
 
 
 @router.post("/verify")
 async def verify_payment(
     body: PaymentVerify,
+    razorpay: RazorpayClient = Depends(get_razorpay_client),
     user: dict = Depends(get_current_user),
     supabase_client=Depends(get_supabase),
 ):
@@ -174,13 +191,26 @@ async def verify_payment(
     order, _farmer_id = _order_for_party(client, rows[0].get("order_id"), user)
     if order.get("buyer_id") != user["id"] and user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Insufficient permissions")
+    txn = rows[0]
+    if txn.get("status") != "Locked":
+        raise HTTPException(status_code=409, detail="Transaction already closed")
+    if txn.get("paid_at") and txn.get("razorpay_payment_id") == body.razorpay_payment_id:
+        return txn
+    payment = _gateway(lambda: razorpay.fetch_payment(body.razorpay_payment_id))
+    if (payment.get("id") != body.razorpay_payment_id
+            or payment.get("order_id") != txn["razorpay_order_id"]
+            or payment.get("currency") != "INR" or payment.get("amount") != to_paise(txn["amount"])
+            or payment.get("status") != "captured"):
+        raise HTTPException(status_code=409, detail="Payment capture not confirmed")
     now = datetime.now(timezone.utc).isoformat()
     updated = _execute(
         client.table("transactions")
         .update({"razorpay_payment_id": body.razorpay_payment_id, "status": "Locked", "paid_at": now})
-        .eq("id", rows[0]["id"]).select()
+        .eq("id", txn["id"]).eq("status", "Locked").select()
     )
-    return updated[0] if updated else rows[0]
+    if not updated:
+        raise HTTPException(status_code=409, detail="Transaction changed")
+    return updated[0]
 
 
 class RefundCreate(BaseModel):
@@ -254,7 +284,7 @@ async def razorpay_webhook(request: Request, supabase_client=Depends(get_supabas
 
     if event_type == "payment.captured":
         _update_txn("razorpay_order_id", entity.get("order_id"), {
-            "razorpay_payment_id": entity.get("id"), "status": "Locked",
+            "razorpay_payment_id": entity.get("id"),
             "paid_at": datetime.now(timezone.utc).isoformat(),
         })
     elif event_type in ("refund.created", "refund.processed"):

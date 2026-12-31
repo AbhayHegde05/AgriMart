@@ -111,22 +111,22 @@ export default function FarmerConnectModal({ listing, thread, role = 'buyer', on
 
   return (
     <dialog ref={dialog} onCancel={onClose} aria-label={t('contact.messages')}
-      className="m-auto w-[94vw] max-w-xl rounded-2xl bg-surface text-loam p-0 shadow-plane-2 backdrop:bg-loam/50">
+      className="m-auto w-[94vw] max-w-xl rounded-2xl bg-surface text-loam p-0 shadow-plane-2 backdrop:bg-scrim/55">
       <div className="flex h-[min(620px,86dvh)] flex-col">
-        <header className="flex items-center justify-between gap-3 bg-canopy p-5 text-white">
+        <header className="flex items-center justify-between gap-3 bg-canopy p-5 text-accent-ink">
           <div className="min-w-0">
-            <h2 className="truncate font-semibold">{name || t(farmer ? 'contact.buyer' : 'contact.farmer')}</h2>
-            <p className="text-xs text-white/80">{translateCrop(td, contact?.crop_type || listing?.crop_type)}</p>
+            <h2 className="truncate font-semibold text-accent-ink">{name || t(farmer ? 'contact.buyer' : 'contact.farmer')}</h2>
+            <p className="text-xs text-accent-ink/80">{translateCrop(td, contact?.crop_type || listing?.crop_type)}</p>
           </div>
-          {phone && <a href={phone} className="ml-auto flex gap-2 items-center bg-white text-canopy text-xs font-semibold rounded-xl p-3"><Phone size={16}/>{t('contact.call')}</a>}
-          <button onClick={onClose} aria-label={t('actions.close')} className="p-2"><X size={20}/></button>
+          {phone && <a href={phone} className="ml-auto flex gap-2 items-center bg-surface text-canopy text-xs font-semibold rounded-xl p-3"><Phone strokeWidth={1.75} size={16}/>{t('contact.call')}</a>}
+          <button onClick={onClose} aria-label={t('actions.close')} className="p-2"><X strokeWidth={1.75} size={20}/></button>
         </header>
         {!eligible || contact === null ? <p className="p-6">{t('contact.unavailable')}</p>
           : !contact ? <p className="p-6">{t('actions.loading')}</p> : <>
             {!farmer && <div className="flex flex-wrap gap-2 items-center justify-between p-3 text-xs bg-oat">
               <span>{phone ? phone.slice(4) : t('contact.noPhone')}</span>
               <button disabled={sending || listening} onClick={() => { setDraft(draft || t('contact.draft')); input.current?.focus() }}
-                className="inline-flex gap-2 items-center text-canopy font-semibold"><PhoneCall size={15}/>{t('contact.callback')}</button>
+                className="inline-flex gap-2 items-center text-canopy font-semibold"><PhoneCall strokeWidth={1.75} size={15}/>{t('contact.callback')}</button>
             </div>}
             <div role="log" className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-canvas p-4">
               {error ? <p>{t('contact.error')} <button className="underline" onClick={refresh}>{t('actions.retry')}</button></p>
@@ -135,7 +135,7 @@ export default function FarmerConnectModal({ listing, thread, role = 'buyer', on
               {rows?.map(row => {
                 const mine = row.sender_id === user.id
                 const callback = farmer && !mine && phoneLink(row.body.match(/(?:\+?\d[\d ()-]{7,}\d)\s*$/)?.[0])
-                return <div key={row.id} className={'w-fit max-w-[86%] rounded-2xl p-3 text-sm ' + (mine ? 'ml-auto bg-canopy text-white' : 'bg-surface border border-hairline')}>
+                return <div key={row.id} className={'w-fit max-w-[86%] rounded-2xl p-3 text-sm ' + (mine ? 'ml-auto bg-canopy text-accent-ink' : 'bg-surface border border-hairline')}>
                   <p className="whitespace-pre-wrap break-words">{row.body}</p>
                   {callback && <a className="block underline my-1" href={callback}>{t('contact.callBuyer')}</a>}
                   <time className="block text-[10px] mt-1 opacity-75">{new Date(row.created_at).toLocaleString(localeForLanguage(language), { dateStyle: 'short', timeStyle: 'short' })}</time>
@@ -146,13 +146,13 @@ export default function FarmerConnectModal({ listing, thread, role = 'buyer', on
             {failure && <p role="alert" className="p-2 text-sm text-status-dispute">{t(failure)}</p>}
             <form onSubmit={send} className="flex items-center gap-2 p-3 border-t border-hairline">
               <button type="button" disabled={sending} onClick={dictate} aria-pressed={listening} aria-label={t('buyer:connect.speakMessage')} className="p-2">
-                {listening ? <MicOff size={20}/> : <Mic size={20}/>}
+                {listening ? <MicOff strokeWidth={1.75} size={20}/> : <Mic strokeWidth={1.75} size={20}/>}
               </button>
               <input ref={input} value={draft} maxLength={1500} disabled={sending || listening}
                 onChange={event => setDraft(event.target.value)} aria-label={t('contact.compose')}
                 placeholder={t(listening ? 'buyer:connect.listeningPlaceholder' : 'contact.compose')}
                 className="flex-1 min-w-0 rounded-xl bg-canvas border border-hairline p-3 text-sm"/>
-              <button disabled={!draft.trim() || sending || listening || !rows} aria-label={t('actions.send')} className="rounded-xl p-3 text-white bg-canopy disabled:opacity-40"><Send size={18}/></button>
+              <button disabled={!draft.trim() || sending || listening || !rows} aria-label={t('actions.send')} className="rounded-xl p-3 text-accent-ink bg-canopy disabled:opacity-40"><Send strokeWidth={1.75} size={18}/></button>
             </form>
           </>}
       </div>

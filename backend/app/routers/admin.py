@@ -93,7 +93,7 @@ def summarize_overview(
     """Pure aggregation over table rows (unit-tested without a database)."""
     completed = [o for o in orders if o.get("status") == "Completed"]
     gmv_all = round(sum(_order_amount(o) for o in orders), 2)
-    escrow_locked = round(sum(_amount(t) for t in transactions if t.get("status") == "Locked"), 2)
+    escrow_locked = round(sum(_amount(t) for t in transactions if t.get("status") == "Locked" and not _awaiting_capture(t)), 2)
     escrow_released = round(sum(_amount(t) for t in transactions if t.get("status") == "Released"), 2)
 
     crop_counts: Dict[str, int] = defaultdict(int)
@@ -177,7 +177,7 @@ async def admin_overview(
     orders = _rows(
         client, "orders", lambda q: q.select("id, status, total_amt, total_cost, listing_id, farmer_id")
     )
-    transactions = _rows(client, "transactions", lambda q: q.select("amount, status"))
+    transactions = _rows(client, "transactions", lambda q: q.select("amount, status, paid_at, razorpay_payment_id"))
     disputes = _rows(client, "disputes", lambda q: q.select("id, status"))
     kyc_pending_rows = _rows(
         client, "kyc_documents", lambda q: q.select("id").eq("status", "pending")
@@ -338,6 +338,12 @@ async def admin_verify_user(
 # Escrow
 # ---------------------------------------------------------------------------
 
+def _awaiting_capture(txn):
+    # Older installations lack the gateway columns entirely.
+    return (txn.get("status") == "Locked" and "paid_at" in txn
+            and not (txn.get("paid_at") and txn.get("razorpay_payment_id")))
+
+
 def shape_escrow(
     transactions: List[Dict[str, Any]],
     orders: List[Dict[str, Any]],
@@ -354,7 +360,7 @@ def shape_escrow(
                 "id": txn.get("id"),
                 "order_id": txn.get("order_id"),
                 "amount": _amount(txn),
-                "escrow_status": txn.get("status") or "Locked",
+                "escrow_status": "Pending" if _awaiting_capture(txn) else txn.get("status") or "Locked",
                 "crop_type": listing.get("crop_type") or "Produce",
                 "qty": _order_qty(order),
                 "listing_id": order.get("listing_id"),
@@ -406,7 +412,7 @@ def _notify_parties(client, settings, parties, title: str, body: str) -> None:
 
 
 def _settle_transaction(client, txn: Dict[str, Any], new_status: str, order_status: str, settings=None) -> Dict[str, Any]:
-    if txn.get("status") != "Locked":
+    if txn.get("status") != "Locked" or _awaiting_capture(txn):
         raise HTTPException(status_code=409, detail="Escrow entry is not locked")
     parties = _order_parties(client, txn.get("order_id"))
     updated = _execute(

@@ -19,14 +19,14 @@ const Button = forwardRef(({
     'inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 ease-tactile focus:outline-none focus:ring-2 focus:ring-canopy focus:ring-offset-2 focus:ring-offset-canvas disabled:opacity-50 disabled:cursor-not-allowed'
 
   const variants = {
-    primary: 'bg-canopy text-white hover:bg-canopy-hover shadow-plane-1 hover:-translate-y-0.5',
+    primary: 'bg-canopy text-accent-ink hover:bg-canopy-hover shadow-plane-1 hover:-translate-y-0.5',
     secondary: 'bg-surface text-loam border border-hairline hover:bg-oat',
     outline: 'bg-transparent text-canopy border border-canopy hover:bg-canopy-tint',
     ghost: 'bg-transparent text-muted hover:bg-oat hover:text-loam',
-    danger: 'bg-status-dispute text-white hover:bg-red-900 shadow-plane-1',
-    success: 'bg-status-verified text-white hover:bg-canopy shadow-plane-1',
-    farmer: 'bg-canopy text-white hover:bg-canopy-hover shadow-plane-1',
-    amber: 'bg-terracotta text-white hover:bg-terracotta-hover shadow-plane-1',
+    danger: 'bg-status-dispute text-accent-ink hover:opacity-90 shadow-plane-1',
+    success: 'bg-status-verified text-accent-ink hover:bg-canopy shadow-plane-1',
+    farmer: 'bg-canopy text-accent-ink hover:bg-canopy-hover shadow-plane-1',
+    amber: 'bg-terracotta text-accent-ink hover:bg-terracotta-hover shadow-plane-1',
   }
 
   const sizes = {

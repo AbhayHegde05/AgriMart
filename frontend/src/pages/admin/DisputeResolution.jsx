@@ -118,7 +118,7 @@ function DisputeResolution() {
               type="button"
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                filter === tab.id ? 'bg-canopy text-white' : 'bg-oat text-muted hover:text-loam'
+                filter === tab.id ? 'bg-canopy text-accent-ink' : 'bg-oat text-muted hover:text-loam'
               }`}
             >
               {tab.label}
@@ -244,7 +244,7 @@ function DisputeResolution() {
                   type="button"
                   onClick={() => handleResolve(activeDispute.id, 'refund')}
                   disabled={actingId === activeDispute.id}
-                  className="px-4 py-2 rounded-lg border border-status-dispute/30 bg-status-dispute/10 text-status-dispute hover:bg-status-dispute hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg border border-status-dispute/30 bg-status-dispute/10 text-status-dispute hover:bg-status-dispute hover:text-accent-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
                   {t('disputes.refundBuyer')}

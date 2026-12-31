@@ -313,7 +313,7 @@ export default function CreateListing() {
                 type="button"
                 onClick={() => setImagePreview(null)}
                 aria-label={t('createListing.removeImage')}
-                className="absolute top-2 right-2 bg-status-dispute text-white p-1.5 rounded-full"
+                className="absolute top-2 right-2 bg-status-dispute text-accent-ink p-1.5 rounded-full"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
@@ -368,7 +368,7 @@ export default function CreateListing() {
         </div>
 
         {error && (
-          <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-status-dispute text-sm">
+          <div className="p-3.5 bg-status-dispute-tint border border-status-dispute/25 rounded-xl flex items-center gap-2 text-status-dispute text-sm">
             <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>

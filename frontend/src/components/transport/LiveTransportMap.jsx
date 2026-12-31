@@ -9,9 +9,9 @@ const vehicleIcon = L.divIcon({
   className: '',
   html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="28" height="42">
     <path d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24S24 21 24 12C24 5.373 18.627 0 12 0z"
-      fill="#b1542c" stroke="white" stroke-width="1.5"/>
-    <circle cx="12" cy="12" r="5" fill="white"/>
-    <circle cx="12" cy="12" r="3" fill="#b1542c"/>
+      style="fill:var(--accent-secondary);stroke:var(--bg-surface)" stroke-width="1.5"/>
+    <circle cx="12" cy="12" r="5" style="fill:var(--bg-surface)"/>
+    <circle cx="12" cy="12" r="3" style="fill:var(--accent-secondary)"/>
   </svg>`,
   iconSize: [28, 42],
   iconAnchor: [14, 42],

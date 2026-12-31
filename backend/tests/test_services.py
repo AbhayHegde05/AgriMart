@@ -45,6 +45,59 @@ class TestSpeechAdapter:
             parse_listing_from_speech(text, "en")
         assert "Could not extract" in str(exc.value)
 
+    def test_parse_accented_english_listing(self):
+        # Recognizer misspellings from a non-English accent must still parse.
+        result = parse_listing_from_speech(
+            "add inventary 40 kilo tomatto, thirty rupees per kilo", "en")
+        assert result["crop_type"] == "Tomato"
+        assert result["qty_avail"] == 40
+        assert result["price"] == 30
+
+    def test_parse_transliterated_kannada_listing(self):
+        # Kanglish: Kannada heard by an English-accent recognizer.
+        result = parse_listing_from_speech("eerulli serisi 50 kilo, bele 32 rupayi", "en")
+        assert result["crop_type"] == "Onion"
+        assert result["qty_avail"] == 50
+        assert result["price"] == 32
+
+    def test_parse_spoken_number_words(self):
+        result = parse_listing_from_speech(
+            "ondu quintal tomato serisi, bele iruvattu aidu rupayi", "en")
+        assert result["crop_type"] == "Tomato"
+        assert result["qty_avail"] == 100
+        assert result["price"] == 25
+
+        result = parse_listing_from_speech(
+            "sell fifty kilo banana at forty five rupees per kilo", "en")
+        assert result["crop_type"] == "Banana"
+        assert result["qty_avail"] == 50
+        assert result["price"] == 45
+
+    def test_parse_script_spoken_numbers(self):
+        # Hindi script words, no digits: tokens must survive combining marks.
+        result = parse_listing_from_speech("पचास किलो आलू पच्चीस रुपये किलो बेचो", "hi")
+        assert result["crop_type"] == "Potato"
+        assert result["qty_avail"] == 50
+        assert result["price"] == 25
+
+        result = parse_listing_from_speech("एक क्विंटल चावल बेचना है पचास रुपये किलो", "hi")
+        assert result["crop_type"] == "Rice"
+        assert result["qty_avail"] == 100
+        assert result["price"] == 50
+
+        # Kannada script compound numbers.
+        result = parse_listing_from_speech(
+            "ಇಪ್ಪತ್ತೈದು ಕಿಲೋ ಟೊಮ್ಯಾಟೊ ಮಾರಾಟ ಮಾಡಿ ಮೂವತ್ತೈದು ರೂಪಾಯಿ ಕಿಲೋಗೆ", "kn")
+        assert result["crop_type"] == "Tomato"
+        assert result["qty_avail"] == 25
+        assert result["price"] == 35
+
+        result = parse_listing_from_speech(
+            "ನೂರೈವತ್ತು ಕಿಲೋ ಭತ್ತ ಮಾರಾಟ ಮಾಡಿ ನಲವತ್ತೈದು ರೂಪಾಯಿ ಕಿಲೋಗೆ", "kn")
+        assert result["crop_type"] == "Rice"
+        assert result["qty_avail"] == 150
+        assert result["price"] == 45
+
     def test_unit_conversion_quintal(self):
         text = "5 quintal rice at 45 rs/kg in Hubli"
         result = parse_listing_from_speech(text, "en")

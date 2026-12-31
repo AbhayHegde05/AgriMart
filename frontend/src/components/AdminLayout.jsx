@@ -1,15 +1,17 @@
 // Admin Layout - Clean analytical light-editorial command rail
-import { Outlet, Link, useLocation } from 'react-router-dom'
+import { Outlet, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, User, BarChart2, Users, Shield,
-  AlertTriangle, Building2, Search, Sprout, ChevronLeft, ChevronRight,
+  AlertTriangle, Search, Sprout, ChevronLeft, ChevronRight,
   LineChart, Bell, LayoutDashboard
 } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 import Notifications from './ui/Notifications'
+import { PortalBackground, PortalModeSwitcher } from './theme/PortalThemeProvider'
+import LoadingScreen from './ui/LoadingScreen'
 
 const navigation = [
   { name: 'dashboard', href: '/admin', icon: LayoutDashboard, labelKey: 'layout.adminDashboard' },
@@ -18,7 +20,6 @@ const navigation = [
   { name: 'verification', href: '/admin/verification', icon: Users, labelKey: 'layout.userVerification' },
   { name: 'escrow', href: '/admin/escrow', icon: Shield, labelKey: 'layout.escrowManager' },
   { name: 'disputes', href: '/admin/disputes', icon: AlertTriangle, labelKey: 'layout.disputeResolution' },
-  { name: 'kiosks', href: '/admin/kiosks', icon: Building2, labelKey: 'layout.kioskRegistration' },
   { name: 'fraud', href: '/admin/fraud', icon: Search, labelKey: 'layout.fraudDetection' },
   { name: 'notifications', href: '/notifications', icon: Bell, labelKey: 'layout.notifications' },
 ]
@@ -26,22 +27,39 @@ const navigation = [
 export default function AdminLayout() {
   const { t } = useTranslation('common')
   const location = useLocation()
-  const { signOut } = useAuth()
+  const navigate = useNavigate()
+  const { user, profile, loading: authLoading, isDemo, signOut } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
+  // Exact-match first so "/admin" (Dashboard) does not also highlight
+  // alongside "/admin/metrics" via the prefix rule.
   const currentNav =
-    navigation.find((n) => location.pathname === n.href || location.pathname.startsWith(n.href + '/')) ||
+    navigation.find((n) => location.pathname === n.href) ||
+    navigation.find((n) => n.href !== '/admin' && location.pathname.startsWith(n.href + '/')) ||
     { labelKey: 'layout.adminCommand' }
 
   const handleSignOut = async () => {
     await signOut()
     setUserMenuOpen(false)
+    setMobileMenuOpen(false)
+    navigate('/login', { replace: true })
+  }
+
+  // Hard guard: the admin chrome (sidebar/header) must never render for
+  // signed-out, demo, or non-admin users — those cases show only the
+  // loading screen or the standalone login page, never both at once.
+  if (authLoading) {
+    return <LoadingScreen message={t('loadingScreen.dashboard')} showConnectionStatus={true} />
+  }
+  if (!user || isDemo || profile?.role !== 'admin') {
+    return <Navigate to="/login" replace />
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-loam">
+    <div data-portal="admin" className="min-h-screen bg-canvas text-loam">
+      <PortalBackground portal="admin" />
       <aside
         className={`fixed inset-y-0 left-0 z-40 bg-oat border-r border-hairline transform transition-all duration-200 ease-tactile lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -52,7 +70,7 @@ export default function AdminLayout() {
           <div className="h-16 px-4 border-b border-hairline flex items-center justify-between">
             <Link to="/admin" className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 bg-canopy rounded-xl flex items-center justify-center shrink-0">
-                <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
+                <Sprout className="w-5 h-5 text-accent-ink" strokeWidth={1.75} />
               </div>
               {!collapsed && (
                 <div className="min-w-0">
@@ -76,7 +94,9 @@ export default function AdminLayout() {
             {navigation.map((item) => {
               const Icon = item.icon
               const label = t(item.labelKey)
-              const isActive = location.pathname === item.href || location.pathname.startsWith(item.href + '/')
+              const isActive = item.href === '/admin'
+                ? location.pathname === item.href
+                : location.pathname === item.href || location.pathname.startsWith(item.href + '/')
               return (
                 <Link
                   key={item.name}
@@ -100,7 +120,7 @@ export default function AdminLayout() {
             <div className="p-4 border-t border-hairline">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 bg-canopy rounded-full flex items-center justify-center shrink-0">
-                  <Shield className="w-4 h-4 text-white" strokeWidth={1.75} />
+                  <Shield className="w-4 h-4 text-accent-ink" strokeWidth={1.75} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-loam truncate">{t('layout.administrator')}</p>
@@ -113,10 +133,10 @@ export default function AdminLayout() {
       </aside>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-30 bg-loam/35 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
+        <div className="fixed inset-0 z-30 bg-scrim/45 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
       )}
 
-      <main className={`min-h-screen transition-all duration-200 ease-tactile ${collapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+      <main className={`relative z-10 min-h-screen transition-all duration-200 ease-tactile ${collapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
         <header className="sticky top-0 z-20 bg-surface border-b border-hairline">
           <div className="h-16 flex items-center justify-between px-4 sm:px-6 gap-4">
             <div className="flex items-center gap-3 min-w-0">
@@ -138,6 +158,7 @@ export default function AdminLayout() {
             </div>
 
             <div className="flex items-center gap-3">
+              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">
@@ -147,7 +168,7 @@ export default function AdminLayout() {
                   aria-label={t('layout.adminMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
-                    <User className="w-4 h-4 text-white" strokeWidth={1.75} />
+                    <User className="w-4 h-4 text-accent-ink" strokeWidth={1.75} />
                   </div>
                 </button>
                 {userMenuOpen && (

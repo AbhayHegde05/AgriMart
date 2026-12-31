@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import Notifications from './ui/Notifications'
 import LanguageSwitcher from './ui/LanguageSwitcher'
+import { PortalBackground, PortalModeSwitcher } from './theme/PortalThemeProvider'
 
 const navigation = [
   { name: 'market', href: '/buyer/market', icon: Store, labelKey: 'layout.marketCatalog' },
@@ -40,7 +41,8 @@ export default function BuyerLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-loam">
+    <div data-portal="buyer" className="min-h-screen bg-canvas text-loam">
+      <PortalBackground portal="buyer" />
       <aside
         className={`fixed inset-y-0 left-0 z-40 bg-oat border-r border-hairline transform transition-all duration-200 ease-tactile lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -51,7 +53,7 @@ export default function BuyerLayout() {
           <div className="h-16 px-4 border-b border-hairline flex items-center justify-between">
             <Link to="/buyer/market" className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 bg-canopy rounded-xl flex items-center justify-center shrink-0">
-                <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
+                <Sprout className="w-5 h-5 text-accent-ink" strokeWidth={1.75} />
               </div>
               {!collapsed && (
                 <div className="min-w-0">
@@ -114,10 +116,10 @@ export default function BuyerLayout() {
       </aside>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-30 bg-loam/35 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
+        <div className="fixed inset-0 z-30 bg-scrim/45 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
       )}
 
-      <main className={`min-h-screen transition-all duration-200 ease-tactile ${collapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+      <main className={`relative z-10 min-h-screen transition-all duration-200 ease-tactile ${collapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
         <header className="sticky top-0 z-20 bg-surface border-b border-hairline">
           <div className="h-16 flex items-center justify-between px-4 sm:px-6 gap-4">
             <div className="flex items-center gap-3 min-w-0">
@@ -139,6 +141,7 @@ export default function BuyerLayout() {
             </div>
 
             <div className="flex items-center gap-3">
+              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">
@@ -148,7 +151,7 @@ export default function BuyerLayout() {
                   aria-label={t('nav.accountMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
-                    <User className="w-4 h-4 text-white" strokeWidth={1.75} />
+                    <User className="w-4 h-4 text-accent-ink" strokeWidth={1.75} />
                   </div>
                 </button>
                 {userMenuOpen && (

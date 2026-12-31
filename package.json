@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Direct B2B/B2C Agricultural Marketplace",
   "scripts": {
+    "dev": "node scripts/dev.js",
     "health": "node scripts/check-health.js",
     "dev:frontend": "cd frontend && npm run dev",
     "dev:backend": "cd backend && python -m uvicorn app.main:app --reload",

@@ -198,7 +198,7 @@ function UserVerification() {
               type="button"
               onClick={() => setFilter(tab.id)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                filter === tab.id ? 'bg-canopy text-white' : 'bg-oat text-muted hover:text-loam'
+                filter === tab.id ? 'bg-canopy text-accent-ink' : 'bg-oat text-muted hover:text-loam'
               }`}
             >
               {tab.label}
@@ -351,7 +351,7 @@ function UserVerification() {
                 type="button"
                 onClick={handleBulkApprove}
                 disabled={bulkActing || kycActingId}
-                className="px-3 py-1.5 rounded-lg bg-canopy text-white text-xs font-semibold hover:bg-canopy-hover disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-canopy text-accent-ink text-xs font-semibold hover:bg-canopy-hover disabled:opacity-50"
               >
                 {bulkActing ? t('kycPanel.bulkApproving') : t('kycPanel.bulkApprove', { count: formatLocalizedNumber(kycDocs.length, i18n.language) })}
               </button>

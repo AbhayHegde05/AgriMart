@@ -91,6 +91,11 @@
     "unitPrice": "इकाई मूल्य",
     "escrowAmount": "एस्क्रो राशि",
     "confirmDeliveryRelease": "डिलीवरी की पुष्टि करें और एस्क्रो जारी करें",
+    "gatewayUnavailable": "ऑनलाइन भुगतान उपलब्ध नहीं है। बाद में फिर प्रयास करें।",
+    "priceChanged": "कीमत बदल गई है। सक्रिय ऑर्डर में नई राशि देखें।",
+    "checkoutNote": "हर ऑर्डर का भुगतान Razorpay पर अलग से करें। अधूरे भुगतान सक्रिय ऑर्डर में जारी रखें।",
+    "testMode": "टेस्ट मोड · असली पैसे नहीं कटेंगे।",
+    "loadFailed": "ऑर्डर नहीं मिल सके। फिर प्रयास करें।",
     "payWithRazorpay": "Razorpay से भुगतान करें",
     "paymentSuccess": "भुगतान सत्यापित। एस्क्रो लॉक।",
     "paymentFailed": "भुगतान सत्यापित नहीं हो सका।"
@@ -189,6 +194,15 @@
     "placeholder": "फसल मूल्य पूर्वानुमान, APMC अंतर या फसल आपूर्ति के बारे में पूछें...",
     "ask": "पूछें",
     "dataLabels": {
+      "district": "जिला",
+      "rates": "मंडी अनुसार APMC भाव",
+      "trend": "रुझान",
+      "best_time": "खरीदने का सर्वोत्तम समय",
+      "tip": "सुझाव",
+      "arrivals_7d": "आवक (7 दिन)",
+      "arrivals_30d": "आवक (30 दिन)",
+      "avg_daily_arrival": "दैनिक औसत",
+      "markets_reporting": "रिपोर्टिंग मंडियां",
       "crop": "फसल",
       "recommended_action": "अनुशंसित कार्रवाई",
       "estimated_savings": "अनुमानित बचत"

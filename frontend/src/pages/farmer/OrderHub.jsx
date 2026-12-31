@@ -164,7 +164,7 @@ export default function OrderHub() {
             onClick={() => setActiveTab(tab.key)}
             className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors border ${
               activeTab === tab.key
-                ? 'bg-canopy text-white border-canopy'
+                ? 'bg-canopy text-accent-ink border-canopy'
                 : 'bg-surface text-muted border-hairline hover:bg-oat hover:text-loam'
             }`}
           >

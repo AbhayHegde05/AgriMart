@@ -5,6 +5,8 @@ import random
 import re
 from datetime import datetime
 
+from app.ai.speech_adapter import find_crop_name, find_district_name
+
 class ChatQuery(BaseModel):
     query: str
     user_id: str
@@ -39,34 +41,30 @@ class ChatbotService:
         self.market_service = market_service
 
     def _find_crop(self, query: str) -> Optional[str]:
-        q = query.lower()
-        for c in self.CROPS:
-            # Match whole words or plural forms (e.g., coconut, coconuts, tomato, tomatoes)
-            pattern = r'\b' + re.escape(c) + r'(?:es|s)?\b'
-            if re.search(pattern, q):
-                return "chilli" if c == "chili" else c
-        return None
+        # Shared accent-robust matcher (speech_adapter): understands Kannada /
+        # Hindi script, Kanglish/Hinglish transliteration ("eerulli", "tamatar")
+        # and recognizer misspellings ("tomatto"), not just exact English.
+        canonical = find_crop_name(query)
+        return canonical.lower() if canonical else None
 
     def _find_district(self, query: str) -> Optional[str]:
-        q = query.lower()
-        for d in self.DISTRICTS:
-            if re.search(r'\b' + re.escape(d) + r'\b', q):
-                return d
-        return None
+        # Canonical district name (e.g. "Bangalore Urban", "Mysore"); the
+        # market service normalizes it, and callers .title() it for display.
+        return find_district_name(query)
 
     async def process_query(self, chat_query: ChatQuery) -> ChatResponse:
         query = chat_query.query.strip()
         user_id = chat_query.user_id
         user_role = chat_query.user_role
 
-        # Check intent priority
-        if any(kw in query.lower() for kw in ["best time", "when to buy", "when to purchase", "trend", "forecast", "predict", "future", "रुझान", "पूर्वानुमान", "கருத்து", "ಪ್ರವೃತ್ತಿ"]):
+        # Check intent priority (English + Hindi/Kannada script + Kanglish)
+        if any(kw in query.lower() for kw in ["best time", "when to buy", "when to purchase", "trend", "forecast", "predict", "future", "रुझान", "पूर्वानुमान", "கருத்து", "ಪ್ರವೃತ್ತಿ", "ಯಾವಾಗ", "yavaga"]):
             return await self._handle_demand_forecast_advice(query, user_id, user_role)
-        elif any(kw in query.lower() for kw in ["price", "rate", "cost", "rates", "prices", "भाव", "விலை", "ರೇಟ್", "വില"]):
+        elif any(kw in query.lower() for kw in ["price", "rate", "cost", "rates", "prices", "भाव", "दाम", "விலை", "ರೇಟ್", "ಬೆಲೆ", "ದರ", "bele", "bhav", "വില"]):
             return await self._handle_price_query(query, user_id, user_role)
-        elif any(kw in query.lower() for kw in ["arrival", "supply", "coming", "آوک", "आवक", "வரவு", "ರವಾನೆ"]):
+        elif any(kw in query.lower() for kw in ["arrival", "supply", "coming", "आगमन", "आवक", "வரவு", "ರವಾನೆ", "ಆಗಮನ", "baravu", "aagman"]):
             return await self._handle_arrival_query(query, user_id, user_role)
-        elif any(kw in query.lower() for kw in ["sell", "listing", "post", "बेचना", "விற்க", "ಮಾರು"]):
+        elif any(kw in query.lower() for kw in ["sell", "listing", "post", "बेचना", "விற்க", "ಮಾರು", "ಮಾರಾಟ", "maaraata", "serisi"]):
             return await self._handle_sell_query(query, user_id, user_role)
         elif any(kw in query.lower() for kw in ["how to buy", "steps to buy", "buy process", "purchase process"]):
             return await self._handle_buy_query(query, user_id, user_role)
@@ -88,11 +86,11 @@ class ChatbotService:
             unit = "piece" if found_crop == "coconut" else "kg"
 
             return ChatResponse(
-                answer=f"📊 **APMC Price Report for {found_crop.title()} in {str(rates[0].district).title()}**:\n\n"
-                       f"• **Modal Price**: ₹{avg_modal:.2f}/{unit}\n"
-                       f"• **Price Range**: ₹{min_p:.2f} - ₹{max_p:.2f}/{unit}\n"
-                       f"• **Reporting APMC Mandi**: {market_name}\n\n"
-                       f"💡 *Buying Tip*: Direct farm pricing on AgriMart runs 15-25% below APMC modal rates due to zero middleman commission.",
+                answer=f"APMC price report for {found_crop.title()} in {str(rates[0].district).title()}:\n"
+                       f"Modal price: ₹{avg_modal:.2f}/{unit}\n"
+                       f"Price range: ₹{min_p:.2f} to ₹{max_p:.2f}/{unit}\n"
+                       f"Reporting APMC mandi: {market_name}\n"
+                       f"Buying tip: Direct farm pricing on AgriMart runs 15-25% below APMC modal rates due to zero middleman commission.",
                 data={"crop": found_crop.title(), "district": rates[0].district, "rates": [r.model_dump() for r in rates]},
                 suggestions=[
                     f"Best time to buy {found_crop.title()} this month",
@@ -159,11 +157,11 @@ class ChatbotService:
         })
 
         answer = (
-            f"🌾 **Demand & Buying Time Forecast for {info['crop']}**:\n\n"
-            f"• **Current Benchmark Rate**: {info['modal_price']}\n"
-            f"• **Market Trend Forecast**: {info['trend']}\n"
-            f"• **Best Time to Buy**: {info['best_time']}\n\n"
-            f"💡 *Buying Strategy*: {info['tip']}"
+            f"Demand and buying-time forecast for {info['crop']}:\n"
+            f"Current benchmark rate: {info['modal_price']}\n"
+            f"Market trend: {info['trend']}\n"
+            f"Best time to buy: {info['best_time']}\n"
+            f"Buying strategy: {info['tip']}"
         )
 
         return ChatResponse(
@@ -184,11 +182,11 @@ class ChatbotService:
         crop_label = str(arrivals.get("crop_type") or found_crop).title()
         district_label = str(arrivals.get("district") or found_district).title()
         return ChatResponse(
-            answer=f"📦 **Arrival Report for {crop_label} ({district_label})**:\n\n"
-                   f"• **Last 7 Days**: {arrivals['arrivals_7d']} quintals\n"
-                   f"• **Last 30 Days**: {arrivals['arrivals_30d']} quintals\n"
-                   f"• **Daily Average**: {arrivals['avg_daily_arrival']} quintals/day\n"
-                   f"• **Reporting Mandis**: {arrivals['markets_reporting']} APMC centers",
+            answer=f"Arrival report for {crop_label} ({district_label}):\n"
+                   f"Last 7 days: {arrivals['arrivals_7d']} quintals\n"
+                   f"Last 30 days: {arrivals['arrivals_30d']} quintals\n"
+                   f"Daily average: {arrivals['avg_daily_arrival']} quintals/day\n"
+                   f"Reporting mandis: {arrivals['markets_reporting']} APMC centers",
             data=arrivals,
             suggestions=[
                 f"Best time to buy {crop_label} this month",
@@ -212,22 +210,22 @@ class ChatbotService:
             return await self._handle_buy_query(query, user_id, user_role)
 
         return ChatResponse(
-            answer="👋 Welcome to **AgriMart Demand Forecast Intelligence**!\n\n"
+            answer="Welcome to AgriMart Demand Forecast Intelligence.\n"
                    "Ask me about any crop or district in Karnataka. For example:\n"
-                   "• *'Coconut prices near Mangalore'*\n"
-                   "• *'Best time to buy Rice this month'*\n"
-                   "• *'Tomato price in Bangalore'*",
+                   "'Coconut prices near Mangalore'\n"
+                   "'Best time to buy Rice this month'\n"
+                   "'Tomato price in Bangalore'",
             suggestions=["Coconut prices near Mangalore", "Best time to buy Rice this month", "Tomato price in Bangalore"]
         )
 
     async def _handle_sell_query(self, query: str, user_id: str, user_role: str) -> ChatResponse:
         return ChatResponse(
-            answer="📢 **To list produce as a farmer**:\n1. Click **KisanVani Voice Action**\n2. Speak naturally in Kannada, Hindi, or English (e.g. *'10 quintal rice at 44 rupees in Mysore'*)\n3. AI auto-extracts your listing & publishes it with 100% Escrow security.",
+            answer="To list produce as a farmer:\n1. Click KisanVani Voice Action\n2. Speak naturally in Kannada, Hindi, or English (for example, '10 quintal rice at 44 rupees in Mysore')\n3. The assistant extracts your listing details and publishes it with full Escrow security.",
             suggestions=["Open KisanVani Voice Action", "Create Listing Manually", "Check my inventory"]
         )
 
     async def _handle_buy_query(self, query: str, user_id: str, user_role: str) -> ChatResponse:
         return ChatResponse(
-            answer="🛒 **To buy produce on AgriMart**:\n1. Browse **Market Catalog**\n2. Filter by crop, district, and APMC benchmark\n3. Add to Cart or join a **Group Buying Pool**\n4. Pay via Razorpay Escrow. Funds are released to the farmer only after delivery confirmation.",
+            answer="To buy produce on AgriMart:\n1. Browse the Market Catalog\n2. Filter by crop, district, and APMC benchmark\n3. Add to Cart or join a Group Buying Pool\n4. Pay via Razorpay Escrow. Funds are released to the farmer only after delivery confirmation.",
             suggestions=["Browse Market Catalog", "View Cart", "Track Active Orders"]
         )

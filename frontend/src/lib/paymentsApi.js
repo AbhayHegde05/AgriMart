@@ -16,11 +16,11 @@ export function fetchPaymentConfig() {
 }
 
 export function createPaymentOrder(orderId) {
-  return call('/payments/orders', { method: 'POST', body: { order_id: orderId } }, null)
+  return call('/payments/orders', { method: 'POST', timeoutMs: 20000, body: { order_id: orderId } }, null)
 }
 
 export function verifyPayment(payload) {
-  return call('/payments/verify', { method: 'POST', body: payload }, null)
+  return call('/payments/verify', { method: 'POST', timeoutMs: 20000, body: payload }, null)
 }
 
 export function requestRefund(orderId, reason) {

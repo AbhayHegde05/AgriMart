@@ -358,7 +358,7 @@ function ListingDetail() {
                       onClick={() => setQty(preset)}
                       className={`px-3 py-1 rounded-md text-xs font-mono font-medium num-tabular border transition-colors ${
                         Number(qty) === preset
-                          ? 'bg-canopy text-white border-canopy'
+                          ? 'bg-canopy text-accent-ink border-canopy'
                           : 'bg-surface border-hairline text-loam hover:bg-oat'
                       }`}
                     >

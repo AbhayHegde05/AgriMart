@@ -49,7 +49,6 @@ import SystemMetrics from './pages/admin/SystemMetrics'
 import UserVerification from './pages/admin/UserVerification'
 import EscrowManager from './pages/admin/EscrowManager'
 import DisputeResolution from './pages/admin/DisputeResolution'
-import KioskRegistration from './pages/admin/KioskRegistration'
 import FraudDetection from './pages/admin/FraudDetection'
 import AnalyticsOverview from './pages/admin/AnalyticsOverview'
 
@@ -194,7 +193,6 @@ function App() {
         <Route path="/admin/verification" element={<UserVerification />} />
         <Route path="/admin/escrow" element={<EscrowManager />} />
         <Route path="/admin/disputes" element={<DisputeResolution />} />
-        <Route path="/admin/kiosks" element={<KioskRegistration />} />
         <Route path="/admin/fraud" element={<FraudDetection />} />
         <Route path="/admin/analytics" element={<AnalyticsOverview />} />
       </Route>

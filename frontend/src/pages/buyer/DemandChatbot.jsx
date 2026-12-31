@@ -8,7 +8,14 @@ import {
   translateCrop,
   translateDistrict,
   formatLocalizedNumber,
+  formatLocalizedDate,
 } from '../../lib/i18nData'
+
+// Backend/LLM answers must never leak markdown or raw JSON into the chat.
+const cleanText = (value) => String(value || '')
+  .replace(/\*\*/g, '')
+  .replace(/`/g, '')
+  .replace(/^#+\s*/gm, '')
 import {
   Send, TrendingUp, BarChart3, ArrowUpRight, Loader2, MessageSquare
 } from 'lucide-react'
@@ -16,7 +23,7 @@ import {
 const SAMPLE_QUERY_KEYS = ['priceAdvantage', 'tomatoForecast', 'gradeAOnions', 'groupSavings']
 
 function DemandChatbot() {
-  const { t } = useTranslation(['buyer', 'common'])
+  const { t, i18n } = useTranslation(['buyer', 'common'])
   const { t: td } = useTranslation('data')
   const { user, profile } = useAuth()
   const [messages, setMessages] = useState([
@@ -149,30 +156,62 @@ function DemandChatbot() {
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm space-y-2.5 ${
                     msg.role === 'user'
-                      ? 'bg-canopy text-white rounded-br-sm'
+                      ? 'bg-canopy text-accent-ink rounded-br-sm'
                       : 'bg-surface border border-hairline text-loam rounded-bl-sm shadow-plane-1'
                   }`}
                 >
-                  <p className="leading-relaxed">{msg.role === 'user' ? msg.text : msg.answerKey ? t(msg.answerKey) : msg.answer}</p>
+                  <p className="leading-relaxed whitespace-pre-line">{msg.role === 'user' ? msg.text : msg.answerKey ? t(msg.answerKey) : cleanText(msg.answer)}</p>
 
                   {msg.data && typeof msg.data === 'object' && (
                     <div className="p-3 rounded-lg bg-oat border border-hairline grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                      {Object.entries(msg.data).map(([k, v]) => (
+                      {Object.entries(msg.data)
+                        .filter(([, v]) => v === null || typeof v !== 'object')
+                        .map(([k, v]) => (
                         <div key={k}>
                           <span className="text-muted capitalize">{t(`chatbot.dataLabels.${k}`, { defaultValue: k.replace(/_/g, ' ') })}: </span>
                           <span className="font-mono font-semibold text-loam num-tabular">
-                            {typeof v === 'object'
-                              ? JSON.stringify(v)
-                              : k === 'crop'
-                                ? String(translateCrop(td, String(v)))
-                                : k === 'district'
-                                  ? String(translateDistrict(td, String(v)))
-                                  : typeof v === 'number'
-                                    ? formatLocalizedNumber(v, i18n.language)
-                                    : String(v)}
+                            {k === 'crop'
+                              ? String(translateCrop(td, String(v)))
+                              : k === 'district'
+                                ? String(translateDistrict(td, String(v)))
+                                : typeof v === 'number'
+                                  ? formatLocalizedNumber(v, i18n.language)
+                                  : String(v)}
                           </span>
                         </div>
                       ))}
+                      {Array.isArray(msg.data.rates) && msg.data.rates.length > 0 && (
+                        <div className="sm:col-span-2 space-y-1.5 pt-1 border-t border-hairline">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                            {t('chatbot.dataLabels.rates')}
+                          </p>
+                          {msg.data.rates.map((rate, idx) => (
+                            <div key={`${rate.market_name}-${idx}`} className="flex items-center justify-between gap-3">
+                              <span className="font-medium text-loam">{rate.market_name}</span>
+                              <span className="font-mono font-semibold text-canopy num-tabular">
+                                ₹{formatLocalizedNumber(rate.modal_price, i18n.language)}/kg
+                                <span className="text-muted font-normal">
+                                  {' '}({formatLocalizedNumber(rate.min_price, i18n.language)}–{formatLocalizedNumber(rate.max_price, i18n.language)})
+                                </span>
+                                {rate.date ? <span className="text-muted font-normal"> · {formatLocalizedDate(rate.date, i18n.language)}</span> : null}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {msg.data.forecast && typeof msg.data.forecast === 'object' && (
+                        <div className="sm:col-span-2 space-y-1 pt-1 border-t border-hairline">
+                          {msg.data.forecast.trend && (
+                            <p><span className="text-muted">{t('chatbot.dataLabels.trend')}: </span><span className="text-loam">{cleanText(msg.data.forecast.trend)}</span></p>
+                          )}
+                          {msg.data.forecast.best_time && (
+                            <p><span className="text-muted">{t('chatbot.dataLabels.best_time')}: </span><span className="text-loam">{cleanText(msg.data.forecast.best_time)}</span></p>
+                          )}
+                          {msg.data.forecast.tip && (
+                            <p><span className="text-muted">{t('chatbot.dataLabels.tip')}: </span><span className="text-loam">{cleanText(msg.data.forecast.tip)}</span></p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -185,7 +224,7 @@ function DemandChatbot() {
                             key={sug}
                             type="button"
                             onClick={() => sendQuery(suggestionLabel)}
-                            className="text-[11px] px-2.5 py-1 rounded-md bg-canopy-tint text-canopy hover:bg-canopy hover:text-white transition-colors"
+                            className="text-[11px] px-2.5 py-1 rounded-md bg-canopy-tint text-canopy hover:bg-canopy hover:text-accent-ink transition-colors"
                           >
                             {suggestionLabel}
                           </button>

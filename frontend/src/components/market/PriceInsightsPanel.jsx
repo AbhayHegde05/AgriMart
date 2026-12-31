@@ -50,7 +50,7 @@ function TrendSparkline({ points, t, i18n }) {
         <span>₹{fmt(values[values.length - 1])} · {t('priceInsights.trendRange', { min: fmt(min), max: fmt(max) })}</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-16" role="img" aria-label={t('priceInsights.trendTitle')}>
-        <polyline points={coords} fill="none" stroke="var(--color-canopy, #1b6542)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <polyline points={coords} fill="none" style={{ stroke: 'var(--color-canopy)' }} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
       <div className="flex justify-between text-[10px] text-muted num-tabular">
         <span>{formatLocalizedDate(points[0].label, i18n.language)}</span>

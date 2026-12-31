@@ -1,3 +1,5 @@
+import { findDistrict, parseListingDetails } from './voiceCommands.js'
+
 export const LANG_BCP47 = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN' }
 
 export function matchingVoices(voices, language) {
@@ -21,49 +23,38 @@ export function recognitionText(results) {
   return { text: parts.join(' ').trim(), final: Array.from(results).every(result => result.isFinal) }
 }
 
+// Canonical district spellings for the voice fallback payload; keys are the
+// lower-cased variants findDistrict may return.
+const FALLBACK_DISTRICTS = {
+  'bangalore urban': 'Bangalore Urban', 'bangalore rural': 'Bangalore Rural',
+  bangalore: 'Bangalore Urban', bengaluru: 'Bangalore Urban', banglore: 'Bangalore Urban',
+  banglooru: 'Bangalore Urban', bengalooru: 'Bangalore Urban', 'ಬೆಂಗಳೂರು': 'Bangalore Urban',
+  'बेंगलुरु': 'Bangalore Urban',
+  mysore: 'Mysore', mysuru: 'Mysore', maisuru: 'Mysore', 'ಮೈಸೂರು': 'Mysore', 'मैसूर': 'Mysore',
+  hubli: 'Hubli', hubballi: 'Hubli', 'ಹುಬ್ಬಳ್ಳಿ': 'Hubli', 'हुबली': 'Hubli',
+  dharwad: 'Dharwad', 'ಧಾರವಾಡ': 'Dharwad', 'धारवाड़': 'Dharwad',
+  mangalore: 'Mangalore', mangaluru: 'Mangalore', 'ಮಂಗಳೂರು': 'Mangalore', 'मैंगलोर': 'Mangalore',
+  belgaum: 'Belgaum', belagavi: 'Belgaum', 'ಬೆಳಗಾವಿ': 'Belgaum', 'बेलगाम': 'Belgaum',
+  kolar: 'Kolar', 'ಕೋಲಾರ': 'Kolar',
+  tumkur: 'Tumkur', tumakuru: 'Tumkur', 'ತುಮಕೂರು': 'Tumkur',
+  mandya: 'Mandya', 'ಮಂಡ್ಯ': 'Mandya',
+  hassan: 'Hassan', 'ಹಾಸನ': 'Hassan',
+  raichur: 'Raichur', 'ರಾಯಚೂರು': 'Raichur',
+  bellary: 'Bellary', ballari: 'Bellary', 'ಬಳ್ಳಾರಿ': 'Bellary',
+  kalaburagi: 'Kalaburagi', gulbarga: 'Kalaburagi', 'ಕಲಬುರ್ಗಿ': 'Kalaburagi',
+  shivamogga: 'Shivamogga', 'ಶಿವಮೊಗ್ಗ': 'Shivamogga',
+  vijayapura: 'Vijayapura', bijapur: 'Vijayapura', 'ವಿಜಯಪುರ': 'Vijayapura',
+  davanagere: 'Davanagere', chitradurga: 'Chitradurga',
+}
+
 export function parseListingOfflineFallback(text, defaultDistrict = 'Bangalore Urban') {
-  text = normalizeSpeech(text)
-  const textLower = (text || '').toLowerCase()
-  const crops = {
-    tomato: 'Tomato', tamatar: 'Tomato', ಟೊಮೇಟೊ: 'Tomato', ಟೊಮ್ಯಾಟೋ: 'Tomato', ಟಮೋಟಾ: 'Tomato', tomatoes: 'Tomato', टमाटर: 'Tomato', ಟೊಮ್ಯಾಟೊ: 'Tomato',
-    onion: 'Onion', onions: 'Onion', प्याज: 'Onion', ಈರುಳ್ಳಿ: 'Onion', pyaaz: 'Onion', प्याज़: 'Onion', pyaj: 'Onion',
-    potato: 'Potato', potatoes: 'Potato', आलू: 'Potato', ಆಲೂಗಡ್ಡೆ: 'Potato',
-    rice: 'Rice', चावल: 'Rice', ಅಕ್ಕಿ: 'Rice',
-    wheat: 'Wheat', गेहूं: 'Wheat',
-    chilli: 'Chilli', chili: 'Chilli', मिर्च: 'Chilli', ಮೆಣಸಿನಕಾಯಿ: 'Chilli',
-    banana: 'Banana', केला: 'Banana', ಬಾಳೆಹಣ್ಣು: 'Banana',
-    coconut: 'Coconut', नारियल: 'Coconut', ತೆಂಗಿನಕಾಯಿ: 'Coconut',
-    ragi: 'Ragi', ರಾಗಿ: 'Ragi',
-    mango: 'Mango', आम: 'Mango', ಮಾವಿನಕಾಯಿ: 'Mango',
-  }
-  let crop_type = null
-  for (const [k, v] of Object.entries(crops)) {
-    if (textLower.includes(k)) { crop_type = v; break }
-  }
-
-  const quantity = text.match(/(\d+(?:\.\d+)?)\s*(kg|kilo|quintal|qtl|ton|किलो|क्विंटल|टन|ಕಿಲೋ|ಕೆಜಿ|ಕ್ವಿಂಟಲ್|ಟನ್)/i)
-  if (!crop_type || !quantity) return null
-  const multiplier = /quintal|qtl|क्विंटल|ಕ್ವಿಂಟಲ್/i.test(quantity[2]) ? 100 : /ton|टन|ಟನ್/i.test(quantity[2]) ? 1000 : 1
-  const quantity_kg = Number(quantity[1]) * multiplier
-  const remaining = text.replace(quantity[0], ' ')
-  const price = remaining.match(/(\d+(?:\.\d+)?)\s*(?:rs|₹|rupees?|per|\/|रुप|ರೂ)/i)
-    || remaining.match(/(?:\bat|price|rate|@|rs\.?|₹|rupees?|रुपये|ರೂಪಾಯಿ)\s*(\d+(?:\.\d+)?)/i)
-  const price_per_kg = Number(price?.[1])
-  if (!(quantity_kg > 0 && price_per_kg > 0)) return null
-
-  const districts = {
-    bangalore: 'Bangalore Urban', bengaluru: 'Bangalore Urban', बेंगलुरु: 'Bangalore Urban', ಬೆಂಗಳೂರು: 'Bangalore Urban',
-    mysore: 'Mysore', mysuru: 'Mysore', मैसूर: 'Mysore', ಮೈಸೂರು: 'Mysore',
-    hubli: 'Hubli', हुबली: 'Hubli', ಹುಬ್ಬಳ್ಳಿ: 'Hubli',
-    dharwad: 'Dharwad', धारवाड़: 'Dharwad', ಧಾರವಾಡ: 'Dharwad',
-    mangalore: 'Mangalore', मैंगलोर: 'Mangalore', ಮಂಗಳೂರು: 'Mangalore',
-    belgaum: 'Belgaum', बेलगाम: 'Belgaum', ಬೆಳಗಾವಿ: 'Belgaum',
-    kolar: 'Kolar', ಕೋಲಾರ: 'Kolar',
-  }
-  let district = defaultDistrict
-  for (const [k, v] of Object.entries(districts)) {
-    if (textLower.includes(k)) { district = v; break }
-  }
-
-  return { crop_type, quantity_kg, price_per_kg, district }
+  const normalized = normalizeSpeech(text)
+  if (!normalized) return null
+  // Shared accent-robust parser (voiceCommands): crop, quantity and price
+  // must all be present — incomplete speech never becomes an invented listing.
+  const { crop, quantityKg, pricePerKg } = parseListingDetails(normalized)
+  if (!crop || !(quantityKg > 0) || !(pricePerKg > 0)) return null
+  const found = findDistrict(normalized)
+  const district = FALLBACK_DISTRICTS[(found || '').toLowerCase()] || found || defaultDistrict
+  return { crop_type: crop, quantity_kg: quantityKg, price_per_kg: pricePerKg, district }
 }

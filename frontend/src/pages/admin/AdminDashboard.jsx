@@ -9,7 +9,7 @@ import { useToast } from '../../components/ui/Toast'
 import { formatLocalizedNumber, formatLocalizedDate } from '../../lib/i18nData'
 import {
   Users, ShoppingBag, IndianRupee, ShieldCheck, AlertTriangle, Shield,
-  BarChart2, LineChart, UserCheck, Scale, Store, Search, RefreshCw,
+  BarChart2, LineChart, UserCheck, Scale, Search, RefreshCw,
   UserPlus, ArrowRight, Clock3
 } from 'lucide-react'
 
@@ -99,7 +99,6 @@ function AdminDashboard() {
     { href: '/admin/verification', icon: UserCheck, titleKey: 'dashboard.sections.verification.title', descKey: 'dashboard.sections.verification.desc', badge: overview && overview.kyc_pending > 0 ? `${num(overview.kyc_pending)} ${t('dashboard.badges.pending')}` : null },
     { href: '/admin/escrow', icon: ShieldCheck, titleKey: 'dashboard.sections.escrow.title', descKey: 'dashboard.sections.escrow.desc', badge: overview ? money(overview.escrow_locked) : null },
     { href: '/admin/disputes', icon: Scale, titleKey: 'dashboard.sections.disputes.title', descKey: 'dashboard.sections.disputes.desc', badge: overview && overview.open_disputes > 0 ? `${num(overview.open_disputes)} ${t('dashboard.badges.open')}` : null },
-    { href: '/admin/kiosks', icon: Store, titleKey: 'dashboard.sections.kiosks.title', descKey: 'dashboard.sections.kiosks.desc' },
     { href: '/admin/fraud', icon: Search, titleKey: 'dashboard.sections.fraud.title', descKey: 'dashboard.sections.fraud.desc', badge: overview && overview.unverified_accounts > 0 ? `${num(overview.unverified_accounts)} ${t('dashboard.badges.flagged')}` : null }
   ]
 

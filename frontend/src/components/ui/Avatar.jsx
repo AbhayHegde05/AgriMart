@@ -45,12 +45,12 @@ export function Avatar({ src, alt, name, size = 'md', className = '', status, st
         <img
           src={src}
           alt={alt || name || 'Avatar'}
-          className={cn('rounded-full bg-gray-100 object-cover', sizes[size])}
+          className={cn('rounded-full bg-oat object-cover', sizes[size])}
         />
       ) : (
         <div
           className={cn(
-            'rounded-full bg-primary-100 flex items-center justify-center font-medium text-primary-700',
+            'rounded-full bg-canopy-tint flex items-center justify-center font-medium text-canopy',
             sizes[size]
           )}
         >
@@ -60,13 +60,13 @@ export function Avatar({ src, alt, name, size = 'md', className = '', status, st
       {status && (
         <span
           className={cn(
-            'absolute rounded-full border-2 border-white',
+            'absolute rounded-full border-2 border-surface',
             statusSizes[size],
             statusPositions[statusPosition],
-            status === 'online' && 'bg-green-500',
-            status === 'offline' && 'bg-gray-400',
-            status === 'busy' && 'bg-red-500',
-            status === 'away' && 'bg-yellow-500',
+            status === 'online' && 'bg-status-verified',
+            status === 'offline' && 'bg-muted',
+            status === 'busy' && 'bg-status-dispute',
+            status === 'away' && 'bg-terracotta',
           )}
         />
       )}
@@ -86,13 +86,13 @@ export function AvatarGroup({ avatars = [], max = 5, size = 'md', className = ''
           key={avatar.id || index}
           {...avatar}
           size={size}
-          className="ring-2 ring-white"
+          className="ring-2 ring-surface"
         />
       ))}
       {remaining > 0 && (
         <div
           className={cn(
-            'flex items-center justify-center bg-gray-100 text-gray-600 font-medium border-2 border-white',
+            'flex items-center justify-center bg-oat text-muted font-medium border-2 border-surface',
             sizes[size]
           )}
         >

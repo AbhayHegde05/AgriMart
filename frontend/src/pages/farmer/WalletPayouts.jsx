@@ -282,16 +282,16 @@ export default function WalletPayouts() {
 
       {/* Balance Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="bg-canopy text-white rounded-2xl p-6 shadow-plane-2 space-y-4">
+        <div className="bg-canopy text-accent-ink rounded-2xl p-6 shadow-plane-2 space-y-4">
           <div className="flex justify-between items-start">
             <div>
-              <p className="text-white/75 text-xs font-semibold uppercase tracking-wider">{t('wallet.availableForPayout')}</p>
-              <h2 className="text-3xl font-bold num-tabular text-white mt-1">
+              <p className="text-accent-ink/75 text-xs font-semibold uppercase tracking-wider">{t('wallet.availableForPayout')}</p>
+              <h2 className="text-3xl font-bold num-tabular text-accent-ink mt-1">
                 ₹{formatLocalizedNumber(wallet.balance, i18n.language)}
               </h2>
             </div>
-            <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center">
-              <IndianRupee className="w-5 h-5 text-white" strokeWidth={1.75} />
+            <div className="w-10 h-10 bg-accent-ink/15 rounded-xl flex items-center justify-center">
+              <IndianRupee className="w-5 h-5 text-accent-ink" strokeWidth={1.75} />
             </div>
           </div>
 
@@ -453,7 +453,7 @@ export default function WalletPayouts() {
 
       {/* Bank Form Modal */}
       {showBankForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-loam/45 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50 p-4">
           <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 shadow-plane-2 space-y-4">
             <h3 className="text-lg font-display font-semibold text-loam">{t('wallet.updateBankTitle')}</h3>
 
@@ -519,7 +519,7 @@ export default function WalletPayouts() {
 
       {/* Instant Payout Modal */}
       {showPayoutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-loam/45 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/50 p-4">
           <div className="bg-surface border border-hairline rounded-2xl max-w-md w-full p-6 shadow-plane-2 space-y-4">
             <h3 className="text-lg font-display font-semibold text-loam">{t('wallet.requestPayoutTitle')}</h3>
 

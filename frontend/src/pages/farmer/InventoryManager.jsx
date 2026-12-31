@@ -237,7 +237,7 @@ export default function InventoryManager() {
                           <button
                             onClick={() => handleDelete(listing.id)}
                             disabled={deleting === listing.id}
-                            className="p-2 text-white bg-status-dispute hover:opacity-90 rounded-lg transition-opacity disabled:opacity-50"
+                            className="p-2 text-accent-ink bg-status-dispute hover:opacity-90 rounded-lg transition-opacity disabled:opacity-50"
                             title={t('inventory.deleteListing')}
                             aria-label={t('inventory.deleteListing')}
                           >
@@ -282,7 +282,7 @@ export default function InventoryManager() {
                           <button
                             onClick={() => setConfirmDeleteId(listing.id)}
                             disabled={deleting === listing.id}
-                            className="p-2 text-muted hover:text-status-dispute hover:bg-red-50 rounded-lg transition-colors"
+                            className="p-2 text-muted hover:text-status-dispute hover:bg-status-dispute-tint rounded-lg transition-colors"
                             title={t('inventory.deleteListing')}
                             aria-label={t('inventory.deleteListing')}
                           >

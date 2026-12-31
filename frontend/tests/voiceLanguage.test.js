@@ -75,6 +75,18 @@ test('native digits, Indian units and common crop variants', () => {
   }
 })
 
+test('offline fallback understands accented and transliterated listings', () => {
+  for (const [text, crop, weight, price] of [
+    ['eerulli serisi 50 kilo, bele 32 rupayi', 'Onion', 50, 32],
+    ['add inventary 40 kilo tomatto, thirty rupees per kilo', 'Tomato', 40, 30],
+    ['ondu quintal tomato serisi, bele iruvattu aidu rupayi', 'Tomato', 100, 25],
+  ]) {
+    assert.deepEqual(parseListingOfflineFallback(text, 'Mysore'), {
+      crop_type: crop, quantity_kg: weight, price_per_kg: price, district: 'Mysore',
+    })
+  }
+})
+
 test('incomplete speech does not become an invented listing', () => {
   for (const text of ['tomato', '₹30 tomato', '30 kg at ₹25', '30 kg tomato', 'टमाटर ५ किलो']) {
     assert.equal(parseListingOfflineFallback(text), null)

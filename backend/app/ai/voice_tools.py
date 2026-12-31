@@ -443,7 +443,7 @@ class VoiceToolExecutor:
         crop = speech_adapter._extract_crop(cleaned)
         district = speech_adapter._extract_district(cleaned) or self.farmer_district
 
-        if any(kw in lower for kw in ("market price", "apmc", "rate today", "मंडी भाव", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ")) and crop:
+        if any(kw in lower for kw in ("market price", "apmc", "rate today", "what is the price", "bele eshtu", "मंडी भाव", "भाव क्या", "ಮಾರುಕಟ್ಟೆ ಬೆಲೆ", "ದರ ಎಷ್ಟು")) and crop:
             res = await self.execute_tool("check_market_price", {"crop_type": crop, "district": district})
             modal = res.get("modal_price")
             if language == "hi":
@@ -454,20 +454,11 @@ class VoiceToolExecutor:
                 return f"Today's APMC modal price for {crop} in {district} is {modal:g} rupees per kg."
             return f"Checked APMC market rates for {crop} in {district}."
 
-        qty_match = re.search(
-            r"(\d+(?:\.\d+)?)\s*(kg|kgs|kilo|kilos|kilogram|quintal|quintals|qtl|ton|tons|tonne|tonnes|"
-            r"किलो|क्विंटल|टन|ಕಿಲೋ|ಕ್ವಿಂಟಲ್|ಟನ್|ಕೆಜಿ|ಕಿ\.ಗ್ರಾ)",
-            cleaned,
-            re.IGNORECASE,
-        )
-        qty = None
-        if qty_match:
-            unit = qty_match.group(2).lower()
-            if unit in ("ಕೆಜಿ", "ಕಿ.ಗ್ರಾ"):
-                unit = "kg"
-            qty = normalize_quantity_to_kg(float(qty_match.group(1)), unit)
+        # Shared accent-robust extraction: spoken numbers and misspelled or
+        # transliterated units ("iruvattu aidu kilo", "40 killogram") count too.
+        qty = speech_adapter._extract_quantity(cleaned)
 
-        remaining = cleaned.replace(qty_match.group(0), " ", 1) if qty_match else cleaned
+        remaining = cleaned
         price = speech_adapter._extract_price(remaining)
         if price is None:
             match = re.search(r"(?:₹|rs\.?|रुपये|ರೂಪಾಯಿ)\s*(\d+(?:\.\d+)?)", remaining, re.I)

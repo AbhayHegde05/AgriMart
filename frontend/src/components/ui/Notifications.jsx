@@ -138,7 +138,7 @@ export default function Notifications() {
       case 'escrow': return 'bg-terracotta-tint text-terracotta'
       case 'dispatch': return 'bg-oat text-loam'
       case 'alert': return 'bg-terracotta-tint text-status-escrow'
-      case 'security': return 'bg-red-50 text-status-dispute'
+      case 'security': return 'bg-status-dispute-tint text-status-dispute'
       default: return 'bg-oat text-muted'
     }
   }
@@ -166,7 +166,7 @@ export default function Notifications() {
       >
         <Bell className="w-5 h-5" strokeWidth={1.75} />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-terracotta text-white text-[10px] font-bold rounded-full flex items-center justify-center num-tabular">
+          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-terracotta text-accent-ink text-[10px] font-bold rounded-full flex items-center justify-center num-tabular">
             {unreadCount > 9 ? `${formatLocalizedNumber(9, i18n.language)}+` : formatLocalizedNumber(unreadCount, i18n.language)}
           </span>
         )}

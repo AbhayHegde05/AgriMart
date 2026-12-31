@@ -129,7 +129,7 @@ function FraudDetection() {
               type="button"
               onClick={() => setRiskFilter(level)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                riskFilter === level ? 'bg-canopy text-white' : 'bg-oat text-muted hover:text-loam'
+                riskFilter === level ? 'bg-canopy text-accent-ink' : 'bg-oat text-muted hover:text-loam'
               }`}
             >
               {getRiskLabel(level)}

@@ -236,6 +236,12 @@ def test_users_exclude_admin_and_verify_toggles(admin_client):
     assert client.patch("/admin/users/u-admin/verify", headers=HEADERS, json={"verified": True}).status_code == 400
 
 
+def test_unpaid_escrow_is_pending(admin_client):
+    admin_client["transactions"][0].update(paid_at=None, razorpay_payment_id=None)
+    assert client.get("/admin/escrow", headers=HEADERS).json()[0]["escrow_status"] == "Pending"
+    assert client.post("/admin/escrow/t1/release", headers=HEADERS).status_code == 409
+
+
 def test_escrow_release_and_refund(admin_client):
     listing = client.get("/admin/escrow", headers=HEADERS)
     assert listing.status_code == 200

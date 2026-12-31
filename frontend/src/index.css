@@ -5,6 +5,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Portal Theme System
+ * -------------------
+ * The active portal is carried by data-portal="buyer|farmer|admin" on <html>
+ * (set by PortalThemeProvider from the route/role) and on each portal layout
+ * wrapper. Every token below is redefined per portal, so every sub-route,
+ * modal, card and form inside a portal inherits its portal's theme.
+ * Hex custom properties (--bg-canvas, --text-primary, ...) are the canonical
+ * design tokens; the rgb-triplet mirrors power Tailwind opacity modifiers
+ * (bg-surface/70, border-hairline, text-muted, ...).
+ */
+
 @layer base {
   * {
     @apply border-hairline;
@@ -12,63 +24,71 @@
 
   html {
     scroll-behavior: smooth;
-    color-scheme: light;
+  }
+
+  html[data-portal='admin'] {
+    color-scheme: dark;
   }
 
   body {
-    background-color: #F7F6F2;
-    color: #1C1F1D;
-    @apply font-sans antialiased selection:bg-canopy-tint selection:text-canopy;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    @apply font-sans antialiased;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     overflow-x: hidden;
+    transition: background-color 400ms ease, color 400ms ease;
+  }
+
+  ::selection {
+    background-color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   h1, h2 {
-    @apply font-display tracking-[-0.02em] text-loam;
+    @apply font-display tracking-[-0.02em];
+    color: var(--text-primary);
   }
 }
 
 @layer components {
-  /* Plane 1: Crisp Ivory Surface with hairline border */
+  /* Primary surface: themed card with hairline border + 180ms hover elevation */
   .plane-1 {
-    background-color: #FFFFFF;
-    border: 1px solid #E4E2DA;
-    @apply rounded-2xl shadow-plane-1;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-                border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    @apply rounded-2xl;
+    box-shadow: var(--shadow-card);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 400ms ease;
   }
 
-  /* Plane 2: Subtle 4D tactile lift on interactive surfaces */
-  .plane-interactive {
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
   .plane-interactive:hover {
-    transform: perspective(900px) translateY(-2px);
-    box-shadow: 0 10px 25px -10px rgba(27, 67, 50, 0.12);
-    border-color: #C8C4B8;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: rgb(var(--muted) / 0.45);
   }
 
-  /* Secondary Oat surface */
+  /* Alternate (sunken) surface */
   .surface-oat {
-    background-color: #EFECE4;
-    border: 1px solid #E4E2DA;
+    background-color: var(--bg-surface-alt);
+    border: 1px solid var(--border-subtle);
   }
 
-  /* Primary Canopy CTA */
+  /* Primary CTA in the active portal's accent */
   .btn-canopy {
-    background-color: #1B4332;
-    color: #FFFFFF;
+    background-color: var(--accent-primary);
+    color: var(--accent-ink);
     @apply inline-flex items-center justify-center font-semibold rounded-xl px-5 py-2.5;
     transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
                 transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
                 box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .btn-canopy:hover:not(:disabled) {
-    background-color: #143326;
+    background-color: var(--accent-primary-hover);
     transform: translateY(-1px);
-    box-shadow: 0 8px 18px -8px rgba(27, 67, 50, 0.28);
+    box-shadow: var(--shadow-lift);
   }
   .btn-canopy:active:not(:disabled) {
     transform: translateY(0);
@@ -79,6 +99,41 @@
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
   }
+
+  /* Smooth whole-viewport crossfade when the portal mode changes */
+  .portal-theme-root {
+    transition: background-color 400ms ease, color 400ms ease;
+  }
+}
+
+/* Real-world photographic backdrop per portal (low visibility, see PortalBackground) */
+.portal-bg-photo {
+  opacity: 0.08;
+  animation: portalBgFade 400ms ease both;
+}
+[data-portal='farmer'] .portal-bg-photo {
+  opacity: 0.12;
+}
+[data-portal='admin'] .portal-bg-photo {
+  opacity: 0.1;
+  filter: grayscale(0.55) brightness(0.65) contrast(1.05);
+}
+.portal-bg-tint {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--canvas) / 0.45) 0%,
+    rgb(var(--canvas) / 0.78) 68%,
+    rgb(var(--canvas)) 100%
+  );
+}
+
+@keyframes portalBgFade {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-bg-photo { animation: none; }
+  body, .portal-theme-root, .plane-1 { transition: none; }
 }
 
 /* Lightweight editorial reveal & voice waveform animations */
@@ -107,18 +162,170 @@
   animation: voiceBar 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-/* Minimal Scrollbar */
+/* Minimal scrollbar, themed per portal */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F7F6F2;
+  background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #D6D3C9;
+  background: rgb(var(--muted) / 0.5);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #1B4332;
+  background: var(--accent-primary);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buyer portal — White theme (default)                                */
+/* ------------------------------------------------------------------ */
+:root,
+html[data-portal='buyer'],
+[data-portal='buyer'] {
+  --bg-canvas: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F1F3F5;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --border-subtle: #E5E7EB;
+  --accent-primary: #1B4332;
+  --accent-primary-hover: #143326;
+  --accent-secondary: #B45309;
+  --accent-secondary-hover: #92400E;
+  --accent-ink: #FFFFFF;
+  --on-accent: 255 255 255;
+  --color-canopy: #1B4332;
+
+  --canvas: 250 250 250;
+  --surface: 255 255 255;
+  --oat: 241 243 245;
+  --hairline: 229 231 235;
+  --loam: 17 24 39;
+  --muted: 75 85 99;
+  --canopy: 27 67 50;
+  --canopy-hover: 20 51 38;
+  --canopy-tint: 230 238 233;
+  --canopy-verified: 27 67 50;
+  --terracotta: 180 83 9;
+  --terracotta-hover: 146 64 14;
+  --terracotta-tint: 253 240 225;
+  --status-verified: 27 67 50;
+  --status-escrow: 180 83 9;
+  --status-dispute: 153 27 27;
+  --status-verified-tint: 230 238 233;
+  --status-escrow-tint: 253 240 225;
+  --status-dispute-tint: 253 242 242;
+  --scrim: 17 24 39;
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.05);
+  --shadow-lift: 0 10px 25px -12px rgb(17 24 39 / 0.18);
+}
+
+/* ------------------------------------------------------------------ */
+/* Farmer portal — Greenish shade theme                                */
+/* ------------------------------------------------------------------ */
+html[data-portal='farmer'],
+[data-portal='farmer'] {
+  --bg-canvas: #E7F0EA;
+  --bg-surface: #F4F9F5;
+  --bg-surface-alt: #DEEBE0;
+  --text-primary: #0F291E;
+  --text-secondary: #3B5949;
+  --border-subtle: #C7DDD0;
+  --accent-primary: #15803D;
+  --accent-primary-hover: #166534;
+  --accent-secondary: #B45309;
+  --accent-secondary-hover: #92400E;
+  --accent-ink: #FFFFFF;
+  --on-accent: 255 255 255;
+  --color-canopy: #15803D;
+
+  --canvas: 231 240 234;
+  --surface: 244 249 245;
+  --oat: 222 235 224;
+  --hairline: 199 221 208;
+  --loam: 15 41 30;
+  --muted: 59 89 73;
+  --canopy: 21 128 61;
+  --canopy-hover: 22 101 52;
+  --canopy-tint: 205 230 211;
+  --canopy-verified: 21 128 61;
+  --terracotta: 180 83 9;
+  --terracotta-hover: 146 64 14;
+  --terracotta-tint: 253 240 225;
+  --status-verified: 21 128 61;
+  --status-escrow: 180 83 9;
+  --status-dispute: 153 27 27;
+  --status-verified-tint: 205 230 211;
+  --status-escrow-tint: 253 240 225;
+  --status-dispute-tint: 253 242 242;
+  --scrim: 15 41 30;
+  --shadow-card: 0 1px 2px rgb(15 41 30 / 0.06);
+  --shadow-lift: 0 10px 25px -12px rgb(15 41 30 / 0.22);
+}
+
+/* Farmer sidebar rail: deep forest highlight panels on the sage canvas */
+[data-portal='farmer'] > aside {
+  --oat: 27 67 50;
+  --surface: 38 85 63;
+  --hairline: 53 101 77;
+  --muted: 190 219 199;
+  --loam: 255 255 255;
+  --canopy: 22 101 52;
+  --canopy-tint: 196 230 203;
+  --status-verified: 177 238 193;
+  --terracotta: 255 202 141;
+  --border-subtle: #35654D;
+}
+[data-portal='farmer'] > aside .bg-surface .text-canopy {
+  color: #BFEAD0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin portal — Black theme                                          */
+/* ------------------------------------------------------------------ */
+html[data-portal='admin'],
+[data-portal='admin'] {
+  color-scheme: dark;
+  --bg-canvas: #0A0C0B;
+  --bg-surface: #141716;
+  --bg-surface-alt: #1A1E1C;
+  --text-primary: #F3F4F2;
+  --text-secondary: #9CA3AF;
+  --border-subtle: #262B28;
+  --accent-primary: #34D399;
+  --accent-primary-hover: #6EE7B7;
+  --accent-secondary: #F59E0B;
+  --accent-secondary-hover: #FBBF24;
+  --accent-ink: #0A0C0B;
+  --on-accent: 10 12 11;
+  --color-canopy: #34D399;
+
+  --canvas: 10 12 11;
+  --surface: 20 23 22;
+  --oat: 26 30 28;
+  --hairline: 38 43 40;
+  --loam: 243 244 242;
+  --muted: 156 163 175;
+  --canopy: 52 211 153;
+  --canopy-hover: 110 231 183;
+  --canopy-tint: 26 46 38;
+  --canopy-verified: 52 211 153;
+  --terracotta: 245 158 11;
+  --terracotta-hover: 251 191 36;
+  --terracotta-tint: 46 36 18;
+  --status-verified: 52 211 153;
+  --status-escrow: 245 158 11;
+  --status-dispute: 252 165 165;
+  --status-verified-tint: 22 43 34;
+  --status-escrow-tint: 46 36 18;
+  --status-dispute-tint: 46 28 28;
+  --scrim: 0 0 0;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lift: 0 10px 25px -12px rgb(0 0 0 / 0.6);
+}
+
+[data-portal='admin'] :is(input, select, textarea) {
+  color-scheme: dark;
 }

@@ -7,6 +7,7 @@ import i18n from './i18n'
 import App from './App'
 import './index.css'
 import { AuthProvider } from './hooks/useAuth'
+import { PortalThemeProvider } from './components/theme/PortalThemeProvider'
 import { ToastProvider } from './components/ui/Toast'
 import { Sentry, initSentry } from './lib/sentry'
 import { registerServiceWorker } from './lib/pushNotifications'
@@ -41,9 +42,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <I18nextProvider i18n={i18n}>
         <ToastProvider>
           <AuthProvider>
-            <Sentry.ErrorBoundary fallbackRender={() => <SentryFallback />}>
-              <App />
-            </Sentry.ErrorBoundary>
+            <PortalThemeProvider>
+              <Sentry.ErrorBoundary fallbackRender={() => <SentryFallback />}>
+                <App />
+              </Sentry.ErrorBoundary>
+            </PortalThemeProvider>
           </AuthProvider>
         </ToastProvider>
       </I18nextProvider>

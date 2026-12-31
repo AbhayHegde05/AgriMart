@@ -1,8 +1,10 @@
 // Login Page - Earth, Harvest & Trust Editorial UI with 1-click Demo Login
 import { useState } from 'react'
-import { useNavigate, useLocation, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
+import { usePortalTheme } from '../../components/theme/PortalThemeProvider'
+import { dashboardFor } from '../../lib/authProfile'
 import {
   Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, ArrowRight,
   Loader2, AlertCircle, Tractor, Building2
@@ -13,7 +15,9 @@ import LanguageSwitcher from '../../components/ui/LanguageSwitcher'
 export default function Login() {
   const { t } = useTranslation('common')
   const navigate = useNavigate()
-  const { signIn, signInDemo, loading: initializing, user } = useAuth()
+  const { signIn, signInDemo, loading: initializing, user, profile } = useAuth()
+  // Hovering a demo mode previews its portal theme across the whole viewport.
+  const { setPreviewPortal } = usePortalTheme()
   const location = useLocation()
 
   const [identifier, setIdentifier] = useState('')
@@ -25,6 +29,12 @@ export default function Login() {
 
   const [googlePending, setGooglePending] = useState(false)
   const busy = loading || googlePending || initializing
+
+  // Already signed in (e.g. an admin revisiting /login): go straight to
+  // the role dashboard instead of showing the login form again.
+  if (!initializing && user && profile?.role) {
+    return <Navigate to={dashboardFor(profile.role)} replace />
+  }
 
   const handleDemoSignIn = role => {
     signInDemo(role)
@@ -64,7 +74,7 @@ export default function Login() {
         <div className="plane-1 p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-canopy rounded-xl flex items-center justify-center">
-              <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
+              <Sprout className="w-5 h-5 text-accent-ink" strokeWidth={1.75} />
             </div>
             <div>
               <h1 className="font-display text-xl font-semibold text-loam leading-none">AgriMart</h1>
@@ -78,7 +88,7 @@ export default function Login() {
           </div>
 
           {error && (
-            <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-status-dispute text-sm">
+            <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-status-dispute-tint border border-status-dispute/25 rounded-xl text-status-dispute text-sm">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
               <span>{error}</span>
             </div>
@@ -173,6 +183,10 @@ export default function Login() {
               <button
                 type="button"
                 disabled={busy || Boolean(user)}
+                onMouseEnter={() => setPreviewPortal('farmer')}
+                onMouseLeave={() => setPreviewPortal(null)}
+                onFocus={() => setPreviewPortal('farmer')}
+                onBlur={() => setPreviewPortal(null)}
                 onClick={() => handleDemoSignIn('farmer')}
                 className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
               >
@@ -183,6 +197,10 @@ export default function Login() {
               <button
                 type="button"
                 disabled={busy || Boolean(user)}
+                onMouseEnter={() => setPreviewPortal('buyer')}
+                onMouseLeave={() => setPreviewPortal(null)}
+                onFocus={() => setPreviewPortal('buyer')}
+                onBlur={() => setPreviewPortal(null)}
                 onClick={() => handleDemoSignIn('buyer')}
                 className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
               >

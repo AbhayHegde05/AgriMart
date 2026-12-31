@@ -1,4 +1,11 @@
-// Tailwind Config - Earth, Harvest & Trust Editorial Design System
+// Tailwind Config - Portal Theme System
+// Every portal color below resolves through the CSS custom properties defined
+// per mode in src/index.css ([data-portal="buyer|farmer|admin"]):
+//   --bg-canvas / --bg-surface / --bg-surface-alt   (hex + rgb triplet mirrors)
+//   --text-primary / --text-secondary               (hex + triplet mirrors)
+//   --border-subtle, --accent-primary, --accent-secondary, --accent-ink
+// Legacy token names (canvas, surface, oat, loam, muted, hairline, canopy,
+// terracotta, status-*) are kept so existing classes follow the active portal.
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -8,57 +15,41 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#F7F6F2',
-        surface: '#FFFFFF',
-        oat: '#EFECE4',
-        hairline: '#E4E2DA',
+        canvas: 'rgb(var(--canvas, 250 250 250) / <alpha-value>)',
+        surface: 'rgb(var(--surface, 255 255 255) / <alpha-value>)',
+        oat: 'rgb(var(--oat, 241 243 245) / <alpha-value>)',
+        hairline: 'rgb(var(--hairline, 229 231 235) / <alpha-value>)',
+        scrim: 'rgb(var(--scrim, 17 24 39) / <alpha-value>)',
         canopy: {
-          DEFAULT: '#1B4332',
-          hover: '#143326',
-          tint: '#E8EFEA',
-          verified: '#2D6A4F',
+          DEFAULT: 'rgb(var(--canopy, 27 67 50) / <alpha-value>)',
+          hover: 'rgb(var(--canopy-hover, 20 51 38) / <alpha-value>)',
+          tint: 'rgb(var(--canopy-tint, 230 238 233) / <alpha-value>)',
+          verified: 'rgb(var(--canopy-verified, 27 67 50) / <alpha-value>)',
         },
         terracotta: {
-          DEFAULT: '#B45309',
-          hover: '#92400E',
-          tint: '#FEF3E7',
+          DEFAULT: 'rgb(var(--terracotta, 180 83 9) / <alpha-value>)',
+          hover: 'rgb(var(--terracotta-hover, 146 64 14) / <alpha-value>)',
+          tint: 'rgb(var(--terracotta-tint, 253 240 225) / <alpha-value>)',
         },
-        loam: '#1C1F1D',
-        muted: '#5A625E',
+        accent: {
+          primary: 'var(--accent-primary)',
+          secondary: 'var(--accent-secondary)',
+          ink: 'rgb(var(--on-accent, 255 255 255) / <alpha-value>)',
+        },
+        loam: 'rgb(var(--loam, 17 24 39) / <alpha-value>)',
+        muted: 'rgb(var(--muted, 75 85 99) / <alpha-value>)',
         status: {
-          verified: '#2D6A4F',
-          escrow: '#92400E',
-          dispute: '#991B1B',
-        },
-        primary: {
-          50: '#E8EFEA',
-          100: '#D3E2D8',
-          200: '#A9C6B4',
-          300: '#7CA98E',
-          400: '#4F8A68',
-          500: '#2D6A4F',
-          600: '#1B4332',
-          700: '#143326',
-          800: '#0F261C',
-          900: '#0A1A13',
-        },
-        farmer: {
-          bg: '#F7F6F2',
-          text: '#1C1F1D',
-          accent: '#1B4332',
-        },
-        buyer: {
-          bg: '#F7F6F2',
-          text: '#1C1F1D',
-        },
-        admin: {
-          bg: '#F7F6F2',
-          text: '#1C1F1D',
+          verified: 'rgb(var(--status-verified, 27 67 50) / <alpha-value>)',
+          escrow: 'rgb(var(--status-escrow, 180 83 9) / <alpha-value>)',
+          dispute: 'rgb(var(--status-dispute, 153 27 27) / <alpha-value>)',
+          'verified-tint': 'rgb(var(--status-verified-tint, 230 238 233) / <alpha-value>)',
+          'escrow-tint': 'rgb(var(--status-escrow-tint, 253 240 225) / <alpha-value>)',
+          'dispute-tint': 'rgb(var(--status-dispute-tint, 253 242 242) / <alpha-value>)',
         },
       },
       fontFamily: {
-        display: ['"Fraunces"', '"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Fraunces"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', '"Noto Sans Kannada"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
@@ -66,8 +57,8 @@ export default {
         'farmer-xl': ['1.375rem', { lineHeight: '1.4', fontWeight: '600' }],
       },
       boxShadow: {
-        'plane-1': '0 1px 2px rgba(28, 31, 29, 0.04)',
-        'plane-2': '0 10px 25px -10px rgba(27, 67, 50, 0.12)',
+        'plane-1': 'var(--shadow-card, 0 1px 2px rgba(17, 24, 39, 0.05))',
+        'plane-2': 'var(--shadow-lift, 0 10px 25px -12px rgba(17, 24, 39, 0.18))',
       },
       transitionTimingFunction: {
         tactile: 'cubic-bezier(0.22, 1, 0.36, 1)',

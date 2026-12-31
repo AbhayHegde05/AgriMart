@@ -2,10 +2,10 @@
   position: relative;
   isolation: isolate;
   height: clamp(340px, 48vh, 460px);
-  border: 1px solid #d4daca;
+  border: 1px solid var(--border-subtle);
   border-radius: 16px;
   overflow: hidden;
-  background: #eaece2;
+  background: var(--bg-surface-alt);
 }
 .farm-picker.is-expanded {
   position: fixed;
@@ -19,12 +19,12 @@
 .farm-picker .leaflet-bar, .farm-picker button {
   border: 0;
   border-radius: 10px;
-  box-shadow: 0 2px 10px #142f212b, 0 0 0 1px #183b2114;
+  box-shadow: var(--shadow-lift);
   overflow: hidden;
 }
 .farm-picker .leaflet-bar a, .farm-picker button {
-  color: #184831;
-  background: white;
+  color: var(--text-primary);
+  background: var(--bg-surface);
   min-height: 40px;
   min-width: 40px;
   display: inline-flex;
@@ -34,16 +34,16 @@
 }
 .farm-picker .leaflet-bar a { display: flex }
 .farm-picker button { padding: 8px; font-size: 12px; font-weight: 600; line-height: 1.25 }
-.farm-picker button:hover, .farm-picker .leaflet-bar a:hover { background: #f1f6ec }
-.farm-picker button:focus-visible { outline: 3px solid #21674a; outline-offset: 2px }
+.farm-picker button:hover, .farm-picker .leaflet-bar a:hover { background: var(--bg-surface-alt) }
+.farm-picker button:focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 2px }
 .farm-target {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  color: #153f2b;
-  filter: drop-shadow(0 0 2px white) drop-shadow(0 0 1px white);
+  color: var(--accent-primary);
+  filter: drop-shadow(0 0 2px var(--bg-surface)) drop-shadow(0 0 1px var(--bg-surface));
 }
 .farm-tools { position: absolute; top: 10px; right: 10px; display: grid; gap: 8px }
 .farm-actions {
@@ -58,11 +58,11 @@
 }
 .farm-actions button { pointer-events: auto; padding-inline: clamp(8px, 2vw, 16px) }
 .farm-actions svg { flex-shrink: 0 }
-.farm-actions button:last-child, .farm-picker .farm-done { background: #1b4936; color: white }
-.farm-actions button:last-child:hover, .farm-picker .farm-done:hover { background: #123526 }
+.farm-actions button:last-child, .farm-picker .farm-done { background: var(--accent-primary); color: var(--accent-ink) }
+.farm-actions button:last-child:hover, .farm-picker .farm-done:hover { background: var(--accent-primary-hover) }
 .farm-picker .farm-done, .farm-warning { position: absolute; left: 50%; transform: translateX(-50%) }
 .farm-picker .farm-done { top: 10px; padding-inline: 20px }
-.farm-warning { top: 12px; width: calc(100% - 124px); background: #fffaf1; padding: 8px; border-radius: 8px; font-size: 12px }
+.farm-warning { top: 12px; width: calc(100% - 124px); background: var(--bg-surface); color: var(--text-secondary); border: 1px solid var(--border-subtle); padding: 8px; border-radius: 8px; font-size: 12px }
 .is-expanded .farm-warning { top: 60px }
 @media (max-width: 520px) {
   .farm-picker .leaflet-control-attribution { font-size: 9px }

@@ -160,7 +160,7 @@ export default function KisanVaniVoiceAction() {
           </div>
           <button
             onClick={reconnect}
-            className="px-3 py-1.5 bg-canopy text-white rounded-lg hover:bg-canopy-hover transition-colors"
+            className="px-3 py-1.5 bg-canopy text-accent-ink rounded-lg hover:bg-canopy-hover transition-colors"
           >
             {t('kisanVani.reconnect')}
           </button>
@@ -187,9 +187,9 @@ export default function KisanVaniVoiceAction() {
                 <div
                   className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 num-tabular ${
                     isDone
-                      ? 'bg-canopy text-white'
+                      ? 'bg-canopy text-accent-ink'
                       : isActive
-                      ? 'bg-terracotta text-white'
+                      ? 'bg-terracotta text-accent-ink'
                       : 'bg-oat text-muted'
                   }`}
                 >
@@ -213,8 +213,8 @@ export default function KisanVaniVoiceAction() {
               aria-label={recording ? t('kisanVani.stopRecording') : t('kisanVani.startRecording')}
               className={`w-28 h-28 mx-auto rounded-full flex items-center justify-center transition-all duration-200 ease-tactile border ${
                 recording
-                  ? 'bg-status-dispute text-white border-status-dispute shadow-plane-2'
-                  : 'bg-canopy hover:bg-canopy-hover text-white border-canopy shadow-plane-2 hover:-translate-y-0.5'
+                  ? 'bg-status-dispute text-accent-ink border-status-dispute shadow-plane-2'
+                  : 'bg-canopy hover:bg-canopy-hover text-accent-ink border-canopy shadow-plane-2 hover:-translate-y-0.5'
               }`}
             >
               {processing && !recording ? (
@@ -237,12 +237,11 @@ export default function KisanVaniVoiceAction() {
                     width="6"
                     height={recording ? h : 8}
                     rx="3"
-                    fill={recording ? '#1B4332' : '#E4E2DA'}
                     className={recording ? 'voice-wave-bar' : ''}
                     style={
                       recording
-                        ? { animationDelay: `${i * 75}ms`, transformBox: 'fill-box' }
-                        : { transition: 'all 200ms ease' }
+                        ? { fill: 'var(--accent-primary)', animationDelay: `${i * 75}ms`, transformBox: 'fill-box' }
+                        : { fill: 'rgb(var(--hairline))', transition: 'all 200ms ease' }
                     }
                   />
                 ))}
@@ -368,7 +367,7 @@ export default function KisanVaniVoiceAction() {
                 <span
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                     executionStatus.riskLevel === 'HIGH'
-                      ? 'bg-red-50 text-status-dispute border-red-200'
+                      ? 'bg-status-dispute-tint text-status-dispute border-status-dispute/25'
                       : 'bg-canopy-tint text-status-verified border-status-verified/20'
                   }`}
                 >
@@ -449,7 +448,7 @@ export default function KisanVaniVoiceAction() {
             )}
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-status-dispute font-semibold">
+              <div className="p-3 bg-status-dispute-tint border border-status-dispute/25 rounded-xl text-xs text-status-dispute font-semibold">
                 <span role="alert">{error}</span>
               </div>
             )}
@@ -458,7 +457,7 @@ export default function KisanVaniVoiceAction() {
           {(audioPlaying || lastSpokenReply || transcript) && (
             <Card variant="oat" padding="sm" className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${audioPlaying ? 'bg-canopy text-white' : 'bg-surface border border-hairline text-canopy'}`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${audioPlaying ? 'bg-canopy text-accent-ink' : 'bg-surface border border-hairline text-canopy'}`}>
                   <Volume2 className="w-4 h-4" strokeWidth={1.75} />
                 </div>
                 <div>

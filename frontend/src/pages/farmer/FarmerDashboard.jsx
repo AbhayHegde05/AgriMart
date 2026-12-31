@@ -198,7 +198,7 @@ export default function FarmerDashboard() {
       Accepted: { labelKey: 'status.accepted', color: 'text-canopy bg-canopy-tint border-canopy/20', icon: CheckCircle2 },
       Dispatched: { labelKey: 'status.dispatched', color: 'text-loam bg-oat border-hairline', icon: Truck },
       Completed: { labelKey: 'status.completed', color: 'text-status-verified bg-canopy-tint border-status-verified/20', icon: CheckCircle2 },
-      Disputed: { labelKey: 'status.disputed', color: 'text-status-dispute bg-red-50 border-red-200', icon: AlertTriangle },
+      Disputed: { labelKey: 'status.disputed', color: 'text-status-dispute bg-status-dispute-tint border-status-dispute/25', icon: AlertTriangle },
     }
     return configs[status] || { label: status, color: 'text-loam bg-oat border-hairline', icon: Package }
   }
@@ -274,7 +274,7 @@ export default function FarmerDashboard() {
               {/* KisanVani Entry Card */}
               <div className="lg:col-span-4 bg-oat border border-hairline p-5 rounded-2xl space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-canopy text-white flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-canopy text-accent-ink flex items-center justify-center shrink-0">
                     <Mic className="w-5 h-5" strokeWidth={1.75} />
                   </div>
                   <div>
@@ -437,15 +437,15 @@ export default function FarmerDashboard() {
               <div className="space-y-3">
                 <Link
                   to="/farmer/kisan-vani"
-                  className="plane-1 plane-interactive p-4 flex items-center justify-between bg-canopy text-white border-canopy"
+                  className="plane-1 plane-interactive p-4 flex items-center justify-between bg-canopy text-accent-ink border-canopy"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-white/15 rounded-xl flex items-center justify-center">
+                    <div className="w-10 h-10 bg-accent-ink/15 rounded-xl flex items-center justify-center">
                       <Mic className="w-5 h-5" strokeWidth={1.75} />
                     </div>
                     <div>
                       <p className="font-semibold text-sm">{t('dashboard.voiceActionTitle')}</p>
-                      <p className="text-xs text-white/80">{t('dashboard.voiceActionDesc')}</p>
+                      <p className="text-xs text-accent-ink/80">{t('dashboard.voiceActionDesc')}</p>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
@@ -568,7 +568,7 @@ export default function FarmerDashboard() {
                         </div>
                         <Link
                           to="/farmer/dispatch"
-                          className="px-3 py-1.5 bg-canopy hover:bg-canopy-hover text-white rounded-xl text-xs font-semibold transition-colors"
+                          className="px-3 py-1.5 bg-canopy hover:bg-canopy-hover text-accent-ink rounded-xl text-xs font-semibold transition-colors"
                         >
                           {t('dashboard.dispatchAction')}
                         </Link>

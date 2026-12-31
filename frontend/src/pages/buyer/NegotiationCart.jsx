@@ -7,6 +7,8 @@ import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
 import { CropImage, GradeBadge } from '../../components/ui'
+import { fetchPaymentConfig } from '../../lib/paymentsApi'
+import { payOrderWithRazorpay } from '../../lib/razorpayCheckout'
 import { fetchNegotiationSuggestion } from '../../lib/marketApi'
 import { negotiationDisplay } from '../../lib/negotiation'
 import {
@@ -22,7 +24,8 @@ import {
 function NegotiationCart() {
   const { t, i18n } = useTranslation(['buyer', 'common'])
   const { t: td } = useTranslation('data')
-  const { user } = useAuth()
+  const { user, isDemo } = useAuth()
+  const [gateway, setGateway] = useState(null)
   const toast = useToast()
   const navigate = useNavigate()
 
@@ -33,52 +36,18 @@ function NegotiationCart() {
   const [negotiations, setNegotiations] = useState({})
 
   useEffect(() => {
-    loadCart()
-  }, [user?.id])
-
-  const loadCart = async () => {
+    let active = true
     setLoading(true)
-    const localItems = readOrderCache('agrimart_cart_items')
-    try {
-      let remoteItems = []
-      if (user?.id) {
-        const { data, error } = await supabase
-          .from('orders')
-          .select('*, produce_listings(*), farmers(*)')
-          .eq('buyer_id', user.id)
-          .eq('status', 'Pending')
-          .abortSignal(AbortSignal.timeout(5000))
-
-        if (!error && data) {
-          remoteItems = data.map(normalizeOrder).map(row => ({
-            id: row.listing_id || row.id,
-            order_id: row.id,
-            farmer_id: row.farmer_id,
-            crop_type: row.produce_listings?.crop_type || t('common:defaults.produce'),
-            price: row.price,
-            qty: Number(row.qty || 1),
-            qty_avail: row.produce_listings?.qty_avail || 500,
-            ai_grade: row.produce_listings?.ai_grade || 'A',
-            district: row.farmers?.district || t('common:defaults.karnataka'),
-            farmer_name: row.farmers?.full_name || t('common:defaults.verifiedFarmer'),
-            from_db: true
-          }))
-        }
+    setCartItems(readOrderCache('agrimart_cart_items').filter(item =>
+      !item.buyer_id || item.buyer_id === user?.id))
+    fetchPaymentConfig().then(config => {
+      if (active) {
+        setGateway(config)
+        setLoading(false)
       }
-
-      const merged = [...localItems]
-      remoteItems.forEach(r => {
-        if (!merged.some(m => String(m.listing_id ?? m.id) === String(r.id))) {
-          merged.push(r)
-        }
-      })
-      setCartItems(merged)
-    } catch {
-      setCartItems(localItems)
-    } finally {
-      setLoading(false)
-    }
-  }
+    })
+    return () => { active = false }
+  }, [user?.id])
 
   const updateItemQty = (itemId, nextQty) => {
     const updated = cartItems.map(item => {
@@ -98,7 +67,7 @@ function NegotiationCart() {
   }
 
   const subtotal = cartItems.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0)
-  const platformFee = Math.round(subtotal * 0.015)
+  const platformFee = isDemo ? Math.round(subtotal * 0.015) : 0
   const total = subtotal + platformFee
 
   const ensureNegotiationState = (item) => {
@@ -141,13 +110,37 @@ function NegotiationCart() {
     }
   }
 
-  const handleLockEscrow = async () => {
-    if (cartItems.length === 0) {
-      toast.warning(t('common:cart.cartEmpty'))
-      return
-    }
+  const checkout = async () => {
+    if (submitting || !cartItems.length) return
     setSubmitting(true)
     try {
+      if (!isDemo) {
+        if (!gateway?.enabled || !user?.id) return toast.error(t('orders.gatewayUnavailable'))
+        for (const [index, item] of cartItems.entries()) {
+          // The database computes total_amt from the listing price and quantity.
+          const { data: order, error } = await supabase.from('orders')
+            .insert({ buyer_id: user.id, listing_id: item.listing_id ?? item.id,
+              qty: item.qty, status: 'Pending' })
+            .select('id,total_amt').single()
+          if (error || !order?.id) throw new Error('Order creation failed')
+
+          // Once persisted, retries belong in Active Orders, including on dismissal.
+          const remaining = cartItems.slice(index + 1)
+          setCartItems(remaining)
+          localStorage.setItem('agrimart_cart_items', JSON.stringify(remaining))
+          if (Math.round(order.total_amt * 100) !== Math.round(item.price * item.qty * 100)) {
+            toast.warning(t('orders.priceChanged'))
+            return navigate('/buyer/orders')
+          }
+          const result = await payOrderWithRazorpay(order, { prefill: { email: user.email || '' } })
+          if (result?.status !== 'paid') {
+            if (result?.status !== 'dismissed') toast.error(t('orders.paymentFailed'))
+            return navigate('/buyer/orders')
+          }
+        }
+        toast.success(t('orders.paymentSuccess'))
+        return navigate('/buyer/orders')
+      }
       const activeRaw = localStorage.getItem('agrimart_active_orders')
       const existingActive = activeRaw ? JSON.parse(activeRaw) : []
 
@@ -155,7 +148,7 @@ function NegotiationCart() {
       for (const item of cartItems) {
         const listingId = item.listing_id ?? item.id
         const orderAmt = Number(item.price) * Number(item.qty)
-        let orderPayload = {
+        const orderPayload = {
           id: `ORD-${Date.now().toString().slice(-5)}-${Math.floor(Math.random() * 90 + 10)}`,
           buyer_id: user?.id || 'demo-buyer',
           farmer_id: item.farmer_id || 'demo-farmer',
@@ -171,33 +164,6 @@ function NegotiationCart() {
           created_at: new Date().toISOString()
         }
 
-        if (user?.id && !String(listingId).startsWith('cat-') && !String(listingId).startsWith('local-')) {
-          try {
-            const { data: inserted, error: insertError } = await supabase
-              .from('orders')
-              .insert({
-                buyer_id: user.id,
-                farmer_id: item.farmer_id,
-                listing_id: listingId,
-                qty: Number(item.qty),
-                total_amt: orderAmt,
-                status: 'Pending'
-              })
-              .select()
-              .single()
-
-            if (!insertError && inserted?.id) {
-              orderPayload = {
-                ...orderPayload,
-                id: inserted.id,
-                status: inserted.status || 'Pending',
-                created_at: inserted.created_at || orderPayload.created_at
-              }
-            }
-          } catch {
-            // Keep localStorage order continuity
-          }
-        }
         createdOrders.push(normalizeOrder(orderPayload))
       }
 
@@ -365,7 +331,7 @@ function NegotiationCart() {
                   <div className="inline-flex items-center border border-hairline rounded-lg bg-canvas">
                     <button
                       type="button"
-                      onClick={() => updateItemQty(item.id, Number(item.qty) - 10)}
+                      disabled={submitting} onClick={() => updateItemQty(item.id, Number(item.qty) - 10)}
                       aria-label={t('common:cart.decreaseQty')}
                       className="p-2 text-muted hover:text-loam"
                     >
@@ -376,7 +342,7 @@ function NegotiationCart() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => updateItemQty(item.id, Number(item.qty) + 10)}
+                      disabled={submitting} onClick={() => updateItemQty(item.id, Number(item.qty) + 10)}
                       aria-label={t('common:cart.increaseQty')}
                       className="p-2 text-muted hover:text-loam"
                     >
@@ -393,7 +359,7 @@ function NegotiationCart() {
 
                   <button
                     type="button"
-                    onClick={() => removeItem(item.id)}
+                    disabled={submitting} onClick={() => removeItem(item.id)}
                     aria-label={t('common:cart.removeItem')}
                     className="p-2 rounded-lg text-muted hover:text-status-dispute hover:bg-status-dispute/10 transition-colors"
                   >
@@ -436,8 +402,8 @@ function NegotiationCart() {
 
             <button
               type="button"
-              onClick={handleLockEscrow}
-              disabled={submitting}
+              onClick={checkout}
+              disabled={submitting || (!isDemo && !gateway?.enabled)}
               className="w-full btn-canopy py-3 text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {submitting ? (
@@ -448,13 +414,14 @@ function NegotiationCart() {
               ) : (
                 <>
                   <Lock className="w-4 h-4" strokeWidth={1.75} />
-                  <span>{t('common:cart.lockEscrow')}</span>
+                  <span>{isDemo ? t('common:cart.lockEscrow') : t('orders.payWithRazorpay')}</span>
                 </>
               )}
             </button>
 
             <p className="text-[11px] text-muted leading-relaxed">
-              {t('common:cart.escrowNote')}
+              {isDemo ? t('common:cart.escrowNote') : !gateway?.enabled ? t('orders.gatewayUnavailable') : t('orders.checkoutNote')}
+              {!isDemo && gateway?.key_id?.startsWith('rzp_test_') && <strong className="block mt-1 text-canopy">{t('orders.testMode')}</strong>}
             </p>
           </div>
         </div>

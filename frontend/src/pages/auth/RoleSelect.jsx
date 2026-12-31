@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
+import { usePortalTheme } from '../../components/theme/PortalThemeProvider'
 import { Tractor, Building2, CheckCircle2, Loader2, Sprout } from 'lucide-react'
 
 export default function RoleSelect() {
   const { t } = useTranslation('common')
   const { user, profile, loading, createProfile, signOut } = useAuth()
+  // Selecting a mode previews its portal theme across the whole viewport.
+  const { setPreviewPortal } = usePortalTheme()
 
   const [selectedRole, setSelectedRole] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -53,7 +56,7 @@ export default function RoleSelect() {
           <button
             disabled={saving}
             aria-pressed={selectedRole === 'farmer'}
-            onClick={() => setSelectedRole('farmer')}
+            onClick={() => { setSelectedRole('farmer'); setPreviewPortal('farmer') }}
             className={`p-5 rounded-xl border text-center transition-all ${
               selectedRole === 'farmer'
                 ? 'border-canopy bg-canopy-tint'
@@ -71,7 +74,7 @@ export default function RoleSelect() {
           <button
             disabled={saving}
             aria-pressed={selectedRole === 'buyer'}
-            onClick={() => setSelectedRole('buyer')}
+            onClick={() => { setSelectedRole('buyer'); setPreviewPortal('buyer') }}
             className={`p-5 rounded-xl border text-center transition-all ${
               selectedRole === 'buyer'
                 ? 'border-canopy bg-canopy-tint'

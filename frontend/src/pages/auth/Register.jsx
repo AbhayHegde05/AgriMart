@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../hooks/useAuth'
+import { usePortalTheme } from '../../components/theme/PortalThemeProvider'
 import {
   Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, ArrowRight,
   Loader2, AlertCircle, Tractor, Building2, ShieldCheck
@@ -15,6 +16,8 @@ export default function Register() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { signUp, loading: initializing } = useAuth()
+  // Selecting a mode previews its portal theme across the whole viewport.
+  const { setPreviewPortal } = usePortalTheme()
 
   const [role, setRole] = useState(searchParams.get('role') === 'farmer' ? 'farmer' : 'buyer')
   const [identifier, setIdentifier] = useState('')
@@ -73,7 +76,7 @@ export default function Register() {
         <div className="plane-1 p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-canopy rounded-xl flex items-center justify-center">
-              <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
+              <Sprout className="w-5 h-5 text-accent-ink" strokeWidth={1.75} />
             </div>
             <div>
               <h1 className="font-display text-xl font-semibold text-loam leading-none">AgriMart</h1>
@@ -92,7 +95,7 @@ export default function Register() {
               type="button"
               disabled={busy}
               aria-pressed={role === 'farmer'}
-              onClick={() => setRole('farmer')}
+              onClick={() => { setRole('farmer'); setPreviewPortal('farmer') }}
               className={`p-4 rounded-xl border text-left transition-all ${
                 role === 'farmer'
                   ? 'border-canopy bg-canopy-tint'
@@ -108,7 +111,7 @@ export default function Register() {
               type="button"
               disabled={busy}
               aria-pressed={role === 'buyer'}
-              onClick={() => setRole('buyer')}
+              onClick={() => { setRole('buyer'); setPreviewPortal('buyer') }}
               className={`p-4 rounded-xl border text-left transition-all ${
                 role === 'buyer'
                   ? 'border-canopy bg-canopy-tint'
@@ -122,7 +125,7 @@ export default function Register() {
           </div>
 
           {error && (
-            <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-status-dispute text-sm">
+            <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-status-dispute-tint border border-status-dispute/25 rounded-xl text-status-dispute text-sm">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
               <span>{error}</span>
             </div>

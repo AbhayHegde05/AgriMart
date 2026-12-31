@@ -2,6 +2,7 @@ import { useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Loader2 } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { usePortalTheme } from '../theme/PortalThemeProvider'
 
 export function Modal({
   isOpen,
@@ -30,6 +31,8 @@ export function Modal({
     }
   }, [isOpen, handleKeyDown])
 
+  const { portal } = usePortalTheme()
+
   if (!isOpen) return null
 
   const sizes = {
@@ -41,9 +44,9 @@ export function Modal({
   }
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div data-portal={portal} className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-loam/45 transition-opacity"
+        className="fixed inset-0 bg-scrim/50 transition-opacity"
         onClick={closeOnOverlay ? onClose : undefined}
         aria-hidden="true"
       />
@@ -112,8 +115,8 @@ export function ConfirmModal({
         <button
           onClick={onConfirm}
           disabled={loading}
-          className={`px-4 py-2 text-sm font-semibold text-white rounded-xl ${
-            variant === 'danger' ? 'bg-status-dispute hover:bg-red-900' :
+          className={`px-4 py-2 text-sm font-semibold text-accent-ink rounded-xl ${
+            variant === 'danger' ? 'bg-status-dispute hover:opacity-90' :
             variant === 'success' ? 'bg-status-verified hover:bg-canopy' :
             'bg-canopy hover:bg-canopy-hover'
           } disabled:opacity-50`}

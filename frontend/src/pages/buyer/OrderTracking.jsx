@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useToast } from '../../components/ui/Toast'
+import { paymentStatus } from '../../lib/payments'
 import { normalizeOrder, readOrderCache } from '../../lib/orderData'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
@@ -19,6 +20,7 @@ import {
   translateHarvestDate,
   translateDataValue,
   formatLocalizedNumber,
+  formatLocalizedDate,
 } from '../../lib/i18nData'
 import {
   ArrowLeft, CheckCircle2, Truck, Lock, MapPin, Phone, ShieldCheck, Clock,
@@ -36,7 +38,7 @@ function OrderTracking() {
   const [loading, setLoading] = useState(true)
   const [invoice, setInvoice] = useState(null)
   const [invoiceLoading, setInvoiceLoading] = useState(false)
-  const { user } = useAuth()
+  const { user, isDemo } = useAuth()
   const toast = useToast()
   const [disputeOpen, setDisputeOpen] = useState(false)
   const [disputeReason, setDisputeReason] = useState('')
@@ -108,7 +110,7 @@ function OrderTracking() {
       try {
         const { data, error } = await supabase
           .from('orders')
-          .select('*, produce_listings(crop_type, price), farmers(full_name, district, phone)')
+          .select('*, produce_listings(crop_type, price), farmers(full_name, district, phone), transactions(status, paid_at, razorpay_payment_id)')
           .eq('id', orderId)
           .single()
 
@@ -120,7 +122,7 @@ function OrderTracking() {
             qty: order.qty,
             total_amt: order.total_amt,
             status: data.status || 'Dispatched',
-            escrow_status: data.status === 'Completed' ? 'Released' : 'Locked',
+            escrow_status: paymentStatus(data.transactions),
             district: data.farmers?.district || 'Kolar',
             farmer_name: data.farmers?.full_name || 'Ramesh Gowda',
             farmer_phone: data.farmers?.phone || '+91 98450 22190'
@@ -131,6 +133,7 @@ function OrderTracking() {
         // Fall back to local cache below
       }
 
+      if (!isDemo) return setOrder(null)
       const localOrders = readOrderCache('agrimart_active_orders')
       const localMatch = localOrders.find(o => String(o.id) === String(orderId))
 
@@ -158,6 +161,8 @@ function OrderTracking() {
   if (loading) {
     return <div className="plane-1 p-10 text-center text-sm text-muted">{t('tracking.loading')}</div>
   }
+
+  if (!order) return <Link to="/buyer/orders">{t('orders.loadFailed')} {t('tracking.backToOrders')}</Link>
 
   const currentIdx = Math.max(0, TIMELINE_STEPS.findIndex(s => s.toLowerCase() === String(order?.status || 'Dispatched').toLowerCase()))
 
@@ -224,7 +229,7 @@ function OrderTracking() {
                   <div className="flex flex-col items-center">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center border ${
                       done
-                        ? 'bg-canopy text-white border-canopy'
+                        ? 'bg-canopy text-accent-ink border-canopy'
                         : 'bg-oat text-muted border-hairline'
                     }`}>
                       <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
@@ -236,7 +241,7 @@ function OrderTracking() {
                   <div className="pb-4">
                     <div className="flex items-center gap-2">
                       <h3 className={`text-sm font-semibold ${done ? 'text-loam' : 'text-muted'}`}>
-                        {t(`tracking.steps.${stepKey}.title`)}
+                        {idx === 0 && order.escrow_status === 'Pending' ? translateStatus('Pending') : t(`tracking.steps.${stepKey}.title`)}
                       </h3>
                       {active && (
                         <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-canopy-tint text-canopy">
@@ -244,7 +249,7 @@ function OrderTracking() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-muted mt-1">{t(`tracking.steps.${stepKey}.desc`)}</p>
+                    <p className="text-xs text-muted mt-1">{idx === 0 && order.escrow_status === 'Pending' ? t('orders.checkoutNote') : t(`tracking.steps.${stepKey}.desc`)}</p>
                   </div>
                 </div>
               )
@@ -259,7 +264,7 @@ function OrderTracking() {
               <div className="flex items-center gap-2.5 text-canopy">
                 <Truck className="w-5 h-5" strokeWidth={1.75} />
                 <h2 className="font-display text-lg font-semibold text-loam">{t('tracking.liveTitle')}</h2>
-                <StatusBadge status={transport.dispatch} size="sm" />
+                <StatusBadge status={Number.isNaN(Date.parse(transport.dispatch || '')) ? transport.dispatch : formatLocalizedDate(transport.dispatch, i18n.language)} size="sm" />
               </div>
               <LiveTransportMap latestLocation={transport.latest_location} locations={transport.locations} />
               <div className="space-y-2.5 text-sm">

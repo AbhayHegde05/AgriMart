@@ -72,6 +72,11 @@ function coordsFor(text) {
 }
 
 function DeliveryTracker() {
+  // Live schema stores dispatch as a timestamp; older rows may carry text.
+  const dispatchLabel = (value) => {
+    if (!value) return ''
+    return Number.isNaN(Date.parse(value)) ? value : formatLocalizedDate(value, i18n.language)
+  }
   const { t, i18n } = useTranslation(['common', 'buyer'])
   const { t: td } = useTranslation('data')
   const toast = useToast()
@@ -299,7 +304,7 @@ function DeliveryTracker() {
                   </span>
                   {d.transport?.dispatch && (
                     <span className="block text-[11px] text-canopy font-medium mt-1">
-                      {t('buyer:tracking.liveTitle')} · {d.transport.dispatch}
+                      {t('buyer:tracking.liveTitle')} · {dispatchLabel(d.transport.dispatch)}
                     </span>
                   )}
                 </button>
@@ -315,7 +320,7 @@ function DeliveryTracker() {
               <h2 className="font-display text-lg font-semibold text-loam flex items-center gap-2.5">
                 <Truck className="w-5 h-5 text-canopy" strokeWidth={1.75} />
                 {t('buyer:tracking.liveTitle')}
-                {transport?.dispatch && <StatusBadge status={transport.dispatch} size="sm" />}
+                {transport?.dispatch && <StatusBadge status={dispatchLabel(transport.dispatch)} size="sm" />}
                 {demoMode && (
                   <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-oat text-muted">
                     {t('common:trackDelivery.demoBadge')}
@@ -431,7 +436,7 @@ function DeliveryTracker() {
                     <div className="flex items-center w-full">
                       <div className={`h-0.5 flex-1 ${idx === 0 ? 'bg-transparent' : done ? 'bg-canopy' : 'bg-hairline'}`} />
                       <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center border ${
-                        done ? 'bg-canopy text-white border-canopy' : 'bg-oat text-muted border-hairline'
+                        done ? 'bg-canopy text-accent-ink border-canopy' : 'bg-oat text-muted border-hairline'
                       }`}>
                         <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
                       </div>

@@ -21,7 +21,7 @@ export function Badge({ children, variant = 'default', size = 'md', className = 
     primary: 'bg-canopy-tint text-canopy border border-canopy/15',
     success: 'bg-canopy-tint text-status-verified border border-status-verified/20',
     warning: 'bg-terracotta-tint text-status-escrow border border-terracotta/25',
-    danger: 'bg-red-50 text-status-dispute border border-red-200',
+    danger: 'bg-status-dispute-tint text-status-dispute border border-status-dispute/25',
     info: 'bg-oat text-canopy border border-hairline',
     farmer: 'bg-canopy-tint text-canopy border border-canopy/20',
     outline: 'bg-transparent border border-hairline text-muted',

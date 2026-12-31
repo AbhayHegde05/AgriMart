@@ -10,8 +10,13 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.error('Required: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY')
 }
 
+// Fall back to harmless placeholders so a missing env var degrades to
+// offline/demo data instead of crashing the whole app at import time.
+const effectiveUrl = supabaseUrl || 'https://placeholder.supabase.co'
+const effectiveKey = supabaseAnonKey || 'placeholder-anon-key'
+
 // Enhanced Supabase client with retry logic and better error handling
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(effectiveUrl, effectiveKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,

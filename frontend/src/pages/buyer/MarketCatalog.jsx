@@ -436,7 +436,7 @@ function MarketCatalog() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-canopy text-white'
+                    ? 'bg-canopy text-accent-ink'
                     : 'bg-oat text-muted hover:text-loam'
                 }`}
               >

@@ -61,7 +61,7 @@ export default function Verify() {
         </div>
 
         {error && (
-          <div className="p-3 bg-red-50 border border-red-200 text-status-dispute rounded-xl text-sm">
+          <div className="p-3 bg-status-dispute-tint border border-status-dispute/25 text-status-dispute rounded-xl text-sm">
             {error}
           </div>
         )}

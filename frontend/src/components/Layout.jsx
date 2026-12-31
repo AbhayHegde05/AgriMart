@@ -6,9 +6,11 @@ import { useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import LanguageSwitcher from './ui/LanguageSwitcher'
 import Notifications from './ui/Notifications'
+import { PortalBackground, PortalModeSwitcher, usePortalTheme } from './theme/PortalThemeProvider'
 
 export default function Layout() {
   const { t } = useTranslation('common')
+  const { portal } = usePortalTheme()
   const location = useLocation()
   const { user, profile, signOut } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -27,7 +29,8 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-loam">
+    <div data-portal={portal} className="min-h-screen bg-canvas text-loam">
+      <PortalBackground portal={portal} />
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-64 bg-oat border-r border-hairline transform transition-transform duration-200 lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
@@ -38,7 +41,7 @@ export default function Layout() {
           <div className="h-16 px-5 border-b border-hairline flex items-center">
             <Link to="/" className="flex items-center gap-2.5">
               <div className="w-9 h-9 bg-canopy rounded-xl flex items-center justify-center">
-                <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
+                <Sprout className="w-5 h-5 text-accent-ink" strokeWidth={1.75} />
               </div>
               <span className="font-display text-lg font-semibold text-loam">AgriMart</span>
             </Link>
@@ -83,13 +86,13 @@ export default function Layout() {
 
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-loam/35 lg:hidden"
+          className="fixed inset-0 z-30 bg-scrim/45 lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      <main className="lg:pl-64 min-h-screen">
+      <main className="relative z-10 lg:pl-64 min-h-screen">
         <header className="sticky top-0 z-20 bg-surface border-b border-hairline">
           <div className="h-16 flex items-center justify-between px-4 sm:px-6">
             <div className="flex items-center gap-3">
@@ -105,6 +108,7 @@ export default function Layout() {
               </h1>
             </div>
             <div className="flex items-center gap-3">
+              <PortalModeSwitcher className="hidden md:inline-flex" />
               <LanguageSwitcher />
               <Notifications />
               <div className="relative">
@@ -114,7 +118,7 @@ export default function Layout() {
                   aria-label={t('nav.accountMenu')}
                 >
                   <div className="w-8 h-8 bg-canopy rounded-full flex items-center justify-center">
-                    <User className="w-4 h-4 text-white" strokeWidth={1.75} />
+                    <User className="w-4 h-4 text-accent-ink" strokeWidth={1.75} />
                   </div>
                 </button>
                 {userMenuOpen && (

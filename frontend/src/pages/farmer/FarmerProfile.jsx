@@ -235,7 +235,7 @@ export default function FarmerProfile() {
       <div className="plane-1 p-6 sm:p-7 space-y-6">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 bg-canopy rounded-2xl flex items-center justify-center shrink-0">
-            <User className="w-8 h-8 text-white" strokeWidth={1.75} />
+            <User className="w-8 h-8 text-accent-ink" strokeWidth={1.75} />
           </div>
           <div>
             <h2 className="text-xl font-semibold text-loam">{profile?.full_name || tc('profile.farmer')}</h2>
@@ -322,7 +322,7 @@ export default function FarmerProfile() {
             <p className="text-2xl font-bold text-loam num-tabular">{formatLocalizedNumber(profile?.completed_orders || 0, i18n.language)}</p>
             <p className="text-muted text-xs mt-1">{t('profile.completedOrders')}</p>
           </div>
-          <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-center">
+          <div className="p-4 bg-status-dispute-tint border border-status-dispute/25 rounded-xl text-center">
             <AlertCircle className="w-7 h-7 text-status-dispute mx-auto mb-2" strokeWidth={1.75} />
             <p className="text-2xl font-bold text-status-dispute num-tabular">{formatLocalizedNumber(profile?.disputed_orders || 0, i18n.language)}</p>
             <p className="text-muted text-xs mt-1">{t('profile.disputedOrders')}</p>

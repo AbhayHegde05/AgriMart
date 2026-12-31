@@ -43,7 +43,9 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
 
   const getMessageText = (msg) => {
     if (msg.welcome) return t(`assistant.welcome.${effectiveRole === 'buyer' ? 'buyer' : 'farmer'}`)
-    return msg.textKey ? t(msg.textKey) : msg.text
+    const raw = msg.textKey ? t(msg.textKey) : msg.text
+    // Never leak markdown/JSON formatting into the chat or speech output.
+    return String(raw || '').replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/gm, '')
   }
   const [inputQuery, setInputQuery] = useState('')
   
@@ -450,8 +452,8 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
       // Spoken confirmation for a pending mutating action.
       if (pendingActionRef.current) {
         const lower = query.toLowerCase()
-        const yesWords = ['yes', 'confirm', 'ok', 'okay', 'go ahead', 'do it', 'sure', 'हाँ', 'हां', 'कर दो', 'ठीक है', 'ಹೌದು', 'ಖಚಿತಪಡಿಸಿ', 'ಸರಿ']
-        const noWords = ['no', 'cancel', 'stop', 'नहीं', 'रद्द', 'ಇಲ್ಲ', 'ಬೇಡ']
+        const yesWords = ['yes', 'yeah', 'yep', 'yup', 'confirm', 'ok', 'okay', 'go ahead', 'do it', 'sure', 'correct', 'right', 'हाँ', 'हां', 'कर दो', 'ठीक है', 'हाँ जी', 'ಹೌದು', 'ಖಚಿತಪಡಿಸಿ', 'ಸರಿ', 'haudu', 'sari', 'haan', 'theek hai', 'kar do', 'bilkul']
+        const noWords = ['no', 'nope', 'cancel', 'stop', 'never mind', 'नहीं', 'रद्द', 'ಇಲ್ಲ', 'ಬೇಡ', 'bedaa', 'beda', 'nahi', 'kansel']
         const tokens = new Set(lower.split(/[^a-z\u0900-\u097F\u0C80-\u0CFF]+/).filter(Boolean))
         const matchesWord = (words) => words.some((w) => (w.includes(' ') || /[^\x00-\x7F]/.test(w) ? lower.includes(w) : tokens.has(w)))
         if (matchesWord(yesWords)) {
@@ -526,6 +528,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
         aiResponseText = t('assistant.fallbacks.general', { query: shownQuery })
       }
 
+      aiResponseText = aiResponseText.replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/gm, '').trim()
       const modelMsg = { role: 'model', text: aiResponseText, language }
       setMessages(prev => [...prev, modelMsg])
       speakText(aiResponseText)
@@ -552,7 +555,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
       {/* Floating Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-40 px-4 py-3 bg-canopy hover:bg-canopy-hover text-white rounded-full shadow-plane-2 transition-all duration-200 ease-tactile flex items-center gap-2 border border-canopy"
+        className="fixed bottom-6 right-6 z-40 px-4 py-3 bg-canopy hover:bg-canopy-hover text-accent-ink rounded-full shadow-plane-2 transition-all duration-200 ease-tactile flex items-center gap-2 border border-canopy"
       >
         <Bot className="w-5 h-5" strokeWidth={1.75} />
         <span className="hidden sm:inline font-semibold text-xs tracking-wide">{t('assistant.title')}</span>
@@ -611,8 +614,8 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
                 onClick={toggleListening}
                 className={`relative w-16 h-16 rounded-full flex items-center justify-center shadow-plane-1 transition-all duration-200 ${
                   isListening
-                    ? 'bg-status-dispute text-white'
-                    : 'bg-canopy hover:bg-canopy-hover text-white'
+                    ? 'bg-status-dispute text-accent-ink'
+                    : 'bg-canopy hover:bg-canopy-hover text-accent-ink'
                 }`}
               >
                 {isListening ? <MicOff className="w-7 h-7" strokeWidth={1.75} /> : <Mic className="w-7 h-7" strokeWidth={1.75} />}
@@ -661,7 +664,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             {effectiveRole === 'farmer' && (
               <button
                 onClick={() => handleSendQuery('list 30kg of tomato, 25rs per kg', t('assistant.agent.chipFarmer'))}
-                className="px-3 py-1 bg-canopy text-white hover:bg-canopy-hover rounded-full text-[11px] font-semibold whitespace-nowrap"
+                className="px-3 py-1 bg-canopy text-accent-ink hover:bg-canopy-hover rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
                 {t('assistant.agent.chipFarmer')}
               </button>
@@ -669,7 +672,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             {effectiveRole === 'buyer' && (
               <button
                 onClick={() => handleSendQuery('add 10kg onion to cart', t('assistant.agent.chipBuyer'))}
-                className="px-3 py-1 bg-canopy text-white hover:bg-canopy-hover rounded-full text-[11px] font-semibold whitespace-nowrap"
+                className="px-3 py-1 bg-canopy text-accent-ink hover:bg-canopy-hover rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
                 {t('assistant.agent.chipBuyer')}
               </button>
@@ -677,7 +680,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
             {effectiveRole === 'admin' && (
               <button
                 onClick={() => handleSendQuery('open verification', t('assistant.agent.chipAdmin'))}
-                className="px-3 py-1 bg-canopy text-white hover:bg-canopy-hover rounded-full text-[11px] font-semibold whitespace-nowrap"
+                className="px-3 py-1 bg-canopy text-accent-ink hover:bg-canopy-hover rounded-full text-[11px] font-semibold whitespace-nowrap"
               >
                 {t('assistant.agent.chipAdmin')}
               </button>
@@ -694,7 +697,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
                 <div
                   className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed space-y-1.5 ${
                     msg.role === 'user'
-                      ? 'bg-canopy text-white rounded-br-none'
+                      ? 'bg-canopy text-accent-ink rounded-br-none'
                       : 'bg-surface border border-hairline text-loam rounded-bl-none shadow-plane-1'
                   }`}
                 >
@@ -734,7 +737,7 @@ export default function AgriAssistant({ userRole = 'farmer' }) {
               disabled={isListening || loading}
               aria-label={t('common:actions.send')}
               onClick={() => handleSendQuery()}
-              className="p-2.5 bg-canopy hover:bg-canopy-hover text-white rounded-xl transition-colors"
+              className="p-2.5 bg-canopy hover:bg-canopy-hover text-accent-ink rounded-xl transition-colors"
             >
               <Send className="w-4 h-4" strokeWidth={1.75} />
             </button>

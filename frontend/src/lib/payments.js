@@ -63,3 +63,9 @@ export function buildCheckoutOptions({ keyId, razorpayOrderId, amountInr, orderI
     theme: { color: '#1b6542' },
   }
 }
+
+export function paymentStatus(transactions) {
+  const txn = Array.isArray(transactions) ? transactions[0] : transactions
+  if (txn?.status === 'Refunded') return 'Refunded'
+  return txn?.paid_at && txn?.razorpay_payment_id ? txn.status : 'Pending'
+}

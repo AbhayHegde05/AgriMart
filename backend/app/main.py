@@ -90,9 +90,23 @@ app.include_router(admin.router)
 
 @app.get("/health")
 async def health_check():
+    # Actually verify the database is reachable (previously this always
+    # reported healthy even with no Supabase client / dead credentials).
+    client = deps.get_supabase()
+    db_connected = False
+    db_error = None
+    if client is None:
+        db_error = "supabase client not configured"
+    else:
+        try:
+            client.table("users").select("id").limit(1).execute()
+            db_connected = True
+        except Exception as exc:  # noqa: BLE001 - surface type only, no details
+            db_error = type(exc).__name__
     return {
-        "status": "healthy",
+        "status": "healthy" if db_connected else "degraded",
         "service": "agrimart-api",
+        "database": {"connected": db_connected, "error": db_error},
         "features": {
             "payments": settings.razorpay_enabled,
             "push": settings.push_enabled,

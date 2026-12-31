@@ -190,7 +190,7 @@ export default function CropDoctor() {
                   onClick={() => { if (crop !== selectedCrop) { reset(); setSelectedCrop(crop) } }}
                   className={`px-1 break-words py-2 rounded-xl text-xs font-semibold transition-colors border ${
                     selectedCrop === crop
-                      ? 'bg-canopy text-white border-canopy'
+                      ? 'bg-canopy text-accent-ink border-canopy'
                       : 'bg-canvas border-hairline text-loam hover:bg-oat'
                   }`}
                 >
@@ -271,7 +271,7 @@ export default function CropDoctor() {
 
         <div className="lg:col-span-7 space-y-5">
           {error && (
-            <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-xs text-status-dispute font-semibold">
+            <div className="p-4 bg-status-dispute-tint border border-status-dispute/25 rounded-xl text-xs text-status-dispute font-semibold">
               {t(error)}
             </div>
           )}

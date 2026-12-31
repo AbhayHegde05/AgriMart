@@ -33,8 +33,8 @@ export function Dropdown({ trigger, items, align = 'right', className = '' }) {
     <div
       ref={dropdownRef}
       className={cn(
-        'fixed z-50 mt-2 min-w-[180px] bg-white rounded-xl border border-gray-200 shadow-lg',
-        'animate-fade-in',
+        'fixed z-50 mt-2 min-w-[180px] bg-surface rounded-xl border border-hairline shadow-plane-2',
+        'animate-reveal',
         align === 'right' && 'right-0',
         align === 'left' && 'left-0',
         className
@@ -52,16 +52,16 @@ export function Dropdown({ trigger, items, align = 'right', className = '' }) {
             disabled={item.disabled}
             className={cn(
               'w-full px-4 py-2.5 text-sm text-left transition-colors',
-              'focus:outline-none focus:bg-gray-50',
-              item.disabled ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-50',
-              item.danger && 'text-red-600 hover:bg-red-50'
+              'focus:outline-none focus:bg-oat',
+              item.disabled ? 'text-muted/70 cursor-not-allowed' : 'text-loam hover:bg-oat',
+              item.danger && 'text-status-dispute hover:bg-status-dispute-tint'
             )}
             role="menuitem"
             tabIndex={-1}
           >
             {item.icon && <span className="inline-flex w-5 h-5 mr-2">{item.icon}</span>}
             {item.label}
-            {item.shortcut && <span className="ml-auto text-xs text-gray-400">{item.shortcut}</span>}
+            {item.shortcut && <span className="ml-auto text-xs text-muted/70">{item.shortcut}</span>}
           </button>
         ))}
       </div>

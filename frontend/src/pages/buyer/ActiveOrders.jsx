@@ -1,6 +1,7 @@
 // Buyer Portal — Active Orders & Escrow Release Manager
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { paymentStatus } from '../../lib/payments'
 import { normalizeOrder, readOrderCache } from '../../lib/orderData'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabaseClient'
@@ -52,7 +53,7 @@ const DEMO_ORDERS = [
 function ActiveOrders() {
   const { t, i18n } = useTranslation(['buyer', 'common'])
   const { t: td } = useTranslation('data')
-  const { user } = useAuth()
+  const { user, isDemo } = useAuth()
   const toast = useToast()
   const navigate = useNavigate()
   const [reorderingId, setReorderingId] = useState(null)
@@ -98,17 +99,22 @@ function ActiveOrders() {
   const fetchOrders = async () => {
     setLoading(true)
     try {
-      const localOrders = readOrderCache('agrimart_active_orders')
+      if (isDemo) {
+        const cached = readOrderCache('agrimart_active_orders')
+        setOrders(cached.length ? cached : DEMO_ORDERS)
+        return
+      }
 
       let remoteOrders = []
       if (user?.id) {
         const { data, error } = await supabase
           .from('orders')
-          .select('*, produce_listings(crop_type, price), farmers(full_name, district)')
+          .select('*, produce_listings(crop_type, price), farmers(full_name, district), transactions(status, paid_at, razorpay_payment_id)')
           .eq('buyer_id', user.id)
           .order('created_at', { ascending: false })
 
-        if (!error && data) {
+        if (error) throw error
+        if (data) {
           remoteOrders = data.map(normalizeOrder).map(row => ({
             id: row.id,
             listing_id: row.listing_id || data.find((d) => String(d.id) === String(row.id))?.listing_id || null,
@@ -117,7 +123,7 @@ function ActiveOrders() {
             price_per_kg: row.produce_listings?.price || Math.round(row.total_amt / (row.qty || 1)),
             total_amt: row.total_amt,
             status: row.status || 'Pending',
-            escrow_status: row.status === 'Completed' ? 'Released' : 'Locked',
+            escrow_status: paymentStatus(row.transactions),
             district: row.farmers?.district || t('common:defaults.karnataka'),
             farmer_name: row.farmers?.full_name || t('common:defaults.verifiedFarmer'),
             created_at: row.created_at
@@ -125,21 +131,21 @@ function ActiveOrders() {
         }
       }
 
-      const remoteIds = new Set(remoteOrders.map(ord => String(ord.id)))
-      const combined = [
-        ...remoteOrders,
-        ...localOrders.filter(ord => !remoteIds.has(String(ord.id)))
-      ]
-      setOrders(combined.length > 0 ? combined : DEMO_ORDERS)
+      setOrders(remoteOrders)
     } catch {
-      const localOrders = readOrderCache('agrimart_active_orders')
-      setOrders(localOrders.length > 0 ? localOrders : DEMO_ORDERS)
+      setOrders([])
+      toast.error(t('orders.loadFailed'))
     } finally {
       setLoading(false)
     }
   }
 
   const releaseEscrow = async (orderId) => {
+    if (!isDemo) {
+      const { error, data } = await supabase.from('orders').update({ status: 'Completed' })
+        .eq('id', orderId).eq('status', 'Dispatched').select('id').single()
+      if (error || !data) return toast.error(t('orders.loadFailed'))
+    }
     const updated = orders.map(ord =>
       String(ord.id) === String(orderId)
         ? { ...ord, status: 'Completed', escrow_status: 'Released' }
@@ -159,17 +165,6 @@ function ActiveOrders() {
       }
     } catch {
       // Ignore malformed local cache
-    }
-
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(orderId))) {
-      try {
-        await supabase
-          .from('orders')
-          .update({ status: 'Completed' })
-          .eq('id', orderId)
-      } catch {
-        // Offline / local fallback handled above
-      }
     }
 
     toast.success(t('orders.releaseToast'))
@@ -322,10 +317,10 @@ function ActiveOrders() {
                         <Truck className="w-3.5 h-3.5 text-canopy" strokeWidth={1.75} />
                         {t('orders.track')}
                       </Link>
-                      {paymentsEnabled && order.status !== 'Completed' && (
+                      {paymentsEnabled && !isDemo && order.escrow_status === 'Pending' && STATUS_STAGES.slice(0, 3).includes(order.status) && (
                         <button
                           type="button"
-                          disabled={payingOrderId === order.id}
+                          disabled={Boolean(payingOrderId)}
                           onClick={() => handlePayWithRazorpay(order)}
                           className="px-3 py-1.5 rounded-lg border border-hairline bg-oat hover:bg-hairline/60 text-xs font-medium text-loam inline-flex items-center gap-1.5 disabled:opacity-60"
                         >
@@ -335,7 +330,7 @@ function ActiveOrders() {
                           {t('orders.payWithRazorpay')}
                         </button>
                       )}
-                      {order.status !== 'Completed' && (
+                      {order.escrow_status === 'Locked' && order.status === 'Dispatched' && (
                         <button
                           type="button"
                           onClick={() => releaseEscrow(order.id)}
@@ -433,7 +428,7 @@ function ActiveOrders() {
               >
                 {t('common:actions.close')}
               </button>
-              {selectedOrder.status !== 'Completed' && (
+              {selectedOrder.escrow_status === 'Locked' && selectedOrder.status === 'Dispatched' && (
                 <button
                   type="button"
                   onClick={() => releaseEscrow(selectedOrder.id)}

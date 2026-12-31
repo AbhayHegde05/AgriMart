@@ -23,7 +23,7 @@ export function LoadingScreen({ message, showConnectionStatus = false }) {
     <div className="fixed inset-0 bg-canvas flex items-center justify-center z-50">
       <div className="text-center space-y-5 max-w-sm px-6">
         <div className="w-16 h-16 mx-auto bg-canopy rounded-2xl flex items-center justify-center shadow-plane-2">
-          <Sprout className="w-8 h-8 text-white" strokeWidth={1.75} />
+          <Sprout className="w-8 h-8 text-accent-ink" strokeWidth={1.75} />
         </div>
 
         <div>
@@ -41,7 +41,7 @@ export function LoadingScreen({ message, showConnectionStatus = false }) {
             className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
               isOnline
                 ? 'bg-canopy-tint text-canopy border-canopy/20'
-                : 'bg-red-50 text-status-dispute border-red-200'
+                : 'bg-status-dispute-tint text-status-dispute border-status-dispute/25'
             }`}
           >
             {isOnline ? (

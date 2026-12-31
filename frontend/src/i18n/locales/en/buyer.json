@@ -91,6 +91,11 @@
     "unitPrice": "Unit Price",
     "escrowAmount": "Escrow Amount",
     "confirmDeliveryRelease": "Confirm Delivery & Release Escrow",
+    "gatewayUnavailable": "Online payment is unavailable. Please try again later.",
+    "priceChanged": "The listing price changed. Review the new amount in Active Orders.",
+    "checkoutNote": "Each order opens a separate Razorpay checkout. Resume unpaid orders in Active Orders.",
+    "testMode": "Test mode · No real money will be charged.",
+    "loadFailed": "Could not access your orders. Please try again.",
     "payWithRazorpay": "Pay with Razorpay",
     "paymentSuccess": "Payment verified. Escrow locked.",
     "paymentFailed": "Payment could not be verified."
@@ -189,6 +194,15 @@
     "placeholder": "Ask about crop price forecasts, APMC spreads, or harvest supply...",
     "ask": "Ask",
     "dataLabels": {
+      "district": "District",
+      "rates": "APMC rates by mandi",
+      "trend": "Trend",
+      "best_time": "Best time to buy",
+      "tip": "Tip",
+      "arrivals_7d": "Arrivals (7 days)",
+      "arrivals_30d": "Arrivals (30 days)",
+      "avg_daily_arrival": "Daily average",
+      "markets_reporting": "Reporting mandis",
       "crop": "crop",
       "recommended_action": "recommended action",
       "estimated_savings": "estimated savings"

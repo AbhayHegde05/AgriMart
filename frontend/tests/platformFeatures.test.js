@@ -134,3 +134,11 @@ test('sentry helpers are inert without a DSN', () => {
   assert.equal(parseTracesRate('banana'), 0)
   assert.equal(parseTracesRate('7'), 1)
 })
+
+test('payment status requires a captured transaction', async () => {
+  const { paymentStatus } = await import('../src/lib/payments.js')
+  assert.equal(paymentStatus(null), 'Pending')
+  assert.equal(paymentStatus({ status: 'Locked' }), 'Pending')
+  assert.equal(paymentStatus([{ status: 'Locked', paid_at: '2026-12-31', razorpay_payment_id: 'pay_test' }]), 'Locked')
+  assert.equal(paymentStatus({ status: 'Refunded' }), 'Refunded')
+})

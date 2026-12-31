@@ -36,7 +36,8 @@ export async function payOrderWithRazorpay(order, { prefill } = {}) {
   const loaded = await loadRazorpayScript()
   if (!loaded || typeof window === 'undefined' || !window.Razorpay) return null
   const created = await createPaymentOrder(order.id)
-  if (!created?.razorpay_order_id) return null
+  if (!created?.razorpay_order_id || created.currency !== 'INR' ||
+      created.amount !== Math.round(Number(order.total_amt ?? order.total_cost) * 100)) return null
 
   return new Promise((resolve) => {
     let settled = false
@@ -44,17 +45,18 @@ export async function payOrderWithRazorpay(order, { prefill } = {}) {
     const options = buildCheckoutOptions({
       keyId: config.key_id,
       razorpayOrderId: created.razorpay_order_id,
-      amountInr: order.total_amt ?? order.total_cost,
+      amountInr: created.amount / 100,
       orderId: order.id,
       prefill,
     })
     options.handler = async (response) => {
+      if (response.razorpay_order_id !== created.razorpay_order_id) return done(null)
       const verified = await verifyPayment({
         razorpay_order_id: response.razorpay_order_id,
         razorpay_payment_id: response.razorpay_payment_id,
         razorpay_signature: response.razorpay_signature,
       })
-      done(verified ? { status: 'paid', transaction: verified, paymentId: response.razorpay_payment_id } : null)
+      done(verified?.paid_at && verified.razorpay_payment_id === response.razorpay_payment_id ? { status: 'paid', transaction: verified, paymentId: response.razorpay_payment_id } : null)
     }
     options.modal = { ondismiss: () => done({ status: 'dismissed' }) }
     try {

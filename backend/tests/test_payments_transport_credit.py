@@ -154,6 +154,10 @@ class FakeSupabase:
 
 
 class StubRazorpay:
+    def fetch_payment(self, payment_id):
+        return {"id": payment_id, "order_id": "order_test_1", "currency": "INR",
+                "amount": 280000, "status": "captured"}
+
     def create_order(self, amount, receipt, notes=None):
         return {"id": "order_test_1", "amount": to_paise(amount), "currency": "INR"}
 
@@ -284,9 +288,25 @@ def test_create_order_verify_and_refund_flow(fake, payment_settings):
     ok = client.post("/payments/verify", json={"razorpay_order_id": "order_test_1", "razorpay_payment_id": "pay_9", "razorpay_signature": sig})
     assert ok.status_code == 200 and ok.json()["razorpay_payment_id"] == "pay_9"
 
+    assert client.post("/payments/orders", json={"order_id": "o1"}).status_code == 409
     refund = client.post("/payments/refunds", json={"order_id": "o1", "reason": "damaged"})
     assert refund.status_code == 200, refund.text
     assert refund.json()["transaction"]["status"] == "Refunded"
+
+
+def test_checkout_retry_and_uncaptured_payment(fake, payment_settings, monkeypatch):
+    db = fake(BUYER)
+    _seed_order(db)
+    client.post("/payments/orders", json={"order_id": "o1"})
+    monkeypatch.setattr(StubRazorpay, "create_order", lambda *args, **kw: pytest.fail("duplicate"))
+    assert client.post("/payments/orders", json={"order_id": "o1"}).json()["razorpay_order_id"] == "order_test_1"
+    monkeypatch.setattr(StubRazorpay, "fetch_payment", lambda *args: {
+        "id": "pay_9", "order_id": "order_test_1", "currency": "INR", "amount": 280000, "status": "authorized"})
+    sig = hmac_mod.new(b"test-secret", b"order_test_1|pay_9", hashlib.sha256).hexdigest()
+    response = client.post("/payments/verify", json={"razorpay_order_id": "order_test_1",
+                           "razorpay_payment_id": "pay_9", "razorpay_signature": sig})
+    assert response.status_code == 409
+    assert not db.store["transactions"][0].get("paid_at")
 
 
 def test_payment_order_requires_buyer_ownership(fake, payment_settings):
