@@ -182,7 +182,7 @@ export default function LandingPage() {
           <a href="#home">{t('footer.backToTop')}</a>
           <div><Link to="/login">{t('footer.signIn')}</Link><Link to="/register">{t('footer.createAccount')}</Link></div>
         </div>
-        <div className="signature">AgriMart<Mark /></div>
+        <div className="signature">{t('common:appName')}<Mark /></div>
       </footer>
     </main>
   )

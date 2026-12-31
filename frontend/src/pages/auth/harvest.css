@@ -409,6 +409,11 @@
 .agrimart-home footer a:hover { text-decoration: underline }
 .signature { display: flex; align-items: center; justify-content: space-between; font-size: 22vw; line-height: 1.12; letter-spacing: -.085em }
 .signature svg { width: 18vw }
+:is(:lang(hi), :lang(kn)):is(.signature, .market-heading h1, .farm-nav .farm-logo) {
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+.signature:is(:lang(hi), :lang(kn)) { font-size: 16vw }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {

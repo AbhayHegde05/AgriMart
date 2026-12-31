@@ -116,7 +116,7 @@ export default function HarvestHero({ dashboard }) {
         <button className="menu-trigger" ref={toggle} aria-expanded={menu} aria-controls="market-nav" onClick={() => setMenu(!menu)}>
           {menu ? <X size={15}/> : <i aria-hidden="true"/>} {menu ? t('nav.close') : t('nav.menu')}
         </button>
-        <a href="#home" className="farm-logo" onClick={() => setMenu(false)}><Mark />AgriMart</a>
+        <a href="#home" className="farm-logo" onClick={() => setMenu(false)}><Mark />{t('common:appName')}</a>
         <div className="farm-nav-actions">
           <LanguageSwitcher />
           <Link to={dashboard || '/login'}>{dashboard ? t('nav.dashboard') : t('nav.signIn')}</Link>
@@ -142,7 +142,7 @@ export default function HarvestHero({ dashboard }) {
         <div className="market-sticky" style={{ backgroundImage: `url(${field})` }}>
           {hasGrowth && <TomatoPlant key={`${playback}-${reduced}`} reduced={reduced} replay={playback > 0} />}
           <div className="market-heading">
-            <h1>AgriMart</h1>
+            <h1>{t('common:appName')}</h1>
             <p className="caption">{t('hero.caption')}</p>
           </div>
           <div className="corner-note">
