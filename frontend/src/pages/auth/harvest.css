@@ -1,0 +1,484 @@
+.agrimart-home {
+  --paper: #f4ede4;
+  --ink: #374221;
+  --olive: #5c6937;
+  --line: #454d2b38;
+  --edge: clamp(18px, 1.88vw, 50px);
+  --nav: clamp(66px, 5vw, 94px);
+  --label: clamp(12px, .96vw, 19px);
+  --section: clamp(70px, 7.25vw, 160px);
+  font: 400 16px/1.2 Arial, Helvetica, sans-serif;
+  letter-spacing: -.04em;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: clip;
+}
+
+.agrimart-home :is(h1,h2,h3,p,figure,dl,blockquote) { margin: 0; color: inherit; font-family: inherit }
+.agrimart-home :is(section[id]) { scroll-margin-top: var(--nav) }
+.agrimart-home :is(a,button,input):focus-visible { outline: 2px solid currentColor; outline-offset: 5px }
+.agrimart-home :is(a, button) { -webkit-tap-highlight-color: transparent }
+.agrimart-home :is(.caption,.corner-note span,.farm-nav,.growth-controls,.seed-link,.market-down,.returning,footer .spread,thead) {
+  text-transform: uppercase;
+  letter-spacing: -.03em;
+  font-size: var(--label);
+  line-height: 1.24;
+}
+.agrimart-home .seed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .75em;
+  justify-content: center;
+  border-radius: 100px;
+  padding: 0 1.35em;
+  min-height: max(38px, 2.85vw);
+  background: #f4ede426;
+  color: var(--paper);
+  backdrop-filter: blur(15px);
+  font-size: max(12px,.88vw);
+  white-space: nowrap;
+  transition: background .3s, color .3s;
+}
+.agrimart-home .seed-link::before, .agrimart-home .seed-link::after {
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.agrimart-home .solid { background: var(--olive) }
+.agrimart-home .seed-link:hover { color: var(--ink); background: var(--paper) }
+.agrimart-home .solid:hover { background: var(--ink); color: var(--paper) }
+
+/* The three header anchors stay in place through every chapter. */
+.agrimart-home .farm-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--nav);
+  padding: 0 var(--edge);
+  color: var(--paper);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background .3s, color .3s;
+  font-size: max(12px,.88vw);
+}
+.farm-nav.on-paper { color: var(--ink); background: var(--paper); border-bottom: 1px solid var(--line) }
+.farm-nav > :is(a,button) { display: flex; align-items: center; min-height: 44px; gap: 6px }
+.farm-nav.over-grid { color: var(--ink) }
+.farm-nav .menu-trigger { text-transform: uppercase }
+.farm-nav .farm-logo {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  flex-direction: column;
+  justify-content: center;
+  text-transform: none;
+  font-size: max(13px,1.04vw);
+  gap: 0;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -.06em;
+}
+.farm-logo svg { width: max(30px,2.3vw) }
+.menu-trigger i { width: 11px; height: 11px; position: relative; transform: rotate(45deg) }
+.menu-trigger i::before,.menu-trigger i::after {
+  position: absolute;
+  content: "";
+  inset: 0 35%;
+  background: currentColor;
+  border-radius: 50%;
+}
+.menu-trigger i::after { transform: rotate(90deg) }
+.farm-nav nav {
+  position: absolute;
+  left: var(--edge);
+  top: 92%;
+  background: var(--paper);
+  color: var(--ink);
+  width: min(410px, 100% - 2 * var(--edge));
+  max-height: calc(100dvh - var(--nav) - 12px);
+  overflow: auto;
+  padding: 16px 24px 22px;
+  border-radius: 6px;
+  box-shadow: 0 8px 65px #14210530;
+  animation: market-in .35s both;
+}
+.farm-nav nav > :is(a,button) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  min-height: 45px;
+  font-size: 22px;
+  letter-spacing: -.045em;
+  text-transform: none;
+  transition: padding .25s;
+}
+.farm-nav nav > :is(a,button):hover { padding-left: 10px }
+.farm-nav nav [role=group] { margin-top: 20px }
+.farm-nav nav [role=group] button { min-height: 34px }
+
+/* A stationary camera during growth, then a small orbit around the plant. */
+.market-stage { --reveal: 0; --sweep: 0; --fill: 0; --leave: 0; height: 530svh; color: var(--paper) }
+.market-stage.with-plant { height: 655svh }
+.market-sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #525e31 center / cover;
+}
+.tomato-plant {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 89% 130% at 20% 20%,#899552 0%,#7b8847 28%,#627035 53%,#495528 85%,#424c23);
+  pointer-events: none;
+}
+.tomato-plant > * {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50%;
+  width: min(100vw, 213svh);
+  height: min(100%, 83vw);
+  max-width: none;
+  object-fit: cover;
+  object-position: 50% 100%;
+  background: center bottom / cover;
+}
+.tomato-plant .growth-film { transition: opacity .22s }
+.tomato-plant[data-moving] .growth-film { opacity: 0 }
+@media (max-aspect-ratio: 6/5) {
+  .tomato-plant > * { mask-image: linear-gradient(transparent,#000 14%) }
+}
+@media (min-aspect-ratio: 16/9) {
+  .tomato-plant > * {
+    width: 177.78svh;
+    mask-image: linear-gradient(90deg,transparent,#000 17% 83%,transparent);
+  }
+}
+.market-sticky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg,#14200980,transparent 36%), linear-gradient(#1b250d57,transparent 32%,transparent 70%,#1b250d40);
+}
+.agrimart-home .spread {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+}
+.agrimart-home h2, .market-question p {
+  font-size: clamp(40px,3.3vw,92px);
+  font-weight: 400;
+  line-height: .99;
+  letter-spacing: -.054em;
+}
+.market-heading, .growth-controls, .corner-note, .market-down, .market-question {
+  position: absolute;
+  z-index: 1;
+}
+.market-heading {
+  top: max(var(--nav), 14svh);
+  left: var(--edge);
+  animation: market-in .75s cubic-bezier(.17,.62,.2,1) both;
+}
+.market-heading h1 {
+  font-size: min(8.1vw, 15svh);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.068em;
+  margin-left: -.045em;
+}
+.market-heading .caption { margin-top: 1.25em; letter-spacing: .12em }
+.corner-note {
+  bottom: var(--edge);
+  left: var(--edge);
+  width: min(18vw,370px);
+}
+.corner-note p {
+  font-size: clamp(26px,2.35vw,55px);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  margin-bottom: .55em;
+}
+.corner-note span { display: block; max-width: 15em }
+.corner-note .seed-link { background: var(--paper); color: var(--ink); margin-top: 1.65em }
+.corner-note .seed-link:hover { color: var(--paper); background: var(--ink) }
+.growth-controls {
+  right: var(--edge);
+  top: 46%;
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+.growth-controls :is(button,span), .market-down {
+  display: inline-flex;
+  align-items: center;
+  text-transform: uppercase;
+  gap: 10px;
+  min-height: 44px;
+}
+.growth-controls :is(button,span):first-child {
+  padding: 0 1.2em;
+  border: 1px solid #f4ede481;
+  border-radius: 99px;
+  background: #29331330;
+}
+.growth-controls svg { width: 16px }
+.growth-controls button:hover { background: #f4ede41c }
+.growth-controls button + button { padding-inline: 1.2em; border-radius: 99px }
+.market-down { right: var(--edge); bottom: var(--edge) }
+.market-question {
+  top: 22%;
+  left: var(--edge);
+  max-width: 25vw;
+  transform: translateY(calc(14svh - 14svh * var(--reveal)));
+  visibility: hidden;
+}
+.market-question p { font-size: min(3.45vw,7svh); margin-bottom: .8em }
+.market-stage[data-focus]:not([data-covered]) .market-question { visibility: visible }
+.market-stage[data-focus] :is(.market-heading,.market-down,.corner-note,.growth-controls) { visibility: hidden }
+
+/* Stagger the 5 x 3 wipe from the lower right. The plant fills bottom up. */
+.trade-sequence {
+  z-index: 2;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateY(calc(-101% * var(--leave)));
+  color: var(--olive);
+}
+.trade-tiles {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+.trade-tiles i {
+  pointer-events: auto;
+  background: var(--paper);
+  border-right: 1px solid #43462020;
+  transform-origin: top;
+  transform: scaleY(clamp(0, var(--sweep) * 4 - var(--order) * .21, 1.005));
+}
+.trade-diagram {
+  position: absolute;
+  inset: 16% 0;
+  padding: 1.6vw var(--edge);
+  border-block: 1px solid #43462020;
+  display: grid;
+  grid-template-columns: 1fr 42% 1fr;
+  opacity: clamp(0, var(--fill) * 5, 1);
+}
+.trade-diagram > p {
+  font-size: min(3.45vw,7svh);
+  line-height: 1;
+  letter-spacing: -.05em;
+  transform: translateY(calc(60px - var(--fill) * 60px));
+}
+.trade-diagram > p:last-child { align-self: end; justify-self: end }
+.trade-diagram > svg { align-self: center; width: 85%; margin: auto }
+.maize { position: relative }
+.maize img { position: absolute; width: 100%; height: 100%; object-fit: contain }
+.maize img:first-child { opacity: .1 }
+.maize img:last-child { clip-path: inset(calc(100% - 100% * var(--fill)) 0 0) }
+@keyframes market-in { from { transform: translateY(28px); opacity: 0 } }
+
+/* Farmer and buyer chapters */
+.agrimart-home :is(.farm-scene,.buyer-scene) { min-height: calc(100svh - var(--nav)); position: relative }
+.farm-scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(50px,6vh,96px) var(--edge);
+  isolation: isolate;
+  color: var(--paper);
+  background: #36401d;
+  overflow: hidden;
+}
+.farm-scene img,.buyer-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.farm-scene img { z-index: -2 }
+.farm-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg,#19200894,transparent 70%),linear-gradient(transparent 60%,#15160580);
+  z-index: -1;
+}
+.agrimart-home :is(.farm-scene,.buyer-scene) h2 { font-size: clamp(42px,4.55vw,108px) }
+.chapter-copy { max-width: 26em; margin-top: 4rem }
+.chapter-copy p { max-width: 27em; margin-bottom: 2.4em }
+.chapter-copy .returning { margin-left: 1.5em; border-bottom: 1px solid }
+.buyer-scene { display: grid; grid-template-columns: 1fr 1fr }
+.buyer-scene > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(40px,6vh,96px) var(--edge);
+}
+.buyer-scene h2 { margin-top: .55em }
+.buyer-scene figure { position: relative; overflow: hidden }
+.agrimart-home .editorial {
+  padding: var(--section) var(--edge);
+  border-top: 1px solid var(--line);
+}
+.agrimart-home .editorial h2 { font-size: clamp(42px,5.5vw,132px) }
+.editorial .spread .caption { max-width: 20em; padding-top: .5em }
+.voice-story {
+  background: radial-gradient(ellipse at 78% 150%,#8a9650,transparent 60%),#343f20;
+  color: var(--paper);
+}
+.language-row { display: flex; gap: 1.75rem; margin-block: var(--section) 2em; border-bottom: 1px solid #ffffff3b }
+.language-row button { padding-block: 12px; border-bottom: 1px solid transparent; opacity: .75 }
+.language-row button[aria-pressed=true] { border-color: currentColor; opacity: 1 }
+.voice-story blockquote {
+  font-size: clamp(26px,3.25vw,68px);
+  line-height: 1.22;
+  min-height: 2.5em;
+  animation: market-in .38s both;
+}
+.voice-story blockquote[lang=kn] { letter-spacing: 0; line-height: 1.55 }
+.voice-listing { display: grid; grid-template-columns: repeat(4,1fr); gap: 1.25rem; padding-block: 2.5em }
+.voice-listing > div { border-top: 1px solid #ffffff4d; padding-top: 1em }
+.voice-listing dd, .escrow h3 { font-size: clamp(22px,2.25vw,48px); font-weight: 400; margin-top: .55em }
+.voice-story .solid { background: var(--paper); color: var(--ink) }
+.price-spread, .questions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--edge) }
+.price-spread { margin-top: var(--section); align-items: start }
+.prices table { width: 100%; text-align: right; font-size: clamp(16px,1.65vw,36px) }
+.prices :is(th,td) { font-weight: 400; padding: .8em 0; border-bottom: 1px solid var(--line) }
+.prices th:first-child { text-align: left }
+.prices button { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px }
+.prices button[aria-pressed=true] { font-weight: 600 }
+.estimate { padding-left: 8vw; font-size: clamp(17px,1.4vw,28px) }
+.estimate label { display: block }
+.estimate label span { float: right }
+.estimate input { width: 100%; accent-color: var(--olive); margin-block: .6em 1.5em; cursor: pointer }
+.estimate output { display: block; font-size: clamp(52px,5vw,124px); letter-spacing: -.07em }
+.estimate p,.questions p,.escrow p { font-size: clamp(16px,1.25vw,24px); line-height: 1.45; letter-spacing: -.02em; max-width: 32em }
+.estimate p { margin: .5em 0 1.5em }
+.escrow { color: var(--paper); background: #5b6638 }
+.escrow ol { margin-top: var(--section) }
+.escrow li {
+  display: grid;
+  grid-template-columns: 12% 48% 40%;
+  align-items: baseline;
+  border-top: 1px solid #f4ede45e;
+  padding-block: 1.7em;
+}
+.escrow h3 { margin-top: 0 }
+.questions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 15px;
+  font-size: clamp(20px,1.75vw,36px);
+  letter-spacing: -.04em;
+  padding-block: 1em;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.questions button svg { flex-shrink: 0; transition: transform .3s }
+.questions button[aria-expanded=true] svg { transform: rotate(45deg) }
+.questions p { margin-bottom: 2em }
+.agrimart-home footer { background: #293118; color: var(--paper); padding: 2.5em var(--edge) 4vw }
+.agrimart-home footer .spread { padding-bottom: 2.5em; border-bottom: 1px solid #ffffff3b }
+.agrimart-home footer .spread div { display: flex; gap: 1.3em }
+.agrimart-home footer a:hover { text-decoration: underline }
+.signature { display: flex; align-items: center; justify-content: space-between; font-size: 22vw; line-height: 1.12; letter-spacing: -.085em }
+.signature svg { width: 18vw }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .agrimart-home :is(h2,.chapter-copy,.escrow li,.price-spread) {
+      animation: market-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+    .farm-scene img,.buyer-scene img {
+      animation: dolly linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    @keyframes dolly {
+      from { transform: translateY(-5%) scale(1.12) }
+      to { transform: translateY(5%) scale(1.12) }
+    }
+  }
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 720px) {
+  .market-heading { top: calc(var(--nav) + 1svh) }
+  .market-heading h1 { font-size: min(17vw,11svh) }
+  .market-heading .caption { margin-top: .7em }
+  .corner-note { bottom: auto; top: calc(var(--nav) + 8svh + min(17vw,11svh)); width: 65% }
+  .corner-note p { font-size: clamp(21px,3.4svh,34px); margin: 0 }
+  .corner-note span { display: none }
+  .corner-note .seed-link { margin-top: 1.25em }
+  .growth-controls { top: calc(var(--nav) + 9svh + min(17vw,11svh)); font-size: 11px }
+  .growth-controls :is(button,span):first-child { padding: 0 .85em; gap: 6px }
+  .market-down { min-height: 30px }
+  .market-question { top: calc(var(--nav) + 3svh); max-width: 90vw }
+  .market-question p { font-size: min(9.4vw,6.1svh) }
+  .trade-diagram { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding-block: 1.4em }
+  .trade-diagram > p { font-size: min(8vw,5svh) }
+  .trade-diagram > svg { max-width: 36svh }
+  .agrimart-home .spread:not(footer .spread) { flex-direction: column }
+  .farm-scene .spread .caption { order: -1 }
+  .farm-scene img { object-position: 90% center }
+  .buyer-scene, .price-spread, .questions { grid-template-columns: 1fr }
+  .buyer-scene figure { min-height: 55svh }
+  .agrimart-home .buyer-scene { min-height: auto }
+  .voice-listing { grid-template-columns: 1fr 1fr }
+  .estimate { padding: 2em 0 0 }
+  .escrow li { grid-template-columns: 14% 1fr; gap: .6em }
+  .escrow p { grid-column: 2 }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 6/5) {
+  .tomato-plant > * { height: 68svh }
+  .corner-note p { display: none }
+  .corner-note .seed-link { margin-top: 0 }
+  .market-question { max-width: 70vw }
+  .market-question p { font-size: min(6vw,5svh) }
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .corner-note { width: 17vw }
+  .corner-note span { display: none }
+  .growth-controls { top: 15% }
+  .market-heading h1 { font-size: 7.8vw }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .agrimart-home { --nav: 50px }
+  .market-sticky { min-height: 310px }
+  .market-heading { top: var(--nav) }
+  .market-heading h1 { font-size: min(8vw,13svh) }
+  .market-heading .caption { margin-top: .45em }
+  .market-question { top: 23%; max-width: 25vw }
+  .market-question p { font-size: 3.5vw }
+  .trade-diagram { grid-template-columns: 1fr 36% 1fr; grid-template-rows: 1fr }
+  .growth-controls { top: var(--nav); font-size: 10px }
+  .corner-note { top: auto; bottom: var(--edge); width: 23vw }
+  .corner-note span { display: none }
+  .corner-note p { font-size: 5.4svh; margin: 0 }
+  .corner-note .seed-link { margin-top: .7em }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.agrimart-home) { scroll-behavior: auto }
+  .agrimart-home * { animation: none !important; transition: none !important }
+  .market-stage, .market-stage.with-plant { height: auto }
+  .market-sticky { position: relative }
+}

@@ -110,7 +110,7 @@ export default function FarmerDashboard() {
         ).length
         const earnings = ordersResult.data
           .filter((o) => o.status === 'Completed')
-          .reduce((sum, o) => sum + (o.total_cost || 0), 0)
+          .reduce((sum, o) => sum + Number(o.total_cost ?? o.total_amt ?? 0), 0)
 
         setStats((prev) => ({
           ...prev,
@@ -404,14 +404,14 @@ export default function FarmerDashboard() {
                             {order.produce_listings?.crop_type}
                           </span>
                           <span className="text-xs text-muted num-tabular">
-                            ({order.quantity_kg} kg)
+                            ({order.quantity_kg ?? order.qty ?? order.quantity ?? 0} kg)
                           </span>
                         </div>
                         <p className="text-xs text-muted">
                           Buyer: <strong className="text-loam">{order.buyers?.full_name}</strong> ({order.buyers?.buyer_type})
                         </p>
                         <p className="text-xs text-canopy font-semibold num-tabular">
-                          Escrow Total: ₹{order.total_cost?.toLocaleString('en-IN')}
+                          Escrow Total: ₹{Number(order.total_cost ?? order.total_amt ?? 0).toLocaleString('en-IN')}
                         </p>
                       </div>
 

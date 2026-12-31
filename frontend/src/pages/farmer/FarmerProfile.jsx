@@ -68,6 +68,7 @@ export default function FarmerProfile() {
         .eq('farmer_id', profile.farmer_id)
       if (updateError) throw updateError
 
+      await updateProfile({ kyc_document_url: fileName })
       setMessage({ type: 'success', text: 'KYC document uploaded successfully.' })
     } catch (err) {
       setMessage({ type: 'error', text: err.message })

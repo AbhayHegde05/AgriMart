@@ -4,7 +4,6 @@ from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from jose import jwt
 from supabase import create_client, Client
 
 from app.core.config import get_settings, Settings
@@ -59,38 +58,34 @@ app.add_middleware(
 security = HTTPBearer(auto_error=False)
 
 
-async def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> dict:
-    """Verify Supabase JWT and return user info"""
-    settings = get_settings()
+def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)) -> dict:
+    """Resolve a Supabase session and its saved AgriMart role for any provider."""
     if not credentials or not credentials.credentials:
-        return {"id": "anonymous-id", "email": "anon@agrimart.in", "role": "buyer"}
-    
-    token = credentials.credentials
-    
-    if supabase is not None:
-        try:
-            user_response = supabase.auth.get_user(token)
-            if user_response and user_response.user:
-                return {
-                    "id": user_response.user.id,
-                    "email": user_response.user.email,
-                    "phone": user_response.user.phone,
-                    "role": user_response.user.user_metadata.get("role", "buyer")
-                }
-        except Exception:
-            pass
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in required")
+    client = get_supabase()
+    if client is None:
+        raise HTTPException(status_code=503, detail="Session verification unavailable")
 
-    # Fallback JWT decode without strict signature check for dev
     try:
-        decoded = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM], options={"verify_signature": False})
-        return {
-            "id": decoded.get("sub", "dev-user-id"),
-            "email": decoded.get("email"),
-            "phone": decoded.get("phone"),
-            "role": decoded.get("user_metadata", {}).get("role") or decoded.get("role", "buyer")
-        }
+        result = client.auth.get_user(credentials.credentials)
+    except Exception as exc:
+        if getattr(exc, "status", None) in (400, 401, 403, 404):
+            raise HTTPException(status_code=401, detail="Invalid session") from None
+        raise HTTPException(status_code=503, detail="Session verification unavailable") from None
+    if not result or not result.user:
+        raise HTTPException(status_code=401, detail="Invalid session")
+
+    user = result.user
+    try:
+        rows = client.table("users").select("role").eq("id", user.id).limit(1).execute().data
     except Exception:
-        return {"id": "dev-user-id", "email": "dev@agrimart.in", "role": "buyer"}
+        raise HTTPException(status_code=503, detail="Account lookup unavailable") from None
+    return {
+        "id": user.id,
+        "email": user.email,
+        "phone": user.phone,
+        "role": rows[0]["role"] if rows else None,
+    }
 
 
 def get_supabase() -> Client:

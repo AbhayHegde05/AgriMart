@@ -80,7 +80,11 @@ function ActiveOrders() {
         }
       }
 
-      const combined = [...localOrders, ...remoteOrders]
+      const remoteIds = new Set(remoteOrders.map(ord => String(ord.id)))
+      const combined = [
+        ...remoteOrders,
+        ...localOrders.filter(ord => !remoteIds.has(String(ord.id)))
+      ]
       setOrders(combined.length > 0 ? combined : DEMO_ORDERS)
     } catch {
       const localRaw = localStorage.getItem('agrimart_active_orders')
@@ -98,15 +102,30 @@ function ActiveOrders() {
         : ord
     )
     setOrders(updated)
-    localStorage.setItem('agrimart_active_orders', JSON.stringify(updated))
-
     try {
-      await supabase
-        .from('orders')
-        .update({ status: 'Completed' })
-        .eq('id', orderId)
+      const localRaw = localStorage.getItem('agrimart_active_orders')
+      if (localRaw) {
+        const localOrders = JSON.parse(localRaw)
+        const updatedLocal = localOrders.map(ord =>
+          String(ord.id) === String(orderId)
+            ? { ...ord, status: 'Completed', escrow_status: 'Released' }
+            : ord
+        )
+        localStorage.setItem('agrimart_active_orders', JSON.stringify(updatedLocal))
+      }
     } catch {
-      // Offline / local fallback handled above
+      // Ignore malformed local cache
+    }
+
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(orderId))) {
+      try {
+        await supabase
+          .from('orders')
+          .update({ status: 'Completed' })
+          .eq('id', orderId)
+      } catch {
+        // Offline / local fallback handled above
+      }
     }
 
     toast.success('Delivery confirmed and escrow funds released to the farmer.')

@@ -52,8 +52,8 @@ function SystemMetrics() {
     try {
       const queriesPromise = Promise.all([
         supabase.from('users').select('id, role', { count: 'exact' }),
-        supabase.from('farmers').select('id, is_verified, trust_score'),
-        supabase.from('buyers').select('id, is_verified'),
+        supabase.from('farmers').select('farmer_id, is_verified, trust_score'),
+        supabase.from('buyers').select('buyer_id, is_verified'),
         supabase.from('produce_listings').select('crop_type, qty_avail, price'),
         supabase.from('orders').select('id, status, total_amt')
       ])

@@ -32,6 +32,7 @@ export function LanguageSwitcher({ className = '', showIcon = false }) {
             key={lang.code}
             type="button"
             title={lang.title}
+            aria-pressed={isCurrent}
             onClick={() => i18n.changeLanguage(lang.code)}
             className={cn(
               'px-2.5 py-1 rounded-lg text-xs font-semibold transition-all duration-150',

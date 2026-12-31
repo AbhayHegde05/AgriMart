@@ -24,6 +24,14 @@ For remote answers, configure `GEMINI_API_KEY` and a model available to your acc
 
 ## 2. Choose a startup method
 
+### Landing page media
+
+The public route plays a short growth sequence before an interactive tomato plant. Scroll, choose **Scroll to grow**, or use **Add more water** and **Skip growth**; once mature, moving the pointer orbits the plant slightly. Use **Menu → Replay growth** to see the sequence again. Reduced motion opens a still version of the mature hero directly. Signed-in users go to their role dashboard.
+
+The local design review uses 82 full-HD AVIF frames (`0.avif` through `81.avif`), `canopy.avif` and `maize.svg` from [Farm Minerals](https://www.farmminerals.com/promo), featured by [Awwwards](https://www.awwwards.com/inspiration/plant-growth-animation-for-sustainable-agriculture-website-farm-minerals). The files live under `frontend/src/pages/auth/local-sequence/`. Git and Docker exclude that directory. Dev (`vite`) and the local-review preview (`node preview.mjs` from `frontend/`, which writes the self-contained `frontend/dist/AgriMart-preview.html`) load these files through `landingMedia.js`. Production builds resolve `@landing-media` to `landingMedia.empty.js` in `vite.config.js`, so the frames are never bundled or emitted. Redistribution rights have not been verified. Before publishing, use cleared replacements or build from a clean checkout. Without the files the page keeps the field illustration, copy and trade sequence, and omits the plant and its growth controls.
+
+The mature plant is a procedural WebGL mesh (`tomatoModel.js`) textured from the last frame; if WebGL is unavailable the mature frame stays visible. The two farm photos (`field.png`, `harvest.png`) are generated illustrations of the marketplace.
+
 ### Local development
 
 In PowerShell, prepare the frontend and a Python environment once. Reuse an existing backend virtual environment if available.

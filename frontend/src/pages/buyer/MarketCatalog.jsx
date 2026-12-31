@@ -135,14 +135,17 @@ function MarketCatalog() {
         .order('created_at', { ascending: false })
 
       if (!error && data && data.length > 0) {
-        setListings([...localListings, ...data])
+        const remoteIds = new Set(data.map((item) => item.id))
+        setListings([...localListings.filter((item) => !remoteIds.has(item.id)), ...data])
       } else {
-        setListings([...localListings, ...DEFAULT_CATALOG])
+        const localIds = new Set(localListings.map((item) => item.id))
+        setListings([...localListings, ...DEFAULT_CATALOG.filter((item) => !localIds.has(item.id))])
       }
     } catch {
       const localRaw = localStorage.getItem('agrimart_custom_listings')
       const localListings = localRaw ? JSON.parse(localRaw) : []
-      setListings([...localListings, ...DEFAULT_CATALOG])
+      const localIds = new Set(localListings.map((item) => item.id))
+      setListings([...localListings, ...DEFAULT_CATALOG.filter((item) => !localIds.has(item.id))])
     } finally {
       setLoading(false)
     }

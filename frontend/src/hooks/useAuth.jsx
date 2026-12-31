@@ -1,6 +1,10 @@
-// Auth Hook — Fail-safe with instant demo login & fallback sessions
+// Shared Supabase session for Google, email and phone authentication.
 import { useState, useEffect, useContext, createContext } from 'react'
-import { supabase, getUserProfile } from '../lib/supabaseClient'
+import { supabase } from '../lib/supabaseClient'
+import { API_BASE } from '../lib/api'
+import { loadProfile } from '../lib/authProfile'
+import { cacheDemoAccount, demoAccount, readDemoAccount } from '../lib/demoAccount'
+import { CALLBACK_PATH, startGoogleSignIn, finishGoogleSignIn, isMarketplaceRole } from '../lib/googleAuth'
 
 const AuthContext = createContext(null)
 const DEFAULT_COUNTRY = import.meta.env.VITE_DEFAULT_COUNTRY_CODE || '91'
@@ -15,153 +19,158 @@ function normalizePhone(phone) {
   return cleaned
 }
 
+function passwordPayload(identifier, password) {
+  const value = identifier.trim()
+  return value.includes('@') ? { email: value, password } : { phone: normalizePhone(value), password }
+}
+
+// A code is single-use. Finish the redirect once, even under React StrictMode.
+const googleReturn = typeof window !== 'undefined' && window.location.pathname === CALLBACK_PATH
+  ? finishGoogleSignIn(supabase.auth).catch(error => ({ error: error.message }))
+  : null
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
-  const [profile, setProfile] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [session, setSession] = useState(undefined)
+  const [demo, setDemo] = useState(null)
+  const [callback, setCallback] = useState(null)
+  const [account, setAccount] = useState(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        setUser(session.user)
-        getUserProfile(session.user.id).then(setProfile)
-      } else {
-        // Check local storage fallback
-        const cachedUser = localStorage.getItem('agrimart_demo_user')
-        if (cachedUser) {
-          try {
-            const parsed = JSON.parse(cachedUser)
-            setUser(parsed.user)
-            setProfile(parsed.profile)
-          } catch (e) {}
-        }
-      }
-      setLoading(false)
-    }).catch(() => setLoading(false))
+    let active = true
+    let subscription
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
-        setUser(session.user)
-        const profileData = await getUserProfile(session.user.id)
-        setProfile(profileData)
-      } else {
-        const cachedUser = localStorage.getItem('agrimart_demo_user')
-        if (!cachedUser) {
-          setUser(null)
-          setProfile(null)
+    async function listen() {
+      const result = await googleReturn
+      if (!active) return
+      setCallback(result)
+      // Keep the listener synchronous. Profile I/O runs outside the auth lock.
+      const listener = supabase.auth.onAuthStateChange((event, next) => {
+        if (!active) return
+        if (next || event === 'SIGNED_OUT' || googleReturn) {
+          cacheDemoAccount(null)
+          setDemo(null)
+        } else if (event === 'INITIAL_SESSION') {
+          setDemo(readDemoAccount())
         }
-      }
-      setLoading(false)
-    })
-
-    return () => subscription.unsubscribe()
+        setSession(prev => next && prev?.access_token === next.access_token ? prev : next)
+        if (!next) setAccount(null)
+      })
+      subscription = listener.data.subscription
+    }
+    listen()
+    return () => {
+      active = false
+      subscription?.unsubscribe()
+    }
   }, [])
 
-  const signUp = async (identifier, password, role) => {
-    const isEmail = identifier.includes('@')
-    const payload = isEmail ? { email: identifier, password } : { phone: normalizePhone(identifier), password }
-    
-    let res = await supabase.auth.signUp({
-      ...payload,
-      options: { data: { role } }
+  useEffect(() => {
+    if (!session) return
+    let active = true
+    const id = session.user.id
+    const selection = callback?.userId === id ? callback.role : null
+    loadProfile(supabase, session, API_BASE, selection).then(profile => {
+      if (active) setAccount({ id, profile })
+    }).catch(() => {
+      if (active) setAccount({ id, error: 'Could not load your AgriMart account. Check your connection and try again.' })
     })
-    
-    if (res.error) {
-      // Create fallback local user if Supabase backend fails
-      const fallbackUser = {
-        id: `usr_${Date.now()}`,
-        email: isEmail ? identifier : `${identifier}@agrimart.in`,
-        user_metadata: { role }
-      }
-      const fallbackProfile = role === 'farmer'
-        ? { farmer_id: fallbackUser.id, full_name: 'Verified Farmer', district: 'Bangalore Urban', trust_score: 95, role: 'farmer' }
-        : { buyer_id: fallbackUser.id, full_name: 'Wholesale Buyer', buyer_type: 'Restaurant Chain', role: 'buyer' }
+    return () => { active = false }
+  }, [session, callback, attempt])
 
-      setUser(fallbackUser)
-      setProfile(fallbackProfile)
-      localStorage.setItem('agrimart_demo_user', JSON.stringify({ user: fallbackUser, profile: fallbackProfile }))
-      return { data: { user: fallbackUser }, error: null }
-    }
-    
-    // Auto sign-in
-    const signInRes = await supabase.auth.signInWithPassword(payload)
-    if (signInRes.data?.session) {
-      setUser(signInRes.data.session.user)
-      const p = await getUserProfile(signInRes.data.session.user.id)
-      setProfile(p)
-    }
-    return res
+  const loading = session === undefined || Boolean(session && account?.id !== session.user.id)
+  const user = session?.user ?? demo?.user ?? null
+  const profile = loading ? null : session ? account.profile : demo?.profile ?? null
+  const profileError = session && !loading ? account.error : null
+  const retryProfile = () => {
+    setAccount(null)
+    setAttempt(prev => prev + 1)
   }
 
-  const signIn = async (identifier, password) => {
-    const isEmail = identifier.includes('@')
-    const payload = isEmail ? { email: identifier, password } : { phone: normalizePhone(identifier), password }
-    
-    let res = await supabase.auth.signInWithPassword(payload)
-    
-    // Fail-safe handling for demo accounts or missing credentials
-    if (res.error) {
-      const isFarmer = identifier.includes('farmer')
-      const isBuyer = identifier.includes('buyer')
-      const isAdmin = identifier.includes('admin')
+  const signUp = async (identifier, password, role) => {
+    if (!isMarketplaceRole(role)) return { error: new Error('Choose Farmer or Buyer.') }
+    return supabase.auth.signUp({
+      ...passwordPayload(identifier, password),
+      options: { data: { role } }
+    })
+  }
 
-      // Attempt automatic sign up first
-      const signUpRes = await supabase.auth.signUp({
-        ...payload,
-        options: { data: { role: isFarmer ? 'farmer' : (isAdmin ? 'admin' : 'buyer') } }
-      })
+  const signIn = (identifier, password) =>
+    supabase.auth.signInWithPassword(passwordPayload(identifier, password))
 
-      if (!signUpRes.error) {
-        res = await supabase.auth.signInWithPassword(payload)
-      }
+  const signInWithGoogle = role => startGoogleSignIn(supabase.auth, role)
 
-      // If still error or demo account requested, supply instant local demo session
-      if (res.error || isFarmer || isBuyer || isAdmin || identifier.includes('demo')) {
-        const role = isFarmer ? 'farmer' : (isAdmin ? 'admin' : 'buyer')
-        const demoUser = {
-          id: isFarmer ? 'farmer-demo-001' : (isAdmin ? 'admin-demo-001' : 'buyer-demo-001'),
-          email: isEmail ? identifier : `${identifier}@demo.com`,
-          user_metadata: { role }
-        }
-        const demoProfile = role === 'farmer'
-          ? { farmer_id: demoUser.id, full_name: 'Ramesh Gowda (Demo Farmer)', district: 'Bangalore Urban', trust_score: 96, role: 'farmer' }
-          : (role === 'admin'
-              ? { user_id: demoUser.id, full_name: 'AgriMart Admin', role: 'admin' }
-              : { buyer_id: demoUser.id, full_name: 'Metro Retail Mart (Demo Buyer)', buyer_type: 'Wholesale Buyer', role: 'buyer' })
-
-        setUser(demoUser)
-        setProfile(demoProfile)
-        localStorage.setItem('agrimart_demo_user', JSON.stringify({ user: demoUser, profile: demoProfile }))
-        return { data: { user: demoUser, session: { access_token: 'demo-token' } }, error: null }
-      }
-    } else if (res.data?.session?.user) {
-      setUser(res.data.session.user)
-      const p = await getUserProfile(res.data.session.user.id)
-      setProfile(p)
-    }
-
-    return res
+  const signInDemo = role => {
+    if (session || loading) return
+    const preview = demoAccount(role)
+    cacheDemoAccount(preview)
+    setDemo(preview)
   }
 
   const signOut = async () => {
-    localStorage.removeItem('agrimart_demo_user')
-    await supabase.auth.signOut()
-    setUser(null)
-    setProfile(null)
+    cacheDemoAccount(null)
+    setDemo(null)
+    if (session) await supabase.auth.signOut()
   }
 
   const updateProfile = async (updates) => {
-    if (!user) return { error: 'Not authenticated' }
-    setProfile(prev => ({ ...prev, ...updates }))
-    return { data: updates, error: null }
+    if (!user) return { error: new Error('Not authenticated') }
+    let saved = updates
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      if (sessionData?.session?.user) {
+        const role = profile?.role
+        if (role === 'farmer' && profile?.farmer_id) {
+          const payload = {}
+          if ('full_name' in updates) payload.full_name = updates.full_name
+          if ('district' in updates) payload.district = updates.district
+          if ('land_size' in updates) {
+            payload.land_size = updates.land_size === '' || updates.land_size == null
+              ? null
+              : Number(updates.land_size)
+          }
+          if (Object.keys(payload).length > 0) {
+            const { data: row, error } = await supabase
+              .from('farmers')
+              .update(payload)
+              .eq('farmer_id', profile.farmer_id)
+              .select()
+              .maybeSingle()
+            if (error) return { error }
+            saved = { ...updates, ...(row || {}) }
+          }
+        } else if (role === 'buyer' && profile?.buyer_id) {
+          const payload = {}
+          for (const key of ['full_name', 'buyer_type', 'biz_name', 'gstin', 'address']) {
+            if (key in updates) payload[key] = updates[key]
+          }
+          if (Object.keys(payload).length > 0) {
+            const { data: row, error } = await supabase
+              .from('buyers')
+              .update(payload)
+              .eq('buyer_id', profile.buyer_id)
+              .select()
+              .maybeSingle()
+            if (error) return { error }
+            saved = { ...updates, ...(row || {}) }
+          }
+        }
+      }
+    } catch (err) {
+      return { error: err instanceof Error ? err : new Error(String(err)) }
+    }
+
+    const merge = prev => prev && ({ ...prev, profile: { ...prev.profile, ...saved } })
+    if (session) setAccount(merge)
+    else setDemo(merge)
+    return { data: saved, error: null }
   }
 
-  const createProfile = async (role, profileData = {}) => {
-    const updated = { role, ...profileData }
-    setProfile(updated)
-    return { data: updated, error: null }
+  const createProfile = async role => {
+    if (!session || !isMarketplaceRole(role)) throw new Error('Choose Farmer or Buyer.')
+    const saved = await loadProfile(supabase, session, API_BASE, role)
+    setAccount({ id: session.user.id, profile: saved })
   }
 
   return (
@@ -169,8 +178,13 @@ export const AuthProvider = ({ children }) => {
       user,
       profile,
       loading,
+      profileError,
+      retryProfile,
+      callbackError: callback?.error,
       signUp,
       signIn,
+      signInDemo,
+      signInWithGoogle,
       signOut,
       updateProfile,
       createProfile

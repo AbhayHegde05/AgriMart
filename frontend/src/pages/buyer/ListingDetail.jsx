@@ -106,38 +106,39 @@ function ListingDetail() {
   const loadListing = async () => {
     setLoading(true)
     try {
-      const localRaw = localStorage.getItem('agrimart_custom_listings')
-      const localListings = localRaw ? JSON.parse(localRaw) : []
-      const localMatch = localListings.find(item => String(item.id) === String(id))
+      try {
+        const { data, error } = await supabase
+          .from('produce_listings')
+          .select('*, farmers(*)')
+          .eq('id', id)
+          .single()
 
-      if (localMatch) {
-        setListing(localMatch)
-        setQty(Math.min(50, localMatch.qty_avail || 50))
-        setLoading(false)
-        return
+        if (!error && data) {
+          setListing(data)
+          setQty(Math.min(50, data.qty_avail || 50))
+          return
+        }
+      } catch {
+        // Fall back to cached/default listing data below
       }
 
-      if (DEFAULT_ITEMS[id]) {
-        setListing(DEFAULT_ITEMS[id])
-        setQty(Math.min(50, DEFAULT_ITEMS[id].qty_avail))
-        setLoading(false)
-        return
+      try {
+        const localRaw = localStorage.getItem('agrimart_custom_listings')
+        const localListings = localRaw ? JSON.parse(localRaw) : []
+        const localMatch = localListings.find(item => String(item.id) === String(id))
+
+        if (localMatch) {
+          setListing(localMatch)
+          setQty(Math.min(50, localMatch.qty_avail || 50))
+          return
+        }
+      } catch {
+        // Ignore malformed cache and use defaults
       }
 
-      const { data, error } = await supabase
-        .from('produce_listings')
-        .select('*, farmers(*)')
-        .eq('id', id)
-        .single()
-
-      if (!error && data) {
-        setListing(data)
-        setQty(Math.min(50, data.qty_avail || 50))
-      } else {
-        setListing(DEFAULT_ITEMS['cat-1'])
-      }
-    } catch {
-      setListing(DEFAULT_ITEMS[id] || DEFAULT_ITEMS['cat-1'])
+      const fallback = DEFAULT_ITEMS[id] || DEFAULT_ITEMS['cat-1']
+      setListing(fallback)
+      setQty(Math.min(50, fallback.qty_avail || 50))
     } finally {
       setLoading(false)
     }

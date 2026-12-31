@@ -10,6 +10,9 @@ coverage
 dist
 build
 
+# Local reference media for design review. Supply licensed frames before release.
+/src/pages/auth/local-sequence/
+
 # Misc
 .DS_Store
 *.pem

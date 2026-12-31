@@ -1,5 +1,6 @@
 // Singleton Supabase Client with enhanced error handling
 import { createClient } from '@supabase/supabase-js'
+import { CALLBACK_PATH } from './googleAuth'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -14,7 +15,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: true
+    flowType: 'pkce',
+    // Our Google callback exchanges its code explicitly and reports cancellation.
+    // Keep Supabase URL detection for existing confirmation links.
+    detectSessionInUrl: typeof window !== 'undefined' && window.location.pathname !== CALLBACK_PATH
   },
   realtime: {
     params: {
@@ -68,75 +72,6 @@ export const getCurrentUser = async () => {
   } catch (error) {
     console.warn('Failed to get current user:', error.message)
     return null
-  }
-}
-
-// Helper to get user profile (farmer/buyer/admin) with smart fallback
-export const getUserProfile = async (userId) => {
-  try {
-    const { data: { user } } = await supabase.auth.getUser()
-    const email = user?.email || ''
-    const userRole = user?.user_metadata?.role
-
-    // Try farmer table first
-    const farmerRes = await safeQuery(
-      () => supabase.from('farmers').select('*').eq('farmer_id', userId).maybeSingle(),
-      null
-    )
-
-    if (!farmerRes.error && farmerRes.data) {
-      return { ...farmerRes.data, role: 'farmer' }
-    }
-
-    // Try buyer table
-    const buyerRes = await safeQuery(
-      () => supabase.from('buyers').select('*').eq('buyer_id', userId).maybeSingle(),
-      null
-    )
-
-    if (!buyerRes.error && buyerRes.data) {
-      return { ...buyerRes.data, role: 'buyer' }
-    }
-
-    // Fallback: derive role from email or user metadata
-    if (email.includes('farmer') || userRole === 'farmer') {
-      return { 
-        farmer_id: userId, 
-        full_name: 'Farmer Partner', 
-        district: 'Bangalore Urban', 
-        trust_score: 95, 
-        role: 'farmer' 
-      }
-    }
-    if (email.includes('buyer') || userRole === 'buyer') {
-      return { 
-        buyer_id: userId, 
-        full_name: 'Wholesale Buyer', 
-        buyer_type: 'Restaurant / Retailer', 
-        role: 'buyer' 
-      }
-    }
-    if (email.includes('admin') || userRole === 'admin') {
-      return { 
-        user_id: userId, 
-        full_name: 'AgriMart Admin', 
-        role: 'admin' 
-      }
-    }
-    
-    // Default fallback role: buyer
-    return { 
-      buyer_id: userId, 
-      full_name: 'AgriMart Member', 
-      role: 'buyer' 
-    }
-  } catch (err) {
-    console.warn('Profile fetch error, using default:', err.message)
-    return { 
-      buyer_id: userId, 
-      full_name: 'AgriMart Member', 
-      role: 'buyer' 
-    }
   }
 }
 

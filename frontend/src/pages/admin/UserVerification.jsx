@@ -95,7 +95,8 @@ function UserVerification() {
     )
     try {
       const table = role === 'farmer' ? 'farmers' : 'buyers'
-      await supabase.from(table).update({ is_verified: verify }).eq('id', userId)
+      const idColumn = role === 'farmer' ? 'farmer_id' : 'buyer_id'
+      await supabase.from(table).update({ is_verified: verify }).eq(idColumn, userId)
     } catch {
       // Local state already updated cleanly for demo accounts
     }

@@ -1,43 +1,28 @@
 // Role Select Page (after verification)
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
+import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { Tractor, Building2, CheckCircle2, Loader2, Sprout } from 'lucide-react'
 
 export default function RoleSelect() {
-  const { t } = useTranslation('common')
-  const navigate = useNavigate()
-  const { user, profile, loading, createProfile } = useAuth()
+  const { user, profile, loading, createProfile, signOut } = useAuth()
 
   const [selectedRole, setSelectedRole] = useState(null)
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    if (profile?.role) {
-      const redirectPath = profile.role === 'farmer'
-        ? '/farmer/dashboard'
-        : profile.role === 'buyer'
-          ? '/buyer/market'
-          : '/admin/metrics'
-      navigate(redirectPath, { replace: true })
-    }
-  }, [profile, navigate])
+  const [error, setError] = useState('')
 
   const handleContinue = async () => {
-    if (!selectedRole || !user) return
-
+    if (!selectedRole || !user || saving) return
+    setError('')
     setSaving(true)
     try {
       await createProfile(selectedRole)
-      const redirectPath = selectedRole === 'farmer'
-        ? '/farmer/dashboard'
-        : '/buyer/market'
-      navigate(redirectPath, { replace: true })
-    } catch (error) {
-      console.error('Role selection failed:', error)
+    } catch {
+      setError('Could not save your workspace. Please try again.')
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
   if (loading) {
@@ -47,6 +32,9 @@ export default function RoleSelect() {
       </div>
     )
   }
+
+  if (!user) return <Navigate to="/login" replace />
+  if (profile?.role) return <Navigate to="/" replace />
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
@@ -61,6 +49,8 @@ export default function RoleSelect() {
 
         <div className="grid grid-cols-2 gap-4">
           <button
+            disabled={saving}
+            aria-pressed={selectedRole === 'farmer'}
             onClick={() => setSelectedRole('farmer')}
             className={`p-5 rounded-xl border text-center transition-all ${
               selectedRole === 'farmer'
@@ -77,6 +67,8 @@ export default function RoleSelect() {
           </button>
 
           <button
+            disabled={saving}
+            aria-pressed={selectedRole === 'buyer'}
             onClick={() => setSelectedRole('buyer')}
             className={`p-5 rounded-xl border text-center transition-all ${
               selectedRole === 'buyer'
@@ -93,6 +85,8 @@ export default function RoleSelect() {
           </button>
         </div>
 
+        {error && <p role="alert" className="text-sm text-status-dispute">{error}</p>}
+
         <button
           onClick={handleContinue}
           disabled={!selectedRole || saving}
@@ -106,9 +100,9 @@ export default function RoleSelect() {
           ) : 'Continue'}
         </button>
 
-        <p className="text-xs text-muted">
-          You can adjust profile preferences later in settings.
-        </p>
+        <button onClick={signOut} disabled={saving} className="text-sm font-semibold text-canopy">
+          Sign out
+        </button>
       </div>
     </div>
   )

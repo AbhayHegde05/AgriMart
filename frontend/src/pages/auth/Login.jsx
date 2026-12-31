@@ -1,59 +1,50 @@
 // Login Page - Earth, Harvest & Trust Editorial UI with 1-click Demo Login
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import {
   Mail, Lock, Eye, EyeOff, Sprout, ArrowLeft, ArrowRight,
   Loader2, AlertCircle, Tractor, Building2, Shield
 } from 'lucide-react'
+import GoogleButton from './GoogleButton'
 import LanguageSwitcher from '../../components/ui/LanguageSwitcher'
 
 export default function Login() {
   const navigate = useNavigate()
-  const { signIn } = useAuth()
+  const { signIn, signInDemo, loading: initializing, user } = useAuth()
+  const location = useLocation()
 
   const [identifier, setIdentifier] = useState('')
   const DEFAULT_COUNTRY = import.meta.env.VITE_DEFAULT_COUNTRY_CODE || '91'
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(location.state?.error || '')
   const [loading, setLoading] = useState(false)
 
-  const handleSuccessfulSignIn = (userEmail, role) => {
-    if (userEmail?.includes('farmer') || role === 'farmer') {
-      navigate('/farmer/dashboard', { replace: true })
-    } else if (userEmail?.includes('admin') || role === 'admin') {
-      navigate('/admin/metrics', { replace: true })
-    } else {
-      navigate('/buyer/market', { replace: true })
-    }
+  const [googlePending, setGooglePending] = useState(false)
+  const busy = loading || googlePending || initializing
+
+  const handleDemoSignIn = role => {
+    signInDemo(role)
+    navigate('/', { replace: true })
   }
 
-  const handleDemoSignIn = async (email, role) => {
-    setError('')
-    setIdentifier(email)
-    setPassword('demo123')
-    setLoading(true)
-    const { error: signInErr } = await signIn(email, 'demo123')
-    if (signInErr) {
-      setError(signInErr.message)
-      setLoading(false)
-    } else {
-      handleSuccessfulSignIn(email, role)
-    }
-  }
-
-  const handleSubmit = async (e) => {
+  const handleSubmit = async e => {
     e.preventDefault()
+    if (busy) return
     setError('')
     setLoading(true)
-
-    const { data, error: signInErr } = await signIn(identifier, password)
-    if (signInErr) {
-      setError(signInErr.message || 'Invalid credentials. Please try again.')
+    try {
+      const { data, error } = await signIn(identifier, password)
+      if (error || !data?.session) {
+        setError(error?.message || 'Sign-in failed. Please try again.')
+      } else {
+        navigate('/', { replace: true })
+      }
+    } catch {
+      setError('Could not reach sign-in services. Please try again.')
+    } finally {
       setLoading(false)
-    } else {
-      handleSuccessfulSignIn(identifier, data?.user?.user_metadata?.role)
     }
   }
 
@@ -68,7 +59,7 @@ export default function Login() {
           <LanguageSwitcher />
         </div>
 
-        <div className="plane-1 p-7 sm:p-8 space-y-6">
+        <div className="plane-1 p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-canopy rounded-xl flex items-center justify-center">
               <Sprout className="w-5 h-5 text-white" strokeWidth={1.75} />
@@ -85,55 +76,29 @@ export default function Login() {
           </div>
 
           {error && (
-            <div className="flex items-start gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-status-dispute text-sm">
+            <div role="alert" className="flex items-start gap-2.5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-status-dispute text-sm">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} />
               <span>{error}</span>
             </div>
           )}
 
-          {/* 1-Click Demo Access */}
-          <div className="p-4 bg-oat rounded-xl border border-hairline space-y-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Instant Demo Access
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('farmer@demo.com', 'farmer')}
-                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
-              >
-                <Tractor className="w-4 h-4 text-canopy" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">Farmer</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('buyer@demo.com', 'buyer')}
-                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
-              >
-                <Building2 className="w-4 h-4 text-terracotta" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">Buyer</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('admin@demo.com', 'admin')}
-                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
-              >
-                <Shield className="w-4 h-4 text-loam" strokeWidth={1.75} />
-                <span className="text-loam font-semibold text-xs">Admin</span>
-              </button>
-            </div>
-          </div>
+          <GoogleButton
+            disabled={busy}
+            pending={googlePending}
+            setPending={setGooglePending}
+            setError={setError}
+          />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
+              <label htmlFor="login-id" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Email or Phone Number
               </label>
               <div className="relative">
                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
                 <input
+                  id="login-id"
+                  autoComplete="username"
                   type="text"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
@@ -145,12 +110,14 @@ export default function Login() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
+              <label htmlFor="login-password" className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Password
               </label>
               <div className="relative">
                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" strokeWidth={1.75} />
                 <input
+                  id="login-password"
+                  autoComplete="current-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -160,6 +127,7 @@ export default function Login() {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-loam"
                 >
@@ -170,7 +138,7 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={busy}
               className="btn-canopy w-full py-3 text-sm gap-2"
             >
               {loading ? (
@@ -193,6 +161,44 @@ export default function Login() {
               Create an account
             </Link>
           </p>
+
+          {/* 1-Click Demo Access */}
+          <div className="p-3 bg-oat rounded-xl border border-hairline space-y-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              Explore a local demo
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                disabled={busy || Boolean(user)}
+                onClick={() => handleDemoSignIn('farmer')}
+                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
+              >
+                <Tractor className="w-4 h-4 text-canopy" strokeWidth={1.75} />
+                <span className="text-loam font-semibold text-xs">Farmer</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={busy || Boolean(user)}
+                onClick={() => handleDemoSignIn('buyer')}
+                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
+              >
+                <Building2 className="w-4 h-4 text-terracotta" strokeWidth={1.75} />
+                <span className="text-loam font-semibold text-xs">Buyer</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={busy || Boolean(user)}
+                onClick={() => handleDemoSignIn('admin')}
+                className="p-2.5 bg-surface hover:bg-canopy-tint border border-hairline rounded-xl flex flex-col items-center gap-1.5 transition-colors"
+              >
+                <Shield className="w-4 h-4 text-loam" strokeWidth={1.75} />
+                <span className="text-loam font-semibold text-xs">Admin</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

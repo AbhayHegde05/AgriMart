@@ -1,8 +1,8 @@
 // Main App with Routing
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './hooks/useAuth'
-import { useEffect, useState } from 'react'
-import Layout from './components/Layout'
+import { dashboardFor } from './lib/authProfile'
+import { CALLBACK_PATH } from './lib/googleAuth'
 import FarmerLayout from './components/FarmerLayout'
 import BuyerLayout from './components/BuyerLayout'
 import AdminLayout from './components/AdminLayout'
@@ -54,44 +54,50 @@ function ProtectedRoute({ children, allowedRoles }) {
     return <Navigate to="/login" replace />
   }
 
-  // Determine user role
-  const userRole = profile?.role || (user.email?.includes('farmer') ? 'farmer' : (user.email?.includes('admin') ? 'admin' : 'buyer'))
-  
-  if (allowedRoles && !allowedRoles.includes(userRole)) {
-    if (userRole === 'farmer') return <Navigate to="/farmer/dashboard" replace />
-    if (userRole === 'buyer') return <Navigate to="/buyer/market" replace />
-    if (userRole === 'admin') return <Navigate to="/admin/metrics" replace />
-    return <Navigate to="/" replace />
+  if (!profile?.role || !allowedRoles.includes(profile.role)) {
+    return <Navigate to={dashboardFor(profile?.role)} replace />
   }
-  
   return children
 }
 
-// Root redirect: unauthenticated → landing, authenticated → role dashboard directly
 function RootRedirect() {
   const { user, profile, loading } = useAuth()
+  if (loading) return <LoadingScreen message="Initializing AgriMart..." showConnectionStatus />
+  return user ? <Navigate to={dashboardFor(profile?.role)} replace /> : <LandingPage />
+}
 
-  if (loading) {
-    return <LoadingScreen message="Initializing AgriMart..." showConnectionStatus={true} />
+function GoogleCallback() {
+  const { user, callbackError, loading } = useAuth()
+  if (loading) return <LoadingScreen message="Finishing Google sign-in..." />
+  if (callbackError || !user) {
+    return <Navigate to="/login" state={{ error: callbackError || 'Please start Google sign-in again.' }} replace />
   }
-
-  if (!user) return <LandingPage />
-  
-  const userRole = profile?.role || (user.email?.includes('farmer') ? 'farmer' : (user.email?.includes('admin') ? 'admin' : 'buyer'))
-  if (userRole === 'farmer') return <Navigate to="/farmer/dashboard" replace />
-  if (userRole === 'buyer') return <Navigate to="/buyer/market" replace />
-  if (userRole === 'admin') return <Navigate to="/admin/metrics" replace />
-  
-  return <LandingPage />
+  return <Navigate to="/" replace />
 }
 
 function App() {
+  const { profileError, retryProfile, signOut } = useAuth()
+
+  if (profileError) {
+    return (
+      <main className="min-h-screen bg-canvas flex items-center justify-center p-4">
+        <div className="plane-1 max-w-sm space-y-5 p-7 text-center">
+          <h1 className="text-xl font-display text-loam">Account unavailable</h1>
+          <p role="alert" className="text-muted text-sm">{profileError}</p>
+          <button onClick={retryProfile} className="btn-canopy w-full py-3">Try again</button>
+          <button onClick={signOut} className="text-sm text-canopy font-semibold">Sign out</button>
+        </div>
+      </main>
+    )
+  }
+
   return (
     <Routes>
       {/* Root: Landing or Dashboard */}
       <Route path="/" element={<RootRedirect />} />
 
       {/* Public Auth Routes */}
+      <Route path={CALLBACK_PATH} element={<GoogleCallback />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/verify" element={<Verify />} />

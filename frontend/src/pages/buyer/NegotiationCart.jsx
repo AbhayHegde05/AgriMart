@@ -105,7 +105,7 @@ function NegotiationCart() {
       const createdOrders = []
       for (const item of cartItems) {
         const orderAmt = Number(item.price) * Number(item.qty)
-        const orderPayload = {
+        let orderPayload = {
           id: `ORD-${Date.now().toString().slice(-5)}-${Math.floor(Math.random() * 90 + 10)}`,
           buyer_id: user?.id || 'demo-buyer',
           farmer_id: item.farmer_id || 'demo-farmer',
@@ -123,14 +123,27 @@ function NegotiationCart() {
 
         if (user?.id && !String(item.id).startsWith('cat-') && !String(item.id).startsWith('local-')) {
           try {
-            await supabase.from('orders').insert({
-              buyer_id: user.id,
-              farmer_id: item.farmer_id,
-              listing_id: item.id,
-              qty: Number(item.qty),
-              total_amt: orderAmt,
-              status: 'Pending'
-            })
+            const { data: inserted, error: insertError } = await supabase
+              .from('orders')
+              .insert({
+                buyer_id: user.id,
+                farmer_id: item.farmer_id,
+                listing_id: item.id,
+                qty: Number(item.qty),
+                total_amt: orderAmt,
+                status: 'Pending'
+              })
+              .select()
+              .single()
+
+            if (!insertError && inserted?.id) {
+              orderPayload = {
+                ...orderPayload,
+                id: inserted.id,
+                status: inserted.status || 'Pending',
+                created_at: inserted.created_at || orderPayload.created_at
+              }
+            }
           } catch {
             // Keep localStorage order continuity
           }

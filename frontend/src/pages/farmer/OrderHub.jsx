@@ -31,7 +31,11 @@ export default function OrderHub() {
 
     try {
       const stored = JSON.parse(localStorage.getItem('agrimart_active_orders') || '[]')
-      if (Array.isArray(stored)) list = [...stored]
+      if (Array.isArray(stored)) {
+        list = stored.filter(
+          (o) => !profile?.farmer_id || !o.farmer_id || String(o.farmer_id) === String(profile.farmer_id)
+        )
+      }
     } catch (e) {
       localStorage.setItem('agrimart_active_orders', '[]')
     }
@@ -53,10 +57,11 @@ export default function OrderHub() {
         clearTimeout(timeoutId)
 
         if (data?.length) {
-          const ids = new Set(list.map((l) => l.id))
-          data.forEach((d) => {
-            if (!ids.has(d.id)) list.push(d)
-          })
+          const remoteIds = new Set(data.map((d) => String(d.id)))
+          list = [
+            ...data,
+            ...list.filter((l) => !remoteIds.has(String(l.id)))
+          ]
           localStorage.setItem('agrimart_active_orders', JSON.stringify(list))
         }
       } catch (err) {
@@ -185,10 +190,10 @@ export default function OrderHub() {
 
                   <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
                     <span>
-                      Quantity: <strong className="text-loam num-tabular">{order.quantity} kg</strong>
+                      Quantity: <strong className="text-loam num-tabular">{order.quantity ?? order.qty ?? 0} kg</strong>
                     </span>
                     <span>
-                      Escrow Total: <strong className="text-canopy num-tabular">₹{order.total_cost?.toLocaleString('en-IN')}</strong>
+                      Escrow Total: <strong className="text-canopy num-tabular">₹{Number(order.total_cost ?? order.total_amt ?? 0).toLocaleString('en-IN')}</strong>
                     </span>
                     <span>
                       Buyer: <strong className="text-loam">{buyerName}</strong>

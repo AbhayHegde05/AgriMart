@@ -1,6 +1,6 @@
 // Verify Page - Earth, Harvest & Trust Editorial UI
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabaseClient'
 import { Loader2, ShieldCheck } from 'lucide-react'
 
@@ -53,7 +53,8 @@ export default function Verify() {
         <div>
           <h2 className="text-2xl font-display font-semibold text-loam">Verify your account</h2>
           <p className="text-sm text-muted mt-1">
-            A verification code was sent to {identifier}. Enter it below to continue.
+            {isEmail ? 'Open the confirmation link or enter the code sent to ' : 'Enter the code sent to '}
+            <span className="font-semibold text-loam">{identifier}</span>
           </p>
         </div>
 
@@ -84,7 +85,7 @@ export default function Verify() {
         </form>
 
         <p className="text-xs text-muted">
-          Didn't receive the code? Check your inbox or try again shortly.
+          Already confirmed? <Link to="/login" className="font-semibold text-canopy">Sign in</Link>
         </p>
       </div>
     </div>

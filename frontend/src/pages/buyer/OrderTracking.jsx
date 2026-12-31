@@ -26,48 +26,40 @@ function OrderTracking() {
   const loadOrder = async () => {
     setLoading(true)
     try {
+      try {
+        const { data, error } = await supabase
+          .from('orders')
+          .select('*, produce_listings(crop_type, price), farmers(full_name, district, phone)')
+          .eq('id', orderId)
+          .single()
+
+        if (!error && data) {
+          setOrder({
+            id: data.id,
+            crop_type: data.produce_listings?.crop_type || 'Produce',
+            qty: data.qty,
+            total_amt: data.total_amt,
+            status: data.status || 'Dispatched',
+            escrow_status: data.status === 'Completed' ? 'Released' : 'Locked',
+            district: data.farmers?.district || 'Kolar',
+            farmer_name: data.farmers?.full_name || 'Ramesh Gowda',
+            farmer_phone: data.farmers?.phone || '+91 98450 22190'
+          })
+          return
+        }
+      } catch {
+        // Fall back to local cache below
+      }
+
       const localRaw = localStorage.getItem('agrimart_active_orders')
       const localOrders = localRaw ? JSON.parse(localRaw) : []
       const localMatch = localOrders.find(o => String(o.id) === String(orderId))
 
       if (localMatch) {
         setOrder(localMatch)
-        setLoading(false)
         return
       }
 
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, produce_listings(crop_type, price), farmers(full_name, district, phone)')
-        .eq('id', orderId)
-        .single()
-
-      if (!error && data) {
-        setOrder({
-          id: data.id,
-          crop_type: data.produce_listings?.crop_type || 'Produce',
-          qty: data.qty,
-          total_amt: data.total_amt,
-          status: data.status || 'Dispatched',
-          escrow_status: data.status === 'Completed' ? 'Released' : 'Locked',
-          district: data.farmers?.district || 'Kolar',
-          farmer_name: data.farmers?.full_name || 'Ramesh Gowda',
-          farmer_phone: data.farmers?.phone || '+91 98450 22190'
-        })
-      } else {
-        setOrder({
-          id: orderId || 'ORD-84210',
-          crop_type: 'Tomato',
-          qty: 120,
-          total_amt: 2880,
-          status: 'Dispatched',
-          escrow_status: 'Locked',
-          district: 'Kolar',
-          farmer_name: 'Ramesh Gowda',
-          farmer_phone: '+91 98450 22190'
-        })
-      }
-    } catch {
       setOrder({
         id: orderId || 'ORD-84210',
         crop_type: 'Tomato',

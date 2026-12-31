@@ -69,7 +69,7 @@ function EscrowManager() {
             id: row.id,
             order_id: row.order_id,
             amount: Number(row.amount || 0),
-            escrow_status: row.escrow_status || 'Locked',
+            escrow_status: row.status || 'Locked',
             crop_type: row.orders?.produce_listings?.crop_type || 'Produce',
             qty: row.orders?.qty || 0,
             listing_id: row.orders?.listing_id || null,
@@ -89,7 +89,7 @@ function EscrowManager() {
       prev.map(t => (t.id === txn.id ? { ...t, escrow_status: 'Released' } : t))
     )
     try {
-      await supabase.from('transactions').update({ escrow_status: 'Released' }).eq('id', txn.id)
+      await supabase.from('transactions').update({ status: 'Released' }).eq('id', txn.id)
       if (txn.order_id) {
         await supabase.from('orders').update({ status: 'Completed' }).eq('id', txn.order_id)
       }
@@ -104,7 +104,7 @@ function EscrowManager() {
       prev.map(t => (t.id === txn.id ? { ...t, escrow_status: 'Refunded' } : t))
     )
     try {
-      await supabase.from('transactions').update({ escrow_status: 'Refunded' }).eq('id', txn.id)
+      await supabase.from('transactions').update({ status: 'Refunded' }).eq('id', txn.id)
       if (txn.order_id) {
         await supabase.from('orders').update({ status: 'Cancelled' }).eq('id', txn.order_id)
       }

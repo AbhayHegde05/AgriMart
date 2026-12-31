@@ -427,7 +427,7 @@ export function useVoiceAgent({ selectedLanguage = 'en', userId = null, farmerDi
       setActionPayload(parsed)
 
       const newListing = {
-        id: `lst_${Date.now()}`,
+        id: globalThis.crypto?.randomUUID?.() || `lst_${Date.now()}`,
         farmer_id: userId || 'farmer-demo-001',
         crop_type: parsed.crop_type,
         qty_avail: Number(parsed.quantity_kg) || 100,
